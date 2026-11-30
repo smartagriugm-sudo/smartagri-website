@@ -27,6 +27,22 @@ h3 {
 body {
   margin: 0;
   background: #ffffff;
+  /* Safety net: a word too long for its line (a URL, a code, text glued by
+     no-break spaces) breaks inside the margin instead of running past it.
+     Normal text is unaffected; it only applies when nothing else fits. */
+  overflow-wrap: break-word;
+}
+
+/* Article bodies (Field Notes, publications, CMS Markdown): media never wider
+   than the column, wide tables scroll inside it. */
+.prose :where(img, video, iframe):not(:where(.not-prose, .not-prose *)) {
+  max-width: 100%;
+  height: auto;
+}
+.prose :where(table):not(:where(.not-prose, .not-prose *)) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 @keyframes marquee {

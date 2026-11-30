@@ -634,7 +634,7 @@ function NoteDetailPage() {
           )}
 
           {/* Body: sticky side column + article. */}
-          <div className="mx-auto grid max-w-[1200px] gap-12 px-6 pb-20 pt-14 md:px-12 md:pt-20 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16">
+          <div className="mx-auto grid grid-cols-1 max-w-[1200px] gap-12 px-6 pb-20 pt-14 md:px-12 md:pt-20 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16">
             <aside className="hidden lg:block">
               <div className="sticky top-28">
                 <Aside note={note} minutes={minutes} />
@@ -746,7 +746,7 @@ function NoteDetailPage() {
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </Link>
               </div>
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {related.map((n, i) => (
                   <motion.div
                     key={n.slug}

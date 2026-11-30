@@ -211,7 +211,7 @@ function InstrumentDetail({ userId, userName, isAdmin }: { userId: string | null
           }}
         />
       )}
-      <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
         {/* Photo, rates and notes */}
         <div className="lg:col-span-5">
           <div className="flex flex-col gap-4 lg:sticky lg:top-[110px]">
@@ -241,7 +241,7 @@ function InstrumentDetail({ userId, userName, isAdmin }: { userId: string | null
             </motion.div>
 
             {!installed && (
-              <div className="grid gap-px overflow-hidden rounded-[20px] border border-[#0B6477]/12 bg-[#0B6477]/12 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[20px] border border-[#0B6477]/12 bg-[#0B6477]/12 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
                 <RateCard label={t({ en: "Internal, self-operated", id: "Internal, mandiri" })} value={instrument.rate_internal_self} unit={instrument.unit} />
                 <RateCard label={t({ en: "Internal, technician", id: "Internal, teknisi" })} value={instrument.rate_internal_tech} unit={instrument.unit} />
                 <RateCard label={t({ en: "External", id: "Eksternal" })} value={instrument.rate_external} unit={instrument.unit} />
@@ -647,7 +647,7 @@ function InspectionPanel({
   return (
     <Panel title={t({ en: "Log an inspection or maintenance check", id: "Catat inspeksi atau pemeliharaan" })}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field label={t({ en: "Checked by", id: "Diperiksa oleh" })} required error={nameErr}>
             {(f) => (
               <input

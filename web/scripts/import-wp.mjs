@@ -92,8 +92,13 @@ function truncateWords(text, words = 45) {
 // where a colon reads naturally. A closing bold marker stays attached to the
 // colon ("**Bali**:" and "**Bali:**" both keep valid Markdown).
 const EM_DASH = new RegExp(`\\s*${String.fromCharCode(0x2014)}(\\*{0,2})\\s*`, "g");
+// WordPress also joins words with no-break spaces (U+00A0 and kin), which
+// turns a whole paragraph into one unbreakable word that runs past the page
+// margin. Plain spaces instead; the site does the same at load (src/lib/text.ts).
+const NO_BREAK_SPACES = /[\u00a0\u202f\u2007]/g;
+const JOINERS = /[\u2060\ufeff]/g;
 function noEmDash(s = "") {
-  return s.replace(EM_DASH, ":$1 ");
+  return s.replace(NO_BREAK_SPACES, " ").replace(JOINERS, "").replace(EM_DASH, ":$1 ");
 }
 
 function sanitize(s) {
@@ -197,6 +202,8 @@ async function callAnthropic(prompt) {
 
 const TRANSLATE_ENABLED = !!(OLLAMA_URL || process.env.ANTHROPIC_API_KEY);
 
+const IMAGE_MARKER = /!?\[{1,2}IMAGE_(\d+)\]{1,2}(?:\(\s*\))?/g;
+
 async function translateToEnglish(fields) {
   if (!TRANSLATE_ENABLED) return null;
   // Shield markdown images so the model cannot alter their paths.
@@ -224,7 +231,9 @@ async function translateToEnglish(fields) {
   if (t && e && body && body.trim()) {
     const restored = body
       .trim()
-      .replace(/\[\[IMAGE_(\d+)\]\]/g, (_, i) => imgs[Number(i)] ?? "");
+      // Models sometimes rewrite the marker as ![IMAGE_0] or [IMAGE_0]; accept
+      // every variant so no placeholder leaks into the published article.
+      .replace(IMAGE_MARKER, (_, i) => imgs[Number(i)] ?? "");
     return { title: t[1].trim(), excerpt: e[1].trim(), body: restored };
   }
   return null;

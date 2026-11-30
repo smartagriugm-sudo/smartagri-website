@@ -38,7 +38,7 @@ function Featured({ note }: { note: Note }) {
     <Link
       to="/field-notes/$slug"
       params={{ slug: note.slug }}
-      className="group grid overflow-hidden rounded-[28px] border border-[#0B6477]/10 bg-white/85 shadow-[0_20px_60px_-30px_rgba(8,49,58,0.35)] backdrop-blur transition-shadow duration-500 hover:shadow-[0_30px_80px_-30px_rgba(8,49,58,0.45)] lg:grid-cols-2"
+      className="group grid grid-cols-1 overflow-hidden rounded-[28px] border border-[#0B6477]/10 bg-white/85 shadow-[0_20px_60px_-30px_rgba(8,49,58,0.35)] backdrop-blur transition-shadow duration-500 hover:shadow-[0_30px_80px_-30px_rgba(8,49,58,0.45)] lg:grid-cols-2"
     >
       <div className="relative">
         <Photo
@@ -238,7 +238,7 @@ export default function FieldNotes({ archive = false }: { archive?: boolean }) {
             >
               {featured && <Featured note={featured} />}
               {cards.length > 0 && (
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                   {cards.map((note, i) => (
                     <motion.div
                       key={note.slug}

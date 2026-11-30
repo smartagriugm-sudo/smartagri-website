@@ -92,7 +92,7 @@ function AILandingPage() {
             })}
           />
 
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             {features.map((feature, i) => (
               <motion.div
                 key={feature.key}

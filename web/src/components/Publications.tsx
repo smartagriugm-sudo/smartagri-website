@@ -140,7 +140,7 @@ export default function Publications() {
     <section id="publications" className="relative text-neutral-900">
       <div className="max-w-[1360px] mx-auto px-6 md:px-12">
         <div className="border-t border-[#0B6477]/10 py-20 md:py-28">
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-7">
               <motion.h2
                 {...reveal(0)}
@@ -177,7 +177,7 @@ export default function Publications() {
             </motion.p>
           </div>
 
-          <dl className="mt-14 md:mt-16 grid sm:grid-cols-3">
+          <dl className="mt-14 md:mt-16 grid grid-cols-1 sm:grid-cols-3">
             {FIGURES.map((f, i) => (
               <Figure key={f.label.en} value={f.value} label={t(f.label)} index={i} />
             ))}
@@ -208,7 +208,7 @@ export default function Publications() {
                 <Link
                   to="/publications/$slug"
                   params={{ slug: pub.slug }}
-                  className="group grid gap-2 md:gap-8 py-6 md:py-7 md:px-4 md:grid-cols-12 md:items-center transition-colors duration-300 hover:bg-[#F3F7F6]"
+                  className="group grid grid-cols-1 gap-2 md:gap-8 py-6 md:py-7 md:px-4 md:grid-cols-12 md:items-center transition-colors duration-300 hover:bg-[#F3F7F6]"
                 >
                   <span
                     className="text-lg md:text-[22px] font-semibold tracking-[-0.02em] text-[#14919B] md:col-span-1 tabular-nums"

@@ -370,7 +370,7 @@ function DetailContent({
         {tech.description}
       </p>
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div>
           <p className={`mb-3 text-neutral-400 ${META}`} style={body}>
             {t({ en: "Key benefits", id: "Manfaat utama" })}
@@ -669,7 +669,7 @@ function TechnologyPage() {
               ref={explorer}
               className="mx-auto max-w-[1360px] px-6 pb-20 pt-12 md:px-12 md:pb-28 md:pt-14"
             >
-              <div className="grid items-stretch gap-6 lg:grid-cols-[1.15fr_1fr]">
+              <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[1.15fr_1fr]">
                 <motion.div
                   initial={{ opacity: 0, y: 24 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -734,7 +734,7 @@ function TechnologyPage() {
                   </p>
                 </div>
 
-                <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {[...techs]
                     .sort((a, b) => b.ring - a.ring)
                     .map((x) => (

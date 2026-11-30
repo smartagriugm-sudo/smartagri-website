@@ -304,7 +304,7 @@ function PublicationDetailPage() {
             </motion.ul>
           </header>
 
-          <div className="mx-auto grid max-w-[1200px] gap-10 px-6 pb-20 pt-12 md:px-12 md:pt-16 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
+          <div className="mx-auto grid grid-cols-1 max-w-[1200px] gap-10 px-6 pb-20 pt-12 md:px-12 md:pt-16 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
             {/* Main column: citations, abstract, figure. */}
             <div className="min-w-0">
               <motion.div
@@ -451,7 +451,7 @@ function PublicationDetailPage() {
                     <Link
                       to="/publications/$slug"
                       params={{ slug: p.slug }}
-                      className="group grid gap-2 py-6 transition-colors duration-300 hover:bg-[#F3F7F6] md:grid-cols-[80px_minmax(0,1fr)_40px] md:items-center md:gap-6 md:px-4"
+                      className="group grid grid-cols-1 gap-2 py-6 transition-colors duration-300 hover:bg-[#F3F7F6] md:grid-cols-[80px_minmax(0,1fr)_40px] md:items-center md:gap-6 md:px-4"
                     >
                       <span className="text-lg font-semibold tracking-[-0.02em] text-[#14919B] tabular-nums" style={display}>
                         {p.year}

@@ -102,7 +102,7 @@ function FeaturedAlbum({ album }: { album: GalleryAlbum }) {
     <Link
       to="/gallery/$slug"
       params={{ slug: album.slug }}
-      className="group grid overflow-hidden rounded-[28px] border border-[#0B6477]/10 bg-white/85 shadow-[0_20px_60px_-30px_rgba(8,49,58,0.35)] backdrop-blur transition-shadow duration-500 hover:shadow-[0_30px_80px_-30px_rgba(8,49,58,0.45)] lg:grid-cols-2"
+      className="group grid grid-cols-1 overflow-hidden rounded-[28px] border border-[#0B6477]/10 bg-white/85 shadow-[0_20px_60px_-30px_rgba(8,49,58,0.35)] backdrop-blur transition-shadow duration-500 hover:shadow-[0_30px_80px_-30px_rgba(8,49,58,0.45)] lg:grid-cols-2"
     >
       {/* Mosaic: one large photo, two stacked beside it. */}
       <div className="relative grid h-[260px] grid-cols-3 grid-rows-2 gap-1 sm:h-[320px] lg:h-full lg:min-h-[420px]">
@@ -355,7 +355,7 @@ export default function GalleryPreview({
             >
               {featured && <FeaturedAlbum album={featured} />}
               {rest.length > 0 && (
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                   {cards.map((album, i) => (
                     <motion.div
                       key={album.slug}

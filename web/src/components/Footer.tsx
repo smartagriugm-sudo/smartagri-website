@@ -181,8 +181,10 @@ const socials: Social[] = [
 
 // Round social button: on hover (or keyboard focus) the platform colour fills
 // it in its own way, the icon makes a platform-specific move, and where the
-// link goes floats up above it.
-function SocialButton({ social }: { social: Social }) {
+// link goes floats up above it. The first button sits at the column's left
+// edge, so its label starts at the button instead of centring on it (a
+// centred label would run past the screen edge on phones).
+function SocialButton({ social, first = false }: { social: Social; first?: boolean }) {
   return (
     <motion.a
       href={social.href}
@@ -242,11 +244,17 @@ function SocialButton({ social }: { social: Social }) {
             transition: { duration: 0.3, ease: EASE },
           },
         }}
-        className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-white px-2.5 py-1 text-[12px] font-medium text-[#0B2A22] shadow-lg"
+        className={`pointer-events-none absolute bottom-full mb-2 whitespace-nowrap rounded-md bg-white px-2.5 py-1 text-[12px] font-medium text-[#0B2A22] shadow-lg ${
+          first ? "left-0" : "left-1/2 -translate-x-1/2"
+        }`}
         style={body}
       >
         {social.handle}
-        <span className="absolute left-1/2 top-full -translate-x-1/2 border-x-[5px] border-t-[5px] border-x-transparent border-t-white" />
+        <span
+          className={`absolute top-full -translate-x-1/2 border-x-[5px] border-t-[5px] border-x-transparent border-t-white ${
+            first ? "left-5" : "left-1/2"
+          }`}
+        />
       </motion.span>
     </motion.a>
   );
@@ -275,8 +283,8 @@ export default function Footer() {
               })}
             </p>
             <div className="flex gap-3 mt-6">
-              {socials.map((social) => (
-                <SocialButton key={social.label} social={social} />
+              {socials.map((social, i) => (
+                <SocialButton key={social.label} social={social} first={i === 0} />
               ))}
             </div>
           </div>

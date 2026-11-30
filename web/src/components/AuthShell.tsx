@@ -62,7 +62,7 @@ export default function AuthShell({
   const t = useT();
   return (
     <main className="min-h-[100dvh] bg-[#E9F0EE] lg:p-3" style={body}>
-      <div className="grid min-h-[100dvh] bg-white lg:min-h-[calc(100dvh-1.5rem)] lg:grid-cols-2 lg:overflow-hidden lg:rounded-[28px] lg:shadow-[0_1px_2px_rgba(8,49,58,0.06),0_24px_60px_-30px_rgba(8,49,58,0.25)]">
+      <div className="grid grid-cols-1 min-h-[100dvh] bg-white lg:min-h-[calc(100dvh-1.5rem)] lg:grid-cols-2 lg:overflow-hidden lg:rounded-[28px] lg:shadow-[0_1px_2px_rgba(8,49,58,0.06),0_24px_60px_-30px_rgba(8,49,58,0.25)]">
         <BrandPanel brand={brand} />
         <section className="relative flex flex-col px-5 pb-10 pt-5 sm:px-10 lg:px-14 lg:pt-10">
           <div

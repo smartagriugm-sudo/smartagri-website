@@ -591,7 +591,7 @@ function AccountContent() {
         </motion.h1>
       </section>
 
-      <section className="mx-auto grid max-w-[1360px] gap-8 px-6 pb-20 md:px-12 md:pb-28 lg:grid-cols-12 lg:gap-10">
+      <section className="mx-auto grid grid-cols-1 max-w-[1360px] gap-8 px-6 pb-20 md:px-12 md:pb-28 lg:grid-cols-12 lg:gap-10">
         <aside className="lg:col-span-4">
           <div className="flex flex-col gap-4 lg:sticky lg:top-[110px]">
             {/* Who is signed in */}
@@ -834,7 +834,7 @@ function AccountContent() {
                   </div>
                 </div>
 
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <Field label={t({ en: 'Full name', id: 'Nama lengkap' })}>
                     <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={t({ en: 'e.g. Athala Fawwaz', id: 'mis. Athala Fawwaz' })} className={inputClass} style={body} />
                   </Field>
@@ -896,7 +896,7 @@ function AccountContent() {
                       style={body}
                     />
                   </Field>
-                  <div className="grid gap-5 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                     <Field label={t({ en: 'Default model', id: 'Model bawaan' })}>
                       <select value={aiModel} onChange={(e) => setAiModel(e.target.value)} className={`${inputClass} cursor-pointer`} style={body}>
                         {AI_MODELS.map((m) => (
@@ -936,7 +936,7 @@ function AccountContent() {
                 title={t({ en: 'Account', id: 'Akun' })}
                 desc={t({ en: 'Your sign-in email and account details.', id: 'Email masuk dan detail akun Anda.' })}
               >
-                <div className="grid gap-px overflow-hidden rounded-2xl border border-[#0B6477]/12 bg-[#0B6477]/12 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[#0B6477]/12 bg-[#0B6477]/12 sm:grid-cols-3">
                   {[
                     { label: t({ en: 'Current email', id: 'Email saat ini' }), value: user?.email ?? '-' },
                     { label: t({ en: 'Joined', id: 'Bergabung' }), value: formatDate(user?.created_at, lang) },
@@ -984,7 +984,7 @@ function AccountContent() {
                 title={t({ en: 'Security', id: 'Keamanan' })}
                 desc={t({ en: 'Update your password.', id: 'Perbarui kata sandi Anda.' })}
               >
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <Field label={t({ en: 'New password', id: 'Kata sandi baru' })}>
                     <input
                       type="password"

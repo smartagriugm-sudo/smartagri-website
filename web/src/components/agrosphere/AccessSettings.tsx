@@ -269,7 +269,7 @@ function PendingList({ rows, sites, onDone, onError }: { rows: AccessRow[]; site
       <h2 id="pending-heading" className="text-[20px] font-medium tracking-[-0.02em] text-neutral-900" style={display}>
         {t({ en: "Waiting for approval", id: "Menunggu persetujuan" })}
       </h2>
-      <ul className="mt-4 grid gap-3 md:grid-cols-2">
+      <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
         {rows.map((r, i) => (
           <motion.li key={r.user_id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE, delay: i * 0.06 }}>
             <PendingCard row={r} sites={sites} onDone={onDone} onError={onError} />

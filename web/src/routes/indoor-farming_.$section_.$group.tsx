@@ -166,7 +166,7 @@ function IndoorFarmingGroupPage() {
                   current={group.title}
                 />
               </motion.div>
-              <div className="mt-8 grid gap-12 lg:grid-cols-12 lg:items-center lg:gap-14">
+              <div className="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center lg:gap-14">
                 <div className="lg:col-span-7">
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
@@ -217,7 +217,7 @@ function IndoorFarmingGroupPage() {
 
             {/* Topics with a contents list */}
             <section className="border-t border-[#0B6477]/10 bg-[#F3F7F6]/70">
-              <div className="mx-auto grid max-w-[1360px] gap-12 px-6 py-20 md:px-12 md:py-28 lg:grid-cols-12 lg:gap-14">
+              <div className="mx-auto grid grid-cols-1 max-w-[1360px] gap-12 px-6 py-20 md:px-12 md:py-28 lg:grid-cols-12 lg:gap-14">
                 <aside className="hidden lg:col-span-4 lg:block">
                   <nav aria-label={t({ en: "Topics", id: "Topik" })} className="sticky top-[160px]">
                     <p className={`mb-4 text-neutral-400 ${META}`} style={body}>
@@ -269,7 +269,7 @@ function IndoorFarmingGroupPage() {
 
             {/* Previous and next within the section */}
             <section className="mx-auto max-w-[1360px] px-6 pt-20 md:px-12 md:pt-28">
-              <div className="grid gap-px overflow-hidden rounded-[24px] border border-[#0B6477]/12 bg-[#0B6477]/12 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[24px] border border-[#0B6477]/12 bg-[#0B6477]/12 sm:grid-cols-2">
                 {[
                   { g: prev, label: t({ en: "Previous", id: "Sebelumnya" }), dir: -1 },
                   { g: next, label: t({ en: "Next", id: "Berikutnya" }), dir: 1 },

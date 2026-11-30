@@ -430,7 +430,7 @@ export default function SeedChamberPage({ active, preload, onSceneReady, focusSl
       </div>
 
       {/* Lifecycle and the way out to the plant factory */}
-      <div className="grid gap-3 px-3 pb-6 lg:absolute lg:bottom-4 lg:left-4 lg:right-[404px] lg:h-[176px] lg:grid-cols-[1.25fr_1fr] lg:p-0">
+      <div className="grid grid-cols-1 gap-3 px-3 pb-6 lg:absolute lg:bottom-4 lg:left-4 lg:right-[404px] lg:h-[176px] lg:grid-cols-[1.25fr_1fr] lg:p-0">
         {focusBatch && <Lifecycle batch={focusBatch} phase={store.phaseOf(focusBatch)} compact />}
         <TransplantQueue store={store} />
       </div>

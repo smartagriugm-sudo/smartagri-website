@@ -184,7 +184,7 @@ export default function InstrumentForm({
       }
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-8">
-        <section aria-label={t({ en: "Identity", id: "Identitas" })} className="grid gap-4 sm:grid-cols-2">
+        <section aria-label={t({ en: "Identity", id: "Identitas" })} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             label={t({ en: "WGFS code", id: "Kode WGFS" })}
             required
@@ -373,7 +373,7 @@ export default function InstrumentForm({
         </section>
 
         {d.kind === "portable" && (
-          <section aria-label={t({ en: "Rates", id: "Tarif" })} className="grid gap-4 sm:grid-cols-3">
+          <section aria-label={t({ en: "Rates", id: "Tarif" })} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
               <Field
                 label={t({ en: "Rate counted", id: "Satuan tarif" })}
@@ -476,7 +476,7 @@ export default function InstrumentForm({
           </section>
         )}
 
-        <section aria-label={t({ en: "Photo and notes", id: "Foto dan catatan" })} className="grid gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
+        <section aria-label={t({ en: "Photo and notes", id: "Foto dan catatan" })} className="grid grid-cols-1 gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
           <div className="flex flex-col gap-2">
             <span className="grid aspect-[4/3] place-items-center overflow-hidden rounded-xl border border-[#0B6477]/10 bg-[#F3F7F6]">
               {shownPhoto ? (

@@ -393,7 +393,7 @@ export default function MarkdownEditor({
       {help && (
         <div className="border-t border-[#0B6477]/8 bg-[#F7FAF9] px-3 py-2.5 text-xs text-neutral-600">
           <p className="mb-1.5 font-medium text-neutral-800">{tr({ en: "Markdown formatting", id: "Format Markdown" })}</p>
-          <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
             {HELP.map(([md, key]) => (
               <li key={md} className="flex justify-between gap-3">
                 <code className="text-[#0B6477]">{md}</code>

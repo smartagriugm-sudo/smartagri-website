@@ -30,7 +30,7 @@ function GroupRow({ entries, actor }: { entries: AuditEntry[]; actor: string }) 
   const first = entries[0];
   return (
     <div className="border-t border-[#E3ECED] py-2.5 first:border-0">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="grid min-h-[44px] w-full gap-x-3 gap-y-0.5 text-left text-[14px] sm:min-h-[24px] sm:grid-cols-[170px_140px_1fr_auto]">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="grid grid-cols-1 min-h-[44px] w-full gap-x-3 gap-y-0.5 text-left text-[14px] sm:min-h-[24px] sm:grid-cols-[170px_140px_1fr_auto]">
         <span className="text-[#4F6B73]">{formatDateTime(first.at, lang)}</span>
         <span className="text-[#0F2F36]">{actor}</span>
         <span className="min-w-0 text-[#0F2F36]"><span className="font-medium">{auditActionLabel(first.action, lang)}</span> {entries.length} {auditNoun(first.table_name, entries.length, lang)}</span>
@@ -49,7 +49,7 @@ function Row({ entry, actor }: { entry: AuditEntry; actor: string }) {
   const empty = t({ en: "empty", id: "kosong" });
   return (
     <div className="border-t border-[#E3ECED] py-2.5 first:border-0">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="grid min-h-[44px] w-full gap-x-3 gap-y-0.5 text-left text-[14px] sm:min-h-[24px] sm:grid-cols-[170px_140px_1fr_auto]">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="grid grid-cols-1 min-h-[44px] w-full gap-x-3 gap-y-0.5 text-left text-[14px] sm:min-h-[24px] sm:grid-cols-[170px_140px_1fr_auto]">
         <span className="text-[#4F6B73]">{formatDateTime(entry.at, lang)}</span>
         <span className="text-[#0F2F36]">{actor}</span>
         <span className="min-w-0 text-[#0F2F36]">
@@ -60,7 +60,7 @@ function Row({ entry, actor }: { entry: AuditEntry; actor: string }) {
       {open && (
         <dl className="mt-2 space-y-1 rounded-lg bg-[#F3F7F7] p-3 text-[13px]">
           {changes.map((c) => (
-            <div key={c.field} className="grid gap-x-3 sm:grid-cols-[170px_1fr]">
+            <div key={c.field} className="grid grid-cols-1 gap-x-3 sm:grid-cols-[170px_1fr]">
               <dt className="font-medium text-[#36525A]">{c.field}</dt>
               <dd className="break-all text-[#4F6B73]">{show(c.from, empty)} → <span className="text-[#0F2F36]">{show(c.to, empty)}</span></dd>
             </div>
