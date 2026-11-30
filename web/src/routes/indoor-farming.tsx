@@ -130,7 +130,7 @@ function DashboardPromo() {
       <Link
         to="/indoor-farming/dashboard"
         data-header-theme="dark"
-        className="group relative grid overflow-hidden rounded-[28px] bg-[#08313A] lg:grid-cols-2"
+        className="group relative grid grid-cols-1 overflow-hidden rounded-[28px] bg-[#08313A] lg:grid-cols-2"
       >
         <div className="pointer-events-none absolute -left-24 -top-24 h-[360px] w-[360px] rounded-full bg-[#14919B]/30 blur-3xl" />
         <div className="relative flex flex-col justify-center p-8 md:p-12">
@@ -206,7 +206,7 @@ function IndoorFarmingLanding() {
           <div className="relative">
             {/* Masthead */}
             <section className="mx-auto max-w-[1360px] px-6 pt-12 md:px-12 md:pt-16">
-              <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
+              <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
                 <motion.h1
                   initial="hidden"
                   animate="show"
@@ -265,7 +265,7 @@ function IndoorFarmingLanding() {
             </section>
 
             {/* Positioning */}
-            <section className="mx-auto grid max-w-[1360px] gap-12 px-6 py-20 md:px-12 md:py-28 lg:grid-cols-12 lg:gap-14">
+            <section className="mx-auto grid grid-cols-1 max-w-[1360px] gap-12 px-6 py-20 md:px-12 md:py-28 lg:grid-cols-12 lg:gap-14">
               <div className="lg:col-span-7 lg:pt-6">
                 <Eyebrow>{t({ en: "Why we work on this", id: "Mengapa kami menggarap ini" })}</Eyebrow>
                 <SectionHeading
@@ -333,7 +333,7 @@ function IndoorFarmingLanding() {
                     })}
                   </motion.p>
                 </div>
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                   {ifPillarsFor(lang).map((pillar, i) => (
                     <motion.div
                       key={pillar.slug}
@@ -356,7 +356,7 @@ function IndoorFarmingLanding() {
 
             {/* What the tropics change */}
             <section className="mx-auto max-w-[1360px] px-6 py-20 md:px-12 md:py-28">
-              <div className="grid gap-12 lg:grid-cols-12 lg:gap-14">
+              <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
                 <div className="lg:col-span-4">
                   <div className="lg:sticky lg:top-[160px]">
                     <Eyebrow>{t({ en: "The tropical difference", id: "Bedanya di tropis" })}</Eyebrow>
@@ -376,7 +376,7 @@ function IndoorFarmingLanding() {
                     </motion.p>
                   </div>
                 </div>
-                <div className="grid gap-5 sm:grid-cols-2 lg:col-span-8">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-8">
                   {ifTropicalPointsFor(lang).map((point, i) => (
                     <motion.div
                       key={point.title}
@@ -402,7 +402,7 @@ function IndoorFarmingLanding() {
               >
                 <div className="pointer-events-none absolute -right-32 -top-32 h-[480px] w-[480px] rounded-full bg-[#14919B]/30 blur-3xl" />
                 <div className="pointer-events-none absolute -bottom-40 -left-24 h-[420px] w-[420px] rounded-full bg-[#45DFB1]/15 blur-3xl" />
-                <div className="relative grid gap-12 lg:grid-cols-12 lg:items-center">
+                <div className="relative grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
                   <div className="lg:col-span-5">
                     <Eyebrow dark>{t({ en: "Capabilities", id: "Kapabilitas" })}</Eyebrow>
                     <SectionHeading
@@ -436,7 +436,7 @@ function IndoorFarmingLanding() {
                     initial="hidden"
                     whileInView="show"
                     viewport={{ once: true, amount: 0.3 }}
-                    className="grid gap-3 sm:grid-cols-2 lg:col-span-7"
+                    className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-7"
                   >
                     {ifCapabilitiesFor(lang).map((cap) => (
                       <motion.li
@@ -504,7 +504,7 @@ function IndoorFarmingLanding() {
                       </Link>
                     </motion.div>
                   </div>
-                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     {relatedNotes.map((note, i) => (
                       <motion.div
                         key={note.slug}

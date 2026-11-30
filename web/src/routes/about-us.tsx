@@ -292,7 +292,7 @@ function AboutUsPage() {
 
             {/* Mission + home */}
             <section className="mx-auto max-w-[1360px] px-6 py-20 md:px-12 md:py-28">
-              <div className="grid gap-6 lg:grid-cols-12">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <motion.div
                   {...fadeUp()}
                   data-header-theme="dark"
@@ -370,7 +370,7 @@ function AboutUsPage() {
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </Link>
                 </div>
-                <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {areas.map((area, i) => (
                     <motion.div key={area.slug} {...fadeUp((i % 3) * 0.08)}>
                       <AreaCard area={area} />

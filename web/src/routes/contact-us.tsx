@@ -945,7 +945,7 @@ function ContactUsPage() {
             </section>
 
             {/* How it works + map | form */}
-            <section className="mx-auto grid max-w-[1360px] gap-6 px-6 pb-16 pt-14 md:px-12 md:pb-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
+            <section className="mx-auto grid grid-cols-1 max-w-[1360px] gap-6 px-6 pb-16 pt-14 md:px-12 md:pb-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
               <div className="flex flex-col gap-6 lg:sticky lg:top-28">
                 <motion.div
                   initial={{ opacity: 0, y: 24 }}
@@ -1062,7 +1062,7 @@ function ContactUsPage() {
                     })}
                   </p>
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {channels.map((c, i) => (
                     <ChannelCard key={c.label.en} c={c} index={i} />
                   ))}

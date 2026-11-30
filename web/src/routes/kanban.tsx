@@ -129,7 +129,7 @@ function KanbanContent() {
   return (
     <>
       <section className="mx-auto max-w-[1360px] px-6 pt-12 md:px-12 md:pt-16">
-        <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
             <motion.p
               initial={{ opacity: 0, y: 10 }}
@@ -217,7 +217,7 @@ function KanbanContent() {
                     {t({ en: "No boards yet. Create one to get started.", id: "Belum ada board. Buat satu untuk memulai." })}
                   </p>
                 ) : (
-                  <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {g.rows.map((b, i) => (
                       <BoardTile key={`${g.key}-${b.id}`} board={b} index={i} onToggleStar={() => toggleStar(b)} />
                     ))}
@@ -346,7 +346,7 @@ function NewBoardForm({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
       transition={{ duration: 0.4, ease: EASE }}
-      className="mt-10 grid gap-6 rounded-[24px] border border-[#0B6477]/10 bg-white/90 p-6 shadow-[0_14px_40px_-30px_rgba(8,49,58,0.35)] backdrop-blur md:grid-cols-[220px_minmax(0,1fr)] md:p-8"
+      className="mt-10 grid grid-cols-1 gap-6 rounded-[24px] border border-[#0B6477]/10 bg-white/90 p-6 shadow-[0_14px_40px_-30px_rgba(8,49,58,0.35)] backdrop-blur md:grid-cols-[220px_minmax(0,1fr)] md:p-8"
     >
       <div
         className="flex h-32 items-end rounded-[18px] p-4"

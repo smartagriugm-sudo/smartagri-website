@@ -131,7 +131,7 @@ function ImpactPage() {
               ),
             })}
           </h2>
-          <div className="grid md:grid-cols-3 gap-6 mb-16">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
             {outcomes.map((outcome, i) => (
               <motion.div
                 key={outcome.title.en}

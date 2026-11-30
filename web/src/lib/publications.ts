@@ -1,3 +1,4 @@
+import { breakableSpaces } from "./text";
 export type Publication = {
   /** URL slug, derived from the content filename */
   slug: string;
@@ -34,6 +35,9 @@ export const PUBLICATIONS: Publication[] = Object.entries(pubFiles)
   })
   .map(([path, pub]) => ({
     ...pub,
+    // Crossref and the CMS may carry no-break spaces that stop text wrapping (lib/text.ts).
+    title: breakableSpaces(pub.title),
+    abstract: breakableSpaces(pub.abstract),
     slug: path.split("/").pop()!.replace(/\.json$/, ""),
   }));
 

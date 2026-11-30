@@ -78,7 +78,7 @@ function IndoorFarmingKnowledge() {
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
                 <IndoorFarmingCrumb current={t({ en: "Knowledge", id: "Pengetahuan" })} />
               </motion.div>
-              <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:items-end">
+              <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
                 <motion.h1
                   initial="hidden"
                   animate="show"
@@ -232,7 +232,7 @@ function IndoorFarmingKnowledge() {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
                         transition={{ duration: 0.45, ease: EASE }}
-                        className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+                        className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
                       >
                         {shown.map((note, i) => (
                           <motion.div
@@ -320,7 +320,7 @@ function IndoorFarmingKnowledge() {
                         <Link
                           to="/publications/$slug"
                           params={{ slug: pub.slug }}
-                          className="group grid gap-1.5 px-6 py-5 transition-colors hover:bg-[#F3F7F6] md:grid-cols-[72px_minmax(0,1fr)_minmax(0,0.45fr)_80px] md:items-center md:gap-6"
+                          className="group grid grid-cols-1 gap-1.5 px-6 py-5 transition-colors hover:bg-[#F3F7F6] md:grid-cols-[72px_minmax(0,1fr)_minmax(0,0.45fr)_80px] md:items-center md:gap-6"
                         >
                           <span className="text-sm tabular-nums text-neutral-400" style={body}>
                             {pub.year}

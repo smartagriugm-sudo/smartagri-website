@@ -256,7 +256,7 @@ function IndoorFarmingInstrumentationPage() {
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
                 <IndoorFarmingCrumb current={t({ en: "Instrumentation", id: "Instrumentasi" })} />
               </motion.div>
-              <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:items-end">
+              <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
                 <motion.h1
                   initial="hidden"
                   animate="show"
@@ -441,7 +441,7 @@ function IndoorFarmingInstrumentationPage() {
                   animate="show"
                   exit={{ opacity: 0, y: -10, transition: { duration: 0.25 } }}
                   variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
-                  className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+                  className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
                 >
                   {group.keys.map((k) => (
                     <motion.div
@@ -460,7 +460,7 @@ function IndoorFarmingInstrumentationPage() {
 
             {/* The stack */}
             <section className="border-t border-[#0B6477]/10 bg-[#F3F7F6]/70">
-              <div className="mx-auto grid max-w-[1360px] gap-12 px-6 py-20 md:px-12 md:py-28 lg:grid-cols-12 lg:gap-14">
+              <div className="mx-auto grid grid-cols-1 max-w-[1360px] gap-12 px-6 py-20 md:px-12 md:py-28 lg:grid-cols-12 lg:gap-14">
                 <div className="lg:col-span-7">
                   <Eyebrow>{t({ en: "What is plugged in", id: "Apa yang terpasang" })}</Eyebrow>
                   <SectionHeading
@@ -477,7 +477,7 @@ function IndoorFarmingInstrumentationPage() {
                       id: "Dashboard adalah ujung yang terlihat dari rangkaian yang berawal di probe. Semua yang tampil di dalamnya berjalan di fasilitas kami sendiri, tempat kami mempelajari rutinitas kalibrasi dan pola kegagalannya.",
                     })}
                   </motion.p>
-                  <div className="mt-10 grid gap-5 sm:grid-cols-2">
+                  <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2">
                     {stackFor(lang).map((s, i) => (
                       <motion.div
                         key={s.title}
@@ -539,7 +539,7 @@ function IndoorFarmingInstrumentationPage() {
                   </Link>
                 </motion.div>
               </div>
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {RUNS.map((r, i) => (
                   <motion.div
                     key={r.title.en}

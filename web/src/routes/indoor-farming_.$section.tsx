@@ -116,7 +116,7 @@ function GroupRow({ section, group, i }: { section: IFSection; group: IFGroup; i
       id={group.slug}
       className={`scroll-mt-40 border-t border-[#0B6477]/10 ${i % 2 === 1 ? "bg-[#F3F7F6]/70" : ""}`}
     >
-      <div className="mx-auto grid max-w-[1360px] gap-10 px-6 py-20 md:px-12 md:py-28 lg:grid-cols-12 lg:gap-14">
+      <div className="mx-auto grid grid-cols-1 max-w-[1360px] gap-10 px-6 py-20 md:px-12 md:py-28 lg:grid-cols-12 lg:gap-14">
         <div className={`lg:col-span-5 ${photoLeft ? "" : "lg:order-2"}`}>
           <RevealPhoto
             src={indoorFarmingPhoto(`${section.slug}-${group.slug}.webp`)}
@@ -158,7 +158,7 @@ function GroupRow({ section, group, i }: { section: IFSection; group: IFGroup; i
               initial="hidden"
               whileInView="show"
               viewport={{ once: true, amount: 0.4 }}
-              className="grid gap-x-8 gap-y-1 sm:grid-cols-2"
+              className="grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-2"
             >
               {group.topics.map((topic) => (
                 <motion.li key={topic.slug} variants={item}>
@@ -219,7 +219,7 @@ function IndoorFarmingSectionPage() {
               >
                 <IndoorFarmingCrumb current={section.label} />
               </motion.div>
-              <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:items-end">
+              <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
                 <motion.h1
                   initial="hidden"
                   animate="show"
@@ -287,7 +287,7 @@ function IndoorFarmingSectionPage() {
                     </MaskLine>
                   </motion.h2>
                 </div>
-                <div className="grid gap-5 md:grid-cols-3">
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
                   {others.map((pillar, i) => (
                     <motion.div
                       key={pillar.slug}

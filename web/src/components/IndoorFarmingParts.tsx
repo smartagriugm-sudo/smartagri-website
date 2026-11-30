@@ -333,7 +333,7 @@ export function ProcessSteps({ steps }: { steps: { step: string; title: string; 
         <motion.div className="h-full w-full origin-top bg-[#14919B]" style={{ scaleY: progress }} />
       </div>
 
-      <div className="grid gap-10 lg:grid-cols-4 lg:gap-6">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-4 lg:gap-6">
         {steps.map((s, i) => (
           <motion.div
             key={s.step}

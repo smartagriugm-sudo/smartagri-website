@@ -102,7 +102,7 @@ function SensorsScreen() {
         </div>
       </Panel>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <Panel title={t({ en: "Room reporting status", id: "Status pengiriman ruang" })}>
           <div className="flex flex-col gap-2.5">
             {ZONES.map((z) => (

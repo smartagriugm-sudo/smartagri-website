@@ -42,7 +42,7 @@ function ClimateScreen() {
     <>
       <ScreenHeading title={NAV.label} blurb={NAV.blurb} />
 
-      <div className="grid gap-3 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1.6fr_1fr]">
         <Panel
           title={`${METRICS[metricKey].label} · ${zone.short}`}
           action={

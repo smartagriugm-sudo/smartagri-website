@@ -84,7 +84,7 @@ export default function ShortcutsDialog({ open, onClose }: { open: boolean; onCl
           </button>
         </div>
         <p className="mt-1 text-sm text-neutral-500">{t({ en: "Shortcuts are off while you type in a field.", id: "Pintasan nonaktif saat Anda mengetik di kolom." })}</p>
-        <div className="mt-6 grid gap-8 sm:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-8 sm:grid-cols-2">
           {GROUPS.map((g) => (
             <section key={g.title.en}>
               <h3 className="text-sm font-semibold text-neutral-900" style={display}>

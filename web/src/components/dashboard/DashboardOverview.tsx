@@ -221,7 +221,7 @@ export default function DashboardOverview() {
   </div>
 
   {/* KPI row */}
-  <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
     {(["airTemp", "rh", "vpd", "co2"] as MetricKey[]).map((key) => (
       <div
         key={key}
@@ -233,7 +233,7 @@ export default function DashboardOverview() {
   </div>
 
   {/* chart + root zone */}
-  <div className="grid xl:grid-cols-[1.55fr_1fr] gap-3">
+  <div className="grid grid-cols-1 xl:grid-cols-[1.55fr_1fr] gap-3">
     <Panel
       className="flex flex-col"
       title={`${METRICS[metricKey].label} · ${zone.short}`}
@@ -359,7 +359,7 @@ export default function DashboardOverview() {
   </div>
 
   {/* room comparison + actuators */}
-  <div className="grid xl:grid-cols-[1.55fr_1fr] gap-3">
+  <div className="grid grid-cols-1 xl:grid-cols-[1.55fr_1fr] gap-3">
     <Panel
       title={t({ en: "Room comparison", id: "Perbandingan ruang" })}
       action={
@@ -507,7 +507,7 @@ export default function DashboardOverview() {
   </div>
 
   {/* resource use + event log */}
-  <div className="grid xl:grid-cols-[1.55fr_1fr] gap-3">
+  <div className="grid grid-cols-1 xl:grid-cols-[1.55fr_1fr] gap-3">
     <Panel
       className="flex flex-col"
       title={t({ en: "Resource use today", id: "Pemakaian sumber daya hari ini" })}

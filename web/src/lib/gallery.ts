@@ -1,6 +1,7 @@
 import { Award, GraduationCap, Handshake, Mic2, Sprout, Store } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { localeOf, type Lang } from "./i18n-core";
+import { breakableSpaces } from "./text";
 
 // Documentation of smartagri activities, grouped into albums. Content lives in
 // src/content/gallery/*.json (one file per album), managed through the /admin
@@ -93,7 +94,15 @@ export const albums: GalleryAlbum[] = Object.entries(albumFiles)
     photoCount: file.photos?.length || file.photoCount || 0,
   }))
   .sort((a, b) => b.date.localeCompare(a.date))
-  .map((album) => ({ ...album, dateLabel: formatMonthYear(album.date) }));
+  .map((album) => ({
+    ...album,
+    // CMS text may carry no-break spaces that stop it wrapping (lib/text.ts).
+    title: breakableSpaces(album.title),
+    excerpt: breakableSpaces(album.excerpt),
+    titleId: breakableSpaces(album.titleId),
+    excerptId: breakableSpaces(album.excerptId),
+    dateLabel: formatMonthYear(album.date),
+  }));
 
 export function findAlbum(slug: string): GalleryAlbum | undefined {
   return albums.find((album) => album.slug === slug);

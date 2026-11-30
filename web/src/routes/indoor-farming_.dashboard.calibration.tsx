@@ -153,7 +153,7 @@ function CalibrationScreen() {
       </Panel>
 
       <Panel title={t({ en: "How we calibrate", id: "Cara kami mengalibrasi" })}>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {METHODS.map((c) => (
             <div key={c.title.en} className="rounded-xl border border-[#0B6477]/8 bg-[#FAFCFB] p-4">
               <h3 className="text-[13px] font-medium text-neutral-900" style={display}>

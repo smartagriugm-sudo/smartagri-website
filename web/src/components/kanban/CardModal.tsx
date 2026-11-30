@@ -826,7 +826,7 @@ function CardBody({ card: c }: { card: KanbanCard }) {
       </header>
 
       <div
-        className="relative grid md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
+        className="relative grid grid-cols-1 md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
         onDragOver={(e) => {
           if (!editable || !e.dataTransfer.types.includes("Files")) return;
           e.preventDefault();

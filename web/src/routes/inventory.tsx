@@ -411,7 +411,7 @@ function InventoryContent() {
       )}
       {/* Masthead */}
       <section className="mx-auto max-w-[1360px] px-6 pt-12 md:px-12 md:pt-16">
-        <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
             <motion.p
               initial={{ opacity: 0, y: 10 }}
@@ -696,7 +696,7 @@ function InventoryContent() {
                 animate="show"
                 exit={{ opacity: 0, transition: { duration: 0.15 } }}
                 variants={{ show: { transition: { staggerChildren: 0.025 } } }}
-                className="grid gap-4 p-4 sm:grid-cols-2 md:p-5 lg:grid-cols-3 xl:grid-cols-4"
+                className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 md:p-5 lg:grid-cols-3 xl:grid-cols-4"
               >
                 {filtered.map((r) => (
                   <motion.li

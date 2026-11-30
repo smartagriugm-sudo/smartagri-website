@@ -225,7 +225,7 @@ export default function DataTable<T>({
             )}
           </div>
         ) : view === "grid" && card ? (
-          <ul className="grid gap-3 p-3 sm:grid-cols-2 md:p-4 lg:grid-cols-3 2xl:grid-cols-4">
+          <ul className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 md:p-4 lg:grid-cols-3 2xl:grid-cols-4">
             {shown.slice(0, limit).map((r) => (
               <li key={rowKey(r)}>
                 {rowLink ? <Link to={rowLink(r)} className={cardLink}>{card(r)}</Link> : <button type="button" onClick={() => onOpen?.(r)} className={cardLink}>{card(r)}</button>}

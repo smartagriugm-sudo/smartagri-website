@@ -65,7 +65,7 @@ function GreenhouseOverview() {
         />
       </div>
 
-      <div className="grid gap-3 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
         <Panel
           title={t({ en: "Current conditions", id: "Kondisi terkini" })}
           className="xl:col-span-2"

@@ -276,7 +276,7 @@ export function RequestPanel({
         </p>
       )}
       <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Choice
             legend={t({ en: "Who is it for", id: "Untuk siapa" })}
             name="user_type"
@@ -667,7 +667,7 @@ export function ReturnPanel({
         ) : null
       }
     >
-      <dl className="mb-6 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2" style={body}>
+      <dl className="mb-6 grid grid-cols-1 gap-x-8 gap-y-3 text-sm sm:grid-cols-2" style={body}>
         <Info icon={<UserRound className="h-4 w-4" />} label={t({ en: "Borrower", id: "Peminjam" })}>
           <b>{log.borrower_name}</b>
           {log.borrower_org ? `, ${log.borrower_org}` : ""}
@@ -706,7 +706,7 @@ export function ReturnPanel({
           full
           options={RETURN_CONDITIONS.map((c) => ({ value: c.value, label: t(c.label), note: t(c.note) }))}
         />
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field
             label={t({ en: `Final quantity, ${noun}`, id: `Jumlah akhir, ${noun}` })}
             error={tried ? qtyErr : null}

@@ -32,15 +32,17 @@ const fadeUp = (delay = 0) => ({
 export function EvidenceStats({ stats }: { stats: EvidenceStat[] }) {
   if (!stats.length) return null;
   return (
-    <div className="grid gap-px overflow-clip rounded-[24px] border border-[#0B6477]/12 bg-[#0B6477]/12 md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-px overflow-clip rounded-[24px] border border-[#0B6477]/12 bg-[#0B6477]/12 md:grid-cols-3">
       {stats.map((s, i) => (
         <motion.div
           key={s.label}
           {...fadeUp(i * 0.08)}
           className="group flex flex-col gap-3 bg-white/90 p-6 transition-colors duration-300 hover:bg-[#08313A] md:p-8"
         >
+          {/* No nowrap: a range like "0.55–4.16%" breaks after its dash rather
+              than running out of a narrow cell. */}
           <span
-            className="whitespace-nowrap text-4xl font-semibold leading-none tracking-[-0.035em] text-[#0B6477] transition-colors duration-300 group-hover:text-[#45DFB1] md:text-[34px] xl:text-[44px]"
+            className="text-balance text-4xl font-semibold leading-none tracking-[-0.035em] text-[#0B6477] transition-colors duration-300 group-hover:text-[#45DFB1] md:text-[34px] xl:text-[44px]"
             style={display}
           >
             {s.value}
@@ -87,7 +89,7 @@ export function ProjectGrid({ projects }: { projects: CenterProject[] }) {
   const shown = all ? projects : projects.slice(0, PROJECTS_SHOWN);
   return (
     <>
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {shown.map((p, i) => {
           const first = slides.indexOf(p.slides[0]!);
           return (
@@ -220,7 +222,7 @@ function StudyRow({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="group grid w-full gap-3 py-6 text-left md:grid-cols-[150px_minmax(0,1fr)_40px] md:items-start md:gap-6 md:px-4"
+        className="group grid grid-cols-1 w-full gap-3 py-6 text-left md:grid-cols-[150px_minmax(0,1fr)_40px] md:items-start md:gap-6 md:px-4"
       >
         <span className="flex flex-wrap items-center gap-2">
           <span
@@ -265,7 +267,7 @@ function StudyRow({
             transition={{ duration: 0.5, ease: EASE }}
             className="overflow-hidden"
           >
-            <div className="grid gap-8 pb-8 md:grid-cols-[150px_minmax(0,1fr)] md:gap-6 md:px-4 lg:grid-cols-[150px_minmax(0,1fr)_minmax(0,0.8fr)]">
+            <div className="grid grid-cols-1 gap-8 pb-8 md:grid-cols-[150px_minmax(0,1fr)] md:gap-6 md:px-4 lg:grid-cols-[150px_minmax(0,1fr)_minmax(0,0.8fr)]">
               <div className="hidden md:block" />
               <div className="flex flex-col gap-5">
                 <div className="flex flex-wrap gap-1.5">
@@ -282,7 +284,7 @@ function StudyRow({
                 <p className="text-[15px] leading-relaxed text-neutral-600 md:text-base" style={body}>
                   {study.summary}
                 </p>
-                <div className="grid gap-px overflow-clip rounded-2xl border border-[#0B6477]/12 bg-[#0B6477]/12 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-px overflow-clip rounded-2xl border border-[#0B6477]/12 bg-[#0B6477]/12 sm:grid-cols-2">
                   {study.results.map((r) => (
                     <div key={r.label} className="flex flex-col gap-1.5 bg-white p-5">
                       <span
@@ -417,7 +419,7 @@ export function Roadmap() {
   const roadmap = roadmapFor(useLang());
   return (
     <div className="relative">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6 lg:gap-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6 lg:gap-3">
         {roadmap.map((r, i) => {
           const now = r.phase === "now";
           const future = r.phase === "future";

@@ -95,7 +95,7 @@ function AreaSection({ area, i }: { area: ResearchArea; i: number }) {
       id={area.slug}
       className={`scroll-mt-24 border-t border-[#0B6477]/10 ${i % 2 === 1 ? "bg-[#F3F7F6]/70" : ""}`}
     >
-      <div className="mx-auto grid max-w-[1360px] gap-10 px-6 py-20 md:px-12 md:py-28 lg:grid-cols-12 lg:gap-14">
+      <div className="mx-auto grid grid-cols-1 max-w-[1360px] gap-10 px-6 py-20 md:px-12 md:py-28 lg:grid-cols-12 lg:gap-14">
         {/* Main photo with a smaller supporting one tucked beneath it */}
         <div className={`lg:col-span-5 ${photoLeft ? "" : "lg:order-2"}`}>
           <PhotoPair
@@ -139,7 +139,7 @@ function AreaSection({ area, i }: { area: ResearchArea; i: number }) {
             {area.overview}
           </motion.p>
 
-          <div className="mt-10 grid gap-10 border-t border-[#0B6477]/12 pt-8 md:grid-cols-2">
+          <div className="mt-10 grid grid-cols-1 gap-10 border-t border-[#0B6477]/12 pt-8 md:grid-cols-2">
             <div>
               <p className={`mb-4 text-neutral-400 ${META}`} style={body}>
                 {t({ en: "What we do", id: "Kiprah kami" })}
@@ -290,7 +290,7 @@ function ResearchPage() {
         <div className="relative">
           {/* Masthead */}
           <section className="mx-auto max-w-[1360px] px-6 pb-16 pt-12 md:px-12 md:pb-20 md:pt-20">
-            <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
               <motion.h1
                 initial="hidden"
                 animate="show"

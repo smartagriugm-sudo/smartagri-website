@@ -128,7 +128,7 @@ export default function RoomsScreen() {
           which left it stranded on a wide screen. The 30% ceiling is the point:
           the rail gets easier to read, and the layout still holds the larger
           share at every width. */}
-      <div className="grid gap-3 lg:grid-cols-[minmax(320px,30%)_minmax(0,1fr)] items-start">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(320px,30%)_minmax(0,1fr)] items-start">
         <div className="flex flex-col gap-3">
           <Panel title={t({ en: "Facility sites", id: "Lokasi fasilitas" })}>
             <FacilityMap
@@ -458,7 +458,7 @@ function PlantDetail({ zone, plant }: { zone: Zone; plant: Plant }) {
         </p>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { label: t({ en: "Variety", id: "Varietas" }), value: plant.variety },
               { label: t({ en: "Batch", id: "Batch" }), value: plant.batch },
@@ -533,7 +533,7 @@ function RoomReadings({ zone, tick }: { zone: Zone; tick: number }) {
           {t({ en: "This room is offline, so there is nothing to report.", id: "Ruang ini offline, jadi tidak ada yang bisa dilaporkan." })}
         </p>
       ) : (
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {keys.map((k) => {
             const metric = METRICS[k];
             const value = reading[k];

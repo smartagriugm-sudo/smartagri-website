@@ -137,7 +137,7 @@ function MemberPage() {
               </Link>
             </div>
 
-            <section className="mx-auto grid max-w-[1200px] gap-10 px-6 pb-20 pt-12 md:px-12 md:pb-28 md:pt-16 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-14">
+            <section className="mx-auto grid grid-cols-1 max-w-[1200px] gap-10 px-6 pb-20 pt-12 md:px-12 md:pb-28 md:pt-16 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-14">
               {/* Portrait + links, sticky on desktop */}
               <aside>
                 <div className="lg:sticky lg:top-28">
@@ -245,7 +245,7 @@ function MemberPage() {
                   {member.bio}
                 </motion.p>
 
-                <div className="mt-12 grid gap-6 md:grid-cols-2">
+                <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
                   <motion.div {...fadeUp()} className="rounded-[24px] border border-[#0B6477]/10 bg-white/90 p-6 md:p-7">
                     <SectionLabel icon={Sparkles}>{t({ en: "Expertise", id: "Keahlian" })}</SectionLabel>
                     <motion.ul
@@ -308,7 +308,7 @@ function MemberPage() {
                           <Link
                             to="/publications/$slug"
                             params={{ slug: pub.slug }}
-                            className="group grid gap-2 py-5 transition-colors duration-300 hover:bg-[#F3F7F6] md:grid-cols-[64px_minmax(0,1fr)_40px] md:items-center md:gap-5 md:px-4"
+                            className="group grid grid-cols-1 gap-2 py-5 transition-colors duration-300 hover:bg-[#F3F7F6] md:grid-cols-[64px_minmax(0,1fr)_40px] md:items-center md:gap-5 md:px-4"
                           >
                             <span className="text-lg font-semibold tracking-[-0.02em] text-[#14919B] tabular-nums" style={display}>
                               {pub.year}

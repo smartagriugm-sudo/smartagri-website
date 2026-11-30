@@ -144,7 +144,7 @@ function ResearchDetailPage() {
           </div>
 
           {/* Masthead */}
-          <section className="mx-auto grid max-w-[1360px] gap-12 px-6 pb-20 pt-12 md:px-12 md:pb-28 md:pt-16 lg:grid-cols-12 lg:items-center lg:gap-14">
+          <section className="mx-auto grid grid-cols-1 max-w-[1360px] gap-12 px-6 pb-20 pt-12 md:px-12 md:pb-28 md:pt-16 lg:grid-cols-12 lg:items-center lg:gap-14">
             <div className="lg:col-span-7">
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
                 <p className={`flex items-center gap-2 text-[#14919B] ${META}`} style={body}>
@@ -240,7 +240,7 @@ function ResearchDetailPage() {
             <motion.div
               {...fadeUp()}
               data-header-theme="dark"
-              className="relative grid gap-10 overflow-clip rounded-[32px] bg-[#08313A] px-6 py-14 text-white md:px-14 md:py-16 lg:grid-cols-12"
+              className="relative grid grid-cols-1 gap-10 overflow-clip rounded-[32px] bg-[#08313A] px-6 py-14 text-white md:px-14 md:py-16 lg:grid-cols-12"
             >
               <div className="pointer-events-none absolute -left-24 -top-24 h-[360px] w-[360px] rounded-full bg-[#14919B]/30 blur-3xl animate-wash-b" />
               <div className="relative lg:col-span-7">
@@ -265,7 +265,7 @@ function ResearchDetailPage() {
 
           {/* Why it matters */}
           <section className="mx-auto max-w-[1360px] px-6 py-20 md:px-12 md:py-28">
-            <div className="grid gap-10 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
               <div className="lg:col-span-4">
                 <SectionLabel>{t({ en: "Why it matters", id: "Mengapa penting" })}</SectionLabel>
                 <motion.h2
@@ -285,7 +285,7 @@ function ResearchDetailPage() {
                 <EvidenceStats stats={evidence.highlights} />
                 {/* Outcomes in words only when there are no headline figures. */}
                 {evidence.highlights.length === 0 && (
-              <div className="grid gap-px overflow-clip rounded-[24px] border border-[#0B6477]/12 bg-[#0B6477]/12 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-px overflow-clip rounded-[24px] border border-[#0B6477]/12 bg-[#0B6477]/12 sm:grid-cols-2">
                   {area.outcomes.map((o, i) => (
                     <motion.div
                       key={o}
@@ -335,7 +335,7 @@ function ResearchDetailPage() {
                   )}
                 </MaskLine>
               </motion.h2>
-              <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {area.capabilities.map((c, i) => (
                   <motion.div
                     key={c}
@@ -432,7 +432,7 @@ function ResearchDetailPage() {
                 </motion.h2>
 
                 {relatedNotes.length > 0 && (
-                  <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                     {relatedNotes.map((n, i) => (
                       <motion.div key={n.slug} {...fadeUp(i * 0.08)}>
                         <NoteCard note={n} index={i} />
@@ -452,7 +452,7 @@ function ResearchDetailPage() {
                           <Link
                             to="/publications/$slug"
                             params={{ slug: p.slug }}
-                            className="group grid gap-2 py-5 transition-colors duration-300 hover:bg-[#F3F7F6] md:grid-cols-[72px_minmax(0,1fr)_40px] md:items-center md:gap-6 md:px-4"
+                            className="group grid grid-cols-1 gap-2 py-5 transition-colors duration-300 hover:bg-[#F3F7F6] md:grid-cols-[72px_minmax(0,1fr)_40px] md:items-center md:gap-6 md:px-4"
                           >
                             <span className="text-lg font-semibold tracking-[-0.02em] text-[#14919B] tabular-nums" style={display}>
                               {p.year}

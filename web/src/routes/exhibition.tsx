@@ -218,7 +218,7 @@ function ExhibitionPage() {
               })}
             </p>
 
-            <div className="grid sm:grid-cols-3 gap-4 mt-10">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-10">
               {detail.map((d) => {
                 const inner = (
                   <>
@@ -312,7 +312,7 @@ function ExhibitionPage() {
               <span style={accent}>{t({ en: "live at our booth", id: "langsung di booth kami" })}</span>
             </h2>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {SHOWCASE.map((item, i) => (
               <motion.div
                 key={item.title}
@@ -580,7 +580,7 @@ function ExhibitionPage() {
               <span style={accent}>{t({ en: "take with you", id: "Anda bawa pulang" })}</span>
             </h2>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {DOCUMENTS.map((doc, i) => (
               <motion.div
                 key={i}
@@ -662,7 +662,7 @@ function ExhibitionPage() {
           </div>
 
           {eventNotes.length > 0 ? (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {eventNotes.map((note, i) => (
                 <Link
                   key={note.slug}

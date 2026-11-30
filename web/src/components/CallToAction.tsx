@@ -264,7 +264,7 @@ export default function CallToAction() {
               rawY.set(0);
             }}
             data-header-theme="dark"
-            className="relative grid items-center gap-10 overflow-clip rounded-[32px] bg-[#08313A] px-6 py-14 md:px-14 md:py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-6"
+            className="relative grid grid-cols-1 items-center gap-10 overflow-clip rounded-[32px] bg-[#08313A] px-6 py-14 md:px-14 md:py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-6"
           >
             {/* Soft drifting light in the card. */}
             <div className="pointer-events-none absolute -right-24 -top-24 h-[380px] w-[380px] rounded-full bg-[#14919B]/30 blur-3xl animate-wash-a" />

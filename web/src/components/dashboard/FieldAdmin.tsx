@@ -65,7 +65,7 @@ export default function FieldAdmin({ sites, onChanged }: { sites: EdgeSite[]; on
         }}
       />
       {site && (
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <TokenBox key={`t-${site.id}`} site={site} />
           <AccessBox key={`a-${site.id}`} site={site} />
         </div>
@@ -95,7 +95,7 @@ function SiteForm({ initial, onSaved }: { initial: Draft; onSaved: (id: string) 
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_1.4fr_110px_auto] lg:items-end" style={body}>
+    <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_1.4fr_110px_auto] lg:items-end" style={body}>
       <Field label={t({ en: "Code (lower case, dashes)", id: "Kode (huruf kecil, tanda hubung)" })}>
         <input className={INPUT} value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value })} placeholder="sgh-grabag" required />
       </Field>

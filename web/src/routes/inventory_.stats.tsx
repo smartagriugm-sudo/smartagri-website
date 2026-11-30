@@ -114,7 +114,7 @@ function StatsContent() {
           {t({ en: "Back to inventory", id: "Kembali ke inventaris" })}
         </Link>
 
-        <div className="mb-12 grid gap-6 lg:grid-cols-12 lg:items-end">
+        <div className="mb-12 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
             <p className={`flex items-center gap-2 text-[#14919B] ${META}`} style={body}>
               <span className="h-1.5 w-1.5 bg-[#45DFB1]" aria-hidden="true" />
@@ -161,7 +161,7 @@ function StatsContent() {
             </div>
 
             {/* B. rates */}
-            <div className="grid gap-5 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
               <GaugeCard
                 title={t({ en: "On-time return rate", id: "Tingkat kembali tepat waktu" })}
                 pct={s.onTime.pct}
@@ -210,13 +210,13 @@ function StatsContent() {
             <CurrentlyOutPanel rows={s.currentlyOutRows} overdueCount={s.overdueCount} loading={loading} />
 
             {/* D + E */}
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <ActivityFeed events={s.recentActivity} now={now} loading={loading} />
               <StatusBreakdown rows={s.statusBreakdown} loading={loading} />
             </div>
 
             {/* most-used vs underused */}
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <Card title={t({ en: "Most-used instruments", id: "Instrumen paling sering dipakai" })} eyebrow={t({ en: "Ranking", id: "Peringkat" })} className="h-full">
                 <BarList rows={s.mostUsed} color="#0B6477" loading={loading} empty={t({ en: "No borrows yet.", id: "Belum ada peminjaman." })} />
               </Card>
@@ -226,7 +226,7 @@ function StatsContent() {
             </div>
 
             {/* lab / category */}
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <Card title={t({ en: "Activity by lab / location", id: "Aktivitas per lab / lokasi" })} eyebrow={t({ en: "Where", id: "Di mana" })} className="h-full">
                 <BarList rows={s.byLab} color="#14919B" loading={loading} />
               </Card>

@@ -1,4 +1,5 @@
 import { localeOf, type Lang } from "./i18n-core";
+import { breakableSpaces } from "./text";
 // All Field Note categories selectable in the /admin CMS (keep in sync with
 // public/admin/config.yml).
 export const NOTE_CATEGORIES = [
@@ -121,7 +122,9 @@ const EM_DASH = new RegExp(`\\s*${String.fromCharCode(0x2014)}(\\*{0,2})\\s*`, "
 function noEmDash(s: string): string;
 function noEmDash(s: string | undefined): string | undefined;
 function noEmDash(s: string | undefined) {
-  return s === undefined ? s : s.replace(EM_DASH, ":$1 ");
+  // Also turns WordPress no-break spaces into plain ones (lib/text.ts), so a
+  // paragraph can wrap instead of running past the margin.
+  return s === undefined ? s : breakableSpaces(s).replace(EM_DASH, ":$1 ");
 }
 
 function cleanOriginal(original: NoteOriginal | undefined): NoteOriginal | undefined {
@@ -143,6 +146,10 @@ export const notes: Note[] = Object.entries(noteFiles)
   .sort((a, b) => b.date.localeCompare(a.date))
   .map((note) => ({
     ...note,
+    title: noEmDash(note.title),
+    excerpt: noEmDash(note.excerpt),
+    subtitle: noEmDash(note.subtitle),
+    body: noEmDash(note.body),
     original: cleanOriginal(note.original),
     isoDate: note.date,
     date: formatDate(note.date),
