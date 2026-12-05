@@ -332,6 +332,15 @@ Bila internet putus, kiriman diantre di Pi sampai dua hari lalu dikirim ulang; k
 ganda diabaikan ERP. Kamera yang tidak mengirim selama tiga menit tampil berhenti di
 halaman Perangkat, sekaligus tanda bila Pi atau deteksi mati.
 
+**Peringatan di luar jam kerja:** jalankan `web/supabase/pf-after-hours.sql` (setelah
+`pf-presence.sql`). Tiap kamera lalu punya aturan alarm **Orang**: bila ada orang terlihat
+tiga menit berturut-turut di luar Senin–Jumat 07:00–17:00 (WIB), muncul alarm
+**Peringatan** di **agrosphere > Pemantauan > Alarm** dan di dashboard. Di dalam jam kerja
+aturan itu diam, dan alarm malam tertutup sendiri saat jam kerja dimulai (tetap tercatat
+di Riwayat). Jam, hari kerja, dan lama tunggu diubah lewat **Ubah** pada aturannya.
+Hari libur nasional belum dikenali: matikan aturannya sementara bila lab kerja di hari
+itu, atau biarkan alarmnya lalu tekan **Saya tangani**.
+
 **Privasi (UU PDP):**
 
 - Yang keluar dari Pi hanya **jumlah orang dan kotak posisinya**. Tidak ada gambar

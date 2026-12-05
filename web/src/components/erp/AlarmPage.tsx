@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { METRICS, ackAlarm, ago, fetchAlarmHistory, fetchAlarmRules, fetchAssetLocations, formatWithUnit, metricLabel, parseRuleForm, saveAlarmRule, type Alarm, type AlarmRule, type AssetLocation, type RuleForm } from "../../lib/pf/monitoring";
+import { METRICS, WEEKDAYS, ackAlarm, ago, clock, fetchAlarmHistory, fetchAlarmRules, fetchAssetLocations, formatWithUnit, metricLabel, parseRuleForm, parseWorkHours, saveAlarmRule, workHoursText, type Alarm, type AlarmRule, type AssetLocation, type RuleForm, type WorkHours } from "../../lib/pf/monitoring";
 import { useLang, useT, type Bi, type Lang } from "../../lib/i18n";
 import { useErpStore } from "./ErpContext";
 import { ActionNote, DataState, ErpPage, Field, PrimaryButton, SecondaryButton, formatDateTime, inputClass, useAction, useErpAccess, useLoad } from "./page";
@@ -9,8 +9,9 @@ import DataTable, { CellTitle, Chip, type Column } from "./DataTable";
 
 // Alarms that are open, the rules that raise them, and what happened before. An
 // alarm closes by itself when the reading is back in range; acknowledging one only
-// records that someone is on it. Alarms show here and on the dashboard: email and
-// messaging come later.
+// records that someone is on it. A rule may speak only outside working hours, such
+// as people seen by a CCTV camera at night. Alarms show here and on the dashboard:
+// email and messaging come later.
 
 const sectionTitle = "text-[16px] font-medium tracking-[-0.02em] text-[#0F2F36]";
 
@@ -25,18 +26,23 @@ const limit = (low: number | null, high: number | null, metric: string, lang: La
   return parts.join(lang === "id" ? " atau " : " or ");
 };
 
-function OpenAlarm({ alarm, canAck }: { alarm: Alarm; canAck: boolean }) {
+function OpenAlarm({ alarm, rule, canAck }: { alarm: Alarm; rule: AlarmRule | undefined; canAck: boolean }) {
   const store = useErpStore();
   const action = useAction();
   const t = useT();
   const lang = useLang();
   const since = (iso: string) => ago(iso, undefined, lang);
   const what = `${metricLabel(alarm.metric, lang)} ${formatWithUnit(alarm.metric, alarm.value, lang)}`;
+  const people = alarm.metric === "orang";
+  const afterHours = rule?.off_hours_only ? t({ en: " outside working hours", id: " di luar jam kerja" }) : "";
+  const title = people
+    ? t({ en: `${alarm.value === 1 ? "1 person" : `${alarm.value} people`} at ${alarm.location_code}${afterHours}`, id: `${alarm.value} orang di ${alarm.location_code}${afterHours}` })
+    : t({ en: `${what} at ${alarm.location_code}${afterHours}`, id: `${what} di ${alarm.location_code}${afterHours}` });
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#EDF2F2] px-4 py-3 first:border-0">
       <span className={`shrink-0 rounded-md px-2 py-0.5 text-[12.5px] font-medium ${LEVEL[alarm.level].className}`}>{t(LEVEL[alarm.level].label)}</span>
       <span className="min-w-0 flex-1 basis-[220px]">
-        <span className="block text-[14px] font-medium text-[#0F2F36]">{t({ en: `${what} at ${alarm.location_code}`, id: `${what} di ${alarm.location_code}` })}</span>
+        <span className="block text-[14px] font-medium text-[#0F2F36]">{title}</span>
         <span className="block text-[13px] text-[#4F6B73]">
           {alarm.asset_code} · {t({ en: "since", id: "sejak" })} {formatDateTime(alarm.opened_at, lang)} ({since(alarm.opened_at)}){alarm.ack_at ? t({ en: ` · handled ${since(alarm.ack_at)}`, id: ` · ditangani ${since(alarm.ack_at)}` }) : ""}
         </span>
@@ -50,6 +56,9 @@ function OpenAlarm({ alarm, canAck }: { alarm: Alarm; canAck: boolean }) {
 }
 
 const emptyRule: RuleForm = { warnLow: "", warnHigh: "", critLow: "", critHigh: "", delayMin: "5" };
+const defaultHours: WorkHours = { offHours: false, start: "07:00", end: "17:00", days: [1, 2, 3, 4, 5] };
+// A camera's people count is an alarm only when someone is there out of hours.
+const peopleRule: RuleForm = { warnLow: "", warnHigh: "0", critLow: "", critHigh: "", delayMin: "2" };
 const text = (v: number | null) => (v === null ? "" : String(v));
 
 function RuleEditor({ places, rule, onDone }: { places: AssetLocation[]; rule: AlarmRule | null; onDone: (saved: boolean) => void }) {
@@ -57,6 +66,7 @@ function RuleEditor({ places, rule, onDone }: { places: AssetLocation[]; rule: A
   const [metric, setMetric] = useState<string>(rule?.metric ?? METRICS[0].key);
   const [form, setForm] = useState<RuleForm>(rule ? { warnLow: text(rule.warn_low), warnHigh: text(rule.warn_high), critLow: text(rule.crit_low), critHigh: text(rule.crit_high), delayMin: String(rule.delay_s / 60) } : emptyRule);
   const [active, setActive] = useState(rule?.active ?? true);
+  const [hours, setHours] = useState<WorkHours>(rule ? { offHours: rule.off_hours_only, start: clock(rule.work_start), end: clock(rule.work_end), days: rule.work_days } : defaultHours);
   const action = useAction();
   const t = useT();
   const lang = useLang();
@@ -65,8 +75,19 @@ function RuleEditor({ places, rule, onDone }: { places: AssetLocation[]; rule: A
   const submit = async () => {
     const parsed = parseRuleForm(form, lang);
     if (parsed.error !== null) return action.setError(parsed.error);
-    if (await action.run(() => saveAlarmRule(place, metric, parsed, active))) onDone(true);
+    const when = parseWorkHours(hours, lang);
+    if (when.error !== null) return action.setError(when.error);
+    if (await action.run(() => saveAlarmRule(place, metric, parsed, active, when))) onDone(true);
   };
+
+  const chooseMetric = (key: string) => {
+    setMetric(key);
+    if (key === "orang") {
+      setForm(peopleRule);
+      setHours((h) => ({ ...h, offHours: true }));
+    }
+  };
+  const toggleDay = (day: number) => setHours((h) => ({ ...h, days: h.days.includes(day) ? h.days.filter((d) => d !== day) : [...h.days, day] }));
 
   return (
     <Card className="p-4">
@@ -79,7 +100,7 @@ function RuleEditor({ places, rule, onDone }: { places: AssetLocation[]; rule: A
             </select>
           </Field>
           <Field label={t({ en: "Reading", id: "Pembacaan" })}>
-            <select className={inputClass} value={metric} disabled={!!rule} onChange={(e) => setMetric(e.target.value)}>
+            <select className={inputClass} value={metric} disabled={!!rule} onChange={(e) => chooseMetric(e.target.value)}>
               {METRICS.map((m) => <option key={m.key} value={m.key}>{metricLabel(m.key, lang)}</option>)}
             </select>
           </Field>
@@ -89,6 +110,31 @@ function RuleEditor({ places, rule, onDone }: { places: AssetLocation[]; rule: A
           <Field label={t({ en: "Critical above", id: "Kritis di atas" })}><input className={inputClass} inputMode="decimal" value={form.critHigh} onChange={(e) => set({ critHigh: e.target.value })} /></Field>
         </div>
         <Field label={t({ en: "Wait before alarm (minutes)", id: "Tunggu sebelum alarm (menit)" })} hint={t({ en: "A reading must stay out of limits this long, so a brief spike does not raise an alarm.", id: "Pembacaan harus di luar batas selama ini, agar lonjakan singkat tidak memicu alarm." })}><input className={inputClass} inputMode="decimal" value={form.delayMin} onChange={(e) => set({ delayMin: e.target.value })} /></Field>
+        <fieldset className="space-y-2 rounded-lg border border-[#E3ECEC] p-3">
+          <label className="flex min-h-[44px] items-center gap-2 text-[14px] text-[#0F2F36] sm:min-h-0">
+            <input type="checkbox" className="h-4 w-4 accent-[#14919B]" checked={hours.offHours} onChange={(e) => setHours((h) => ({ ...h, offHours: e.target.checked }))} />
+            {t({ en: "Only outside working hours", id: "Hanya di luar jam kerja" })}
+          </label>
+          {hours.offHours && (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label={t({ en: "Work starts", id: "Kerja mulai" })}><input type="time" className={inputClass} value={hours.start} onChange={(e) => setHours((h) => ({ ...h, start: e.target.value }))} /></Field>
+                <Field label={t({ en: "Work ends", id: "Kerja selesai" })}><input type="time" className={inputClass} value={hours.end} onChange={(e) => setHours((h) => ({ ...h, end: e.target.value }))} /></Field>
+              </div>
+              <div role="group" aria-label={t({ en: "Working days", id: "Hari kerja" })} className="flex flex-wrap gap-1.5">
+                {WEEKDAYS.map((d) => {
+                  const on = hours.days.includes(d.day);
+                  return (
+                    <button key={d.day} type="button" aria-pressed={on} onClick={() => toggleDay(d.day)} className={`min-h-[36px] min-w-[44px] rounded-md border px-2 text-[13px] font-medium transition-colors ${on ? "border-[#14919B] bg-[#E3F7F0] text-[#0B6477]" : "border-[#E3ECEC] bg-white text-[#4F6B73] hover:border-[#14919B]"}`}>
+                      {t({ en: d.en, id: d.id })}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[13px] leading-[1.5] text-[#4F6B73]">{t({ en: "Inside these hours (Jakarta time) the rule stays quiet, and an alarm raised outside them closes when work starts.", id: "Di dalam jam ini (WIB) aturan diam, dan alarm yang muncul di luar jam kerja tertutup saat jam kerja dimulai." })}</p>
+            </>
+          )}
+        </fieldset>
         <label className="flex min-h-[44px] items-center gap-2 text-[14px] text-[#0F2F36] sm:min-h-0"><input type="checkbox" className="h-4 w-4 accent-[#14919B]" checked={active} onChange={(e) => setActive(e.target.checked)} /> {t({ en: "Active rule", id: "Aturan aktif" })}</label>
         <ActionNote action={action} />
         <div className="flex gap-2">
@@ -114,6 +160,7 @@ export default function AlarmPage() {
   // null: no form; "new": a new rule; otherwise the rule's id.
   const [editing, setEditing] = useState<string | null>(null);
   const open = store.monitoring?.alarms ?? [];
+  const ruleById = new Map((state.data?.rules ?? []).map((r) => [r.id, r]));
 
   const done = async (saved: boolean) => {
     if (saved) await Promise.all([state.reload(), store.loadMonitoring()]);
@@ -139,7 +186,7 @@ export default function AlarmPage() {
                   {open.length === 0 ? (
                     <p className="border-t border-[#EDF2F2] px-4 py-5 text-center text-[14px] text-[#4F6B73]">{t({ en: "No open alarms.", id: "Tidak ada alarm terbuka." })}</p>
                   ) : (
-                    <ul className="border-t border-[#EDF2F2]">{open.map((a) => <OpenAlarm key={a.id} alarm={a} canAck={canOperate || canMaintain} />)}</ul>
+                    <ul className="border-t border-[#EDF2F2]">{open.map((a) => <OpenAlarm key={a.id} alarm={a} rule={ruleById.get(a.rule_id)} canAck={canOperate || canMaintain} />)}</ul>
                   )}
                 </Card>
 
@@ -153,7 +200,7 @@ export default function AlarmPage() {
                     searchLabel={t({ en: "Search by parameter or place", id: "Cari menurut parameter atau tempat" })}
                     empty={t({ en: "No rules yet, so no reading can raise an alarm.", id: "Belum ada aturan, jadi belum ada pembacaan yang bisa memicu alarm." })}
                     columns={[
-                      { key: "metric", label: "Parameter", phone: "title", sort: (a, b) => label(a.metric).localeCompare(label(b.metric)), cell: (r) => <CellTitle title={label(r.metric)} sub={placeName.get(r.location_id) ?? "-"} muted={!r.active} /> },
+                      { key: "metric", label: "Parameter", phone: "title", sort: (a, b) => label(a.metric).localeCompare(label(b.metric)), cell: (r) => <CellTitle title={label(r.metric)} sub={`${placeName.get(r.location_id) ?? "-"}${r.off_hours_only ? t({ en: ` · outside ${workHoursText(r, lang)}`, id: ` · di luar ${workHoursText(r, lang)}` }) : ""}`} muted={!r.active} /> },
                       { key: "warn", label: t({ en: "Warning", id: "Peringatan" }), cell: (r) => <span className="text-[13px] tabular-nums">{limit(r.warn_low, r.warn_high, r.metric, lang)}</span> },
                       { key: "crit", label: t({ en: "Critical", id: "Kritis" }), cell: (r) => <span className="text-[13px] tabular-nums">{limit(r.crit_low, r.crit_high, r.metric, lang)}</span> },
                       { key: "delay", label: t({ en: "Delay", id: "Jeda" }), track: "80px", align: "right", sort: (a, b) => a.delay_s - b.delay_s, cell: (r) => <span className="tabular-nums">{r.delay_s / 60} {t({ en: "min", id: "mnt" })}</span> },

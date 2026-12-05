@@ -135,6 +135,17 @@ create table if not exists public.pf_alarm_rule (
   check (coalesce(warn_low, warn_high, crit_low, crit_high) is not null)
 );
 
+-- A rule may speak only outside working hours (Asia/Jakarta), such as people seen
+-- by a camera at night. Days are ISO weekdays: 1 is Monday, 7 is Sunday.
+alter table public.pf_alarm_rule
+  add column if not exists off_hours_only boolean not null default false,
+  add column if not exists work_start time not null default '07:00',
+  add column if not exists work_end time not null default '17:00',
+  add column if not exists work_days smallint[] not null default '{1,2,3,4,5}';
+alter table public.pf_alarm_rule drop constraint if exists pf_alarm_rule_work_hours_check;
+alter table public.pf_alarm_rule add constraint pf_alarm_rule_work_hours_check
+  check (work_start < work_end and work_days <@ '{1,2,3,4,5,6,7}'::smallint[]);
+
 create table if not exists public.pf_alarm (
   id        uuid primary key default gen_random_uuid(),
   rule_id   uuid not null references public.pf_alarm_rule (id) on delete cascade,
@@ -273,7 +284,20 @@ as $$
   end;
 $$;
 
+-- Whether a moment falls in the rule's working hours, in Jakarta time.
+create or replace function public.pf_alarm_in_work_hours(rule public.pf_alarm_rule, at_ts timestamptz)
+returns boolean
+language sql
+stable
+as $$
+  select extract(isodow from (at_ts at time zone 'Asia/Jakarta'))::smallint = any (rule.work_days)
+     and (at_ts at time zone 'Asia/Jakarta')::time >= rule.work_start
+     and (at_ts at time zone 'Asia/Jakarta')::time < rule.work_end;
+$$;
+
 -- One new reading against its rule. Called only for a reading newer than any before.
+-- Inside working hours an off-hours rule counts every reading as fine, so an alarm
+-- raised at night closes when the day starts.
 create or replace function public.pf_alarm_evaluate(asset uuid, place uuid, metric_key text, at_ts timestamptz, reading numeric)
 returns void
 language plpgsql
@@ -289,7 +313,10 @@ begin
   if not found then
     return;
   end if;
-  level_now := public.pf_alarm_level(rule, reading);
+  level_now := case
+    when rule.off_hours_only and public.pf_alarm_in_work_hours(rule, at_ts) then null
+    else public.pf_alarm_level(rule, reading)
+  end;
   if level_now is null then
     delete from public.pf_alarm_watch w where w.rule_id = rule.id and w.asset_id = asset;
     update public.pf_alarm a set closed_at = at_ts where a.rule_id = rule.id and a.asset_id = asset and a.closed_at is null;
@@ -584,7 +611,11 @@ begin
 end;
 $$;
 
-create or replace function public.pf_alarm_rule_save(place uuid, metric_key text, warn_lo numeric, warn_hi numeric, crit_lo numeric, crit_hi numeric, wait_s integer, is_active boolean default true)
+-- The earlier form, without working hours, would make calls ambiguous.
+drop function if exists public.pf_alarm_rule_save(uuid, text, numeric, numeric, numeric, numeric, integer, boolean);
+
+create or replace function public.pf_alarm_rule_save(place uuid, metric_key text, warn_lo numeric, warn_hi numeric, crit_lo numeric, crit_hi numeric, wait_s integer, is_active boolean default true,
+  off_hours boolean default false, day_start time default '07:00', day_end time default '17:00', days smallint[] default '{1,2,3,4,5}')
 returns uuid
 language plpgsql
 security definer
@@ -603,11 +634,19 @@ begin
   if warn_lo > warn_hi or crit_lo > crit_hi or crit_lo > warn_lo or crit_hi < warn_hi then
     raise exception 'Limits are out of order: critical must be outside warning, and lower below upper';
   end if;
-  insert into public.pf_alarm_rule as r (location_id, metric, warn_low, warn_high, crit_low, crit_high, delay_s, active)
-  values (place, metric_key, warn_lo, warn_hi, crit_lo, crit_hi, coalesce(wait_s, 300), coalesce(is_active, true))
+  if coalesce(off_hours, false) and (day_start is null or day_end is null or day_start >= day_end) then
+    raise exception 'Working hours must start before they end';
+  end if;
+  if coalesce(off_hours, false) and coalesce(cardinality(days), 0) = 0 then
+    raise exception 'Choose at least one working day';
+  end if;
+  insert into public.pf_alarm_rule as r (location_id, metric, warn_low, warn_high, crit_low, crit_high, delay_s, active, off_hours_only, work_start, work_end, work_days)
+  values (place, metric_key, warn_lo, warn_hi, crit_lo, crit_hi, coalesce(wait_s, 300), coalesce(is_active, true),
+          coalesce(off_hours, false), coalesce(day_start, '07:00'), coalesce(day_end, '17:00'), coalesce(days, '{1,2,3,4,5}'))
   on conflict (location_id, metric) do update
     set warn_low = excluded.warn_low, warn_high = excluded.warn_high, crit_low = excluded.crit_low, crit_high = excluded.crit_high,
-        delay_s = excluded.delay_s, active = excluded.active
+        delay_s = excluded.delay_s, active = excluded.active, off_hours_only = excluded.off_hours_only,
+        work_start = excluded.work_start, work_end = excluded.work_end, work_days = excluded.work_days
   returning r.id into saved;
   -- A rule switched off stops speaking for its open alarms.
   if not coalesce(is_active, true) then
@@ -705,6 +744,7 @@ begin
     'pf_reading_ensure_partition(date)',
     'pf_alarm_evaluate(uuid, uuid, text, timestamptz, numeric)',
     'pf_alarm_level(public.pf_alarm_rule, numeric)',
+    'pf_alarm_in_work_hours(public.pf_alarm_rule, timestamptz)',
     'pf_metric_plausible(text, numeric)',
     'pf_asset_place_ok(uuid)'
   ] loop
@@ -716,7 +756,7 @@ begin
     'pf_asset_save(uuid, text, text, text, text, text, uuid, text[], integer, text, text)',
     'pf_asset_issue_token(uuid)',
     'pf_calibration_add(uuid, text, numeric, numeric, date, text)',
-    'pf_alarm_rule_save(uuid, text, numeric, numeric, numeric, numeric, integer, boolean)',
+    'pf_alarm_rule_save(uuid, text, numeric, numeric, numeric, numeric, integer, boolean, boolean, time, time, smallint[])',
     'pf_alarm_ack(uuid)',
     'pf_recipe_targets_save(uuid, text, jsonb)',
     'pf_recipe_new_version(uuid)'
