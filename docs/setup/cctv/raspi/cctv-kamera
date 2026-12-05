@@ -5,6 +5,8 @@
 #   sudo cctv-kamera tambah <nama> <IP>         tambah kamera Bardi; password ONVIF diketik tersembunyi
 #   sudo cctv-kamera ganti-ip <nama> <IP baru>  setelah IP kamera berubah
 #   sudo cctv-kamera hapus <nama>
+#   sudo cctv-kamera token <nama>               token perangkat ERP untuk riwayat jumlah orang
+#                                               (dibuat di /erp/perangkat > Buat token; diketik tersembunyi)
 #
 # <nama> harus sama dengan "stream" kamera itu di web/src/lib/pf/cctv.ts:
 #   plant_factory  kamera grow room (CCTV-GROW)
@@ -13,6 +15,7 @@
 
 set -euo pipefail
 SECRET=/etc/cctv-bridge/secret.yaml
+TOKENS=/etc/cctv-bridge/ingest-tokens
 RTSP_PORT=8554
 
 die() { printf '\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
@@ -87,7 +90,21 @@ case "${1:-}" in
     restart
     ;;
 
+  token)
+    [ $# -eq 2 ] || die "Pakai: sudo cctv-kamera token <nama>"
+    valid_name "$2"
+    has_cam "$2" || die "Kamera '$2' tidak ada. Lihat: sudo cctv-kamera daftar"
+    read -rsp "Token perangkat ERP untuk $2 (diawali pfd_, tidak tampil): " TK; echo
+    [[ "$TK" =~ ^pfd_[A-Za-z0-9_-]{16,}$ ]] || die "Token tidak dikenali. Salin lagi dari /erp/perangkat (diawali pfd_)."
+    touch "$TOKENS"
+    sed -i -E "/^$2=/d" "$TOKENS"
+    printf '%s=%s\n' "$2" "$TK" >> "$TOKENS"
+    unset TK
+    chown root:cctv "$TOKENS"; chmod 640 "$TOKENS"
+    ok "token riwayat $2 disimpan; dikirim ke ERP dalam satu menit"
+    ;;
+
   *)
-    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
     ;;
 esac

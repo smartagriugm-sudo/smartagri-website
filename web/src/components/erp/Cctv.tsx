@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Maximize2, PersonStanding, RefreshCw, Users, Volume2, VolumeX } from "lucide-react";
-import { CCTV_QUALITY_LABEL, CctvError, agoText, cctvErrorText, feedLabel, fetchPresence, fetchTicket, movePtz, mseCodecs, peopleText, pictureBox, presenceFor, streamUrl, ticketFresh, type CamPresence, type CctvFeed, type CctvQuality, type CctvTicket, type Presence, type PtzDir } from "../../lib/pf/cctv";
+import { fetchAssets, fetchSeries } from "../../lib/pf/monitoring";
+import { CCTV_QUALITY_LABEL, CctvError, agoText, cctvErrorText, durationText, feedLabel, presenceDay, fetchPresence, fetchTicket, movePtz, mseCodecs, peopleText, pictureBox, presenceFor, streamUrl, ticketFresh, type CamPresence, type CctvFeed, type CctvQuality, type CctvTicket, type Presence, type PtzDir } from "../../lib/pf/cctv";
 import { useErpAccess } from "./page";
 import { useLang, useT, type Bi } from "../../lib/i18n";
 
@@ -441,8 +442,79 @@ export function CctvViewer({ feed, footer }: { feed: CctvFeed; footer?: ReactNod
         {canOperate && <PtzPad onMove={move} />}
       </div>
       {seen.status === "ok" && seen.cam && <p className="text-[12px] leading-[1.45] text-[#4F6B73]">{presenceLine(seen.cam, lang)}</p>}
+      <PresenceDay feed={feed} />
       {canOperate && <p className="text-[12px] leading-[1.45] text-[#4F6B73]">{ptzError ? t({ en: "The camera did not take the command. Try again in a moment.", id: "Kamera tidak menerima perintah. Coba lagi sebentar lagi." }) : t({ en: "Hold an arrow to turn the camera, let go to stop.", id: "Tahan tombol panah untuk memutar kamera, lepas untuk berhenti." })}</p>}
       {footer}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ last 24 hours */
+
+const HISTORY_REFRESH_MS = 5 * 60_000;
+
+type DayState = { status: "loading" | "none" | "ok"; day: ReturnType<typeof presenceDay> | null };
+
+/**
+ * The camera's people count over the last 24 hours, from the readings the bridge
+ * sends to the ERP (the camera is a device with the same code, pf-presence.sql).
+ * Shows nothing until the camera has a history.
+ */
+function PresenceDay({ feed }: { feed: CctvFeed }) {
+  const t = useT();
+  const lang = useLang();
+  const [state, setState] = useState<DayState>({ status: "loading", day: null });
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const asset = (await fetchAssets()).find((a) => a.code === feed.id && a.metrics.includes("orang"));
+        if (!asset) return !cancelled && setState({ status: "none", day: null });
+        const series = await fetchSeries(asset.location_id, "orang", 24);
+        const day = presenceDay(series.points, Date.now(), series.stepMinutes);
+        if (!cancelled) setState({ status: day.hasData ? "ok" : "none", day });
+      } catch {
+        if (!cancelled) setState({ status: "none", day: null });
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => document.visibilityState === "visible" && void load(), HISTORY_REFRESH_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [feed.id]);
+
+  if (state.status !== "ok" || !state.day) return null;
+  const { hours, busyMinutes, busiest } = state.day;
+  const top = Math.max(1, ...hours.map((h) => h.peak ?? 0));
+  const clock = (ms: number) => new Date(ms).toLocaleTimeString(lang === "id" ? "id-ID" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+  const summary = busiest
+    ? t({
+        en: `Last 24 hours: someone in view for about ${durationText(busyMinutes, "en")}, busiest at ${clock(busiest.start)} (${peopleText(busiest.peak ?? 0, "en").toLowerCase()}).`,
+        id: `24 jam terakhir: ada orang sekitar ${durationText(busyMinutes, "id")}, paling ramai pukul ${clock(busiest.start)} (${busiest.peak} orang).`,
+      })
+    : t({ en: "Last 24 hours: no one in view.", id: "24 jam terakhir: tidak ada orang terlihat." });
+  const barLabel = (h: (typeof hours)[number]) =>
+    `${clock(h.start)}: ${h.peak === null ? t({ en: "no data", id: "tidak ada data" }) : peopleText(h.peak, lang)}`;
+
+  return (
+    <div className="border-t border-[#E6EEEF] pt-2.5">
+      <p className="text-[12px] leading-[1.45] text-[#4F6B73]">{summary}</p>
+      <div className="mt-2 flex h-9 items-end gap-[2px]" role="img" aria-label={summary}>
+        {hours.map((h) => (
+          <span
+            key={h.start}
+            title={barLabel(h)}
+            className={`flex-1 rounded-t-[2px] ${h.peak === null ? "bg-[#F3F6F7]" : h.peak > 0 ? "bg-[#14919B]" : "bg-[#DCE7E8]"}`}
+            style={{ height: h.peak ? `${Math.max(12, (h.peak / top) * 100)}%` : "2px" }}
+          />
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[11px] tabular-nums text-[#8AA3A9]" aria-hidden="true">
+        {[0, 6, 12, 18, 23].map((i) => <span key={i}>{clock(hours[i].start)}</span>)}
+      </div>
     </div>
   );
 }

@@ -27,7 +27,8 @@ create table if not exists public.pf_asset (
   id          uuid primary key default gen_random_uuid(),
   code        text not null unique,
   name        text not null,
-  kind        text not null check (kind in ('iklim', 'nutrisi')),
+  -- 'kamera': a CCTV camera whose bridge sends the people it counts (pf-presence.sql).
+  kind        text not null check (kind in ('iklim', 'nutrisi', 'kamera')),
   model       text not null default '',
   serial      text not null default '',
   location_id uuid not null references public.pf_location (id),
@@ -326,6 +327,7 @@ as $$
     when 'ec' then reading between 0 and 20
     when 'do' then reading between 0 and 30
     when 'suhu_larutan' then reading between 0 and 60
+    when 'orang' then reading between 0 and 50 and reading = trunc(reading)
     else false
   end;
 $$;
