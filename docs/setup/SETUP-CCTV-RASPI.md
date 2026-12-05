@@ -247,16 +247,21 @@ bisa patah-patah; pakai SD, atau pindahkan Pi ke eduroam.
 
 `cctv-deteksi` menghitung orang di setiap kamera, langsung di Pi. Model
 [YOLOX-nano](https://github.com/Megvii-BaseDetection/YOLOX) (lisensi Apache-2.0,
-sekitar 3,6 MB) dijalankan dengan OpenCV DNN pada stream SD, sekitar dua kali per
-detik per kamera. Jumlah orang adalah median lima deteksi terakhir, supaya tidak
-berkedip ketika model sesekali meleset.
+sekitar 3,6 MB) dijalankan dengan OpenCV DNN pada stream HD, sekitar sekali per
+detik per kamera. Gambar HD dibagi dua potong (kiri dan kanan, saling tumpang 12%),
+sehingga orang yang jauh dari kamera tampil hampir dua kali lebih besar bagi model
+dibanding memakai gambar SD utuh.
+
+Jumlah orang adalah angka yang tercapai **minimal 2 kali dari 5 deteksi terakhir**.
+Orang jauh yang hanya kadang terdeteksi tetap terhitung, sedangkan satu deteksi keliru
+tidak membuat angka melonjak.
 
 **Yang terlihat di ERP** (panel kamera di model 3D, juga kartu kecil di atas model):
 
 - Lencana di pojok kanan atas video: **"2 people" / "2 orang"**, atau
   **"No one" / "Tidak ada orang"**. Lencana hijau berarti ada orang.
 - Di panel kamera, tombol orang menandai setiap orang dengan kotak di atas video.
-  Kotak berasal dari gambar SD sekitar setengah detik sebelumnya, jadi bisa sedikit
+  Kotak berasal dari deteksi sekitar satu detik sebelumnya, jadi bisa sedikit
   tertinggal ketika orang bergerak cepat.
 - Baris di bawah video: siapa yang terlihat sekarang, atau kapan terakhir ada orang
   (sejak Pi terakhir menyala).
@@ -270,21 +275,40 @@ dan beberapa ratus MB pada pemasangan pertama), mengunduh model ke
 `/opt/cctv-bridge/models/`, dan menyalakan `cctv-deteksi`. Kamera baru dari
 `cctv-kamera tambah` ikut dideteksi dalam satu menit.
 
-**Beban Pi:** satu deteksi sekitar 120 ms (terukur di Pi 5 lab). Layanan dibatasi dua inti CPU
-dan 700 MB RAM, dan mengalah pada video live bila CPU sibuk. Pantau suhu dengan
-`sudo cctv-cek`; dengan dua kamera, Pi 5 butuh kipas (Active Cooler).
+**Beban Pi:** satu potong sekitar 120 ms, jadi satu pengamatan dua potong sekitar
+250 ms; ditambah membuka (decode) stream HD tiap kamera. `sudo cctv-cek` menampilkan
+waktu pengamatan per kamera dan beban CPU. Layanan dibatasi dua inti CPU dan 700 MB
+RAM, dan mengalah pada video live bila CPU sibuk. Dengan dua kamera, Pi 5 butuh kipas
+(Active Cooler).
 
-**Mengatur:** ambang keyakinan dan jeda bisa diubah tanpa mengubah program:
-`sudo systemctl edit cctv-deteksi`, lalu tambahkan
+**Kamera yang dipasang terbalik** (di langit-langit): model dilatih dengan orang tegak,
+jadi gambar terbalik membuatnya jauh lebih sering meleset. Cara terbaik adalah
+**Flip Screen** di aplikasi Tuya: kamera memutar gambarnya sendiri, video di ERP dan
+gambar untuk deteksi sama-sama tegak. Bila Flip Screen tidak dipakai, putar gambar
+khusus untuk deteksi dengan `DETEKSI_PUTAR` (di bawah); kotak di ERP tetap tepat
+di atas video yang terbalik. Jangan pakai keduanya sekaligus. Arahkan kamera miring
+ke ruangan, bukan lurus ke bawah: dari atas, orang hanya terlihat kepala dan bahu,
+dan model jarang mengenalinya.
+
+**Mengatur:** tanpa mengubah program: `sudo systemctl edit cctv-deteksi`, lalu tambahkan
+baris yang perlu saja, mis.
 
 ```ini
 [Service]
-Environment=DETEKSI_SKOR=0.5
-Environment=DETEKSI_JEDA=1
+Environment=DETEKSI_PUTAR=control_room
+Environment=DETEKSI_SKOR=0.4
 ```
 
-Naikkan `DETEKSI_SKOR` (default 0.45) bila ada benda yang terhitung sebagai orang;
-naikkan `DETEKSI_JEDA` (detik, default 0.5) bila Pi terlalu panas.
+| Pengaturan | Default | Kapan diubah |
+|---|---|---|
+| `DETEKSI_PUTAR` | (kosong) | Nama kamera yang terbalik tanpa Flip Screen, dipisah koma |
+| `DETEKSI_SKOR` | `0.35` | Naikkan (mis. `0.45`) bila ada benda terhitung sebagai orang |
+| `DETEKSI_JEDA` | `1` | Detik antar pengamatan per kamera; naikkan bila Pi terlalu panas |
+| `DETEKSI_STREAM` | `hd` | `sd` bila CPU terlalu sibuk (lebih ringan, orang jauh lebih sering terlewat) |
+| `DETEKSI_POTONG` | `2` | `1` untuk satu gambar utuh (lebih ringan, kurang teliti untuk orang jauh) |
+
+Simpan, lalu `sudo systemctl restart cctv-deteksi`. Catatan layanan
+(`journalctl -u cctv-deteksi -n 20`) menampilkan pengaturan yang dipakai.
 
 **Privasi (UU PDP):**
 
@@ -323,5 +347,6 @@ naikkan `DETEKSI_JEDA` (detik, default 0.5) bila Pi terlalu panas.
 | Deteksi orang tidak menjawab | Model belum terunduh, atau OpenCV belum terpasang | `journalctl -u cctv-deteksi -n 30`; jalankan `kirim-ke-pi.ps1` lagi |
 | ERP tidak menampilkan jumlah orang, video jalan | Gerbang di Pi masih versi lama, atau `cctv-deteksi` mati | Perbarui Pi dengan `kirim-ke-pi.ps1`, lalu `sudo cctv-cek` |
 | Benda terhitung sebagai orang | Ambang terlalu rendah | Naikkan `DETEKSI_SKOR` (lihat Deteksi orang) |
+| Orang di kamera langit-langit jarang terdeteksi | Gambar terbalik | Flip Screen di aplikasi Tuya, atau `DETEKSI_PUTAR` (lihat Deteksi orang) |
 | Pi restart sendiri | Daya kurang | Pakai adaptor resmi 27 W |
 | `cctv-bridge.local` tidak ditemukan | Windows belum mengenali nama `.local` | Pakai IP Pi dari halaman admin router |
