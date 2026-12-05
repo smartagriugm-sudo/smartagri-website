@@ -296,6 +296,10 @@ export default function PlantFactoryOverview({ active, preload, onSceneReady, fo
   const focusBatch = selectedBatch ?? store.batchesInFactory().sort((a, b) => b.age / b.cycle - a.age / a.cycle)[0];
 
   const selectedObject = selection?.kind === "object" ? engine?.manifest.objects.find((o) => o.id === selection.id) : undefined;
+  // A camera needs room to be watched: its panel widens to about half the page on large
+  // screens, and the model and the cards beside it give way by the same width.
+  const cameraOpen = selectedObject?.type === "cctv" && !!cctvFeed(selectedObject.id);
+  const besidePanel = cameraOpen ? "lg:right-[calc(min(640px,48%)+44px)]" : "lg:right-[404px]";
 
   const tool = "grid h-9 w-9 place-items-center rounded-lg text-[#36525A] hover:bg-[#EEF5F5] hover:text-[#0B6477]";
   const toggle = "flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 text-[12.5px] font-medium text-[#36525A] hover:bg-[#EEF5F5]";
@@ -304,7 +308,7 @@ export default function PlantFactoryOverview({ active, preload, onSceneReady, fo
       <main className="relative flex-1 bg-[#E7EAE7] lg:h-[calc(100vh-76px)] lg:min-h-[640px]">
         <h1 className="sr-only">Plant factory</h1>
         {/* Scene */}
-        <div ref={sceneBox} className="relative h-[62vh] min-h-[420px] lg:absolute lg:bottom-[172px] lg:left-0 lg:right-[392px] lg:top-0 lg:h-auto">
+        <div ref={sceneBox} className={`relative h-[62vh] min-h-[420px] lg:absolute lg:bottom-[172px] lg:left-0 lg:top-0 lg:h-auto ${cameraOpen ? "lg:right-[calc(min(640px,48%)+32px)]" : "lg:right-[392px]"}`}>
           <div className={`absolute inset-y-0 left-0 ${layout === "both" ? "w-1/2" : "w-full"} ${layout === "2d" ? "invisible" : ""}`}>
             {sceneOn && <PlantFactoryScene provider={provider} onReady={onReady} onSelect={setSelection} onError={onError} />}
           </div>
@@ -360,8 +364,10 @@ export default function PlantFactoryOverview({ active, preload, onSceneReady, fo
         </div>
 
         {/* KPI cards */}
-        <div className="flex gap-3 overflow-x-auto px-3 py-3 lg:pointer-events-none lg:absolute lg:left-4 lg:right-[404px] lg:top-4 lg:p-0 lg:pb-3">
-          <div className="flex gap-3 lg:pointer-events-auto">
+        {/* Beside a wide camera panel the row also clears the model's tool strip, and a card
+            that does not fit wraps onto a second row that stays hidden, so no card is cut. */}
+        <div className={`flex gap-3 overflow-x-auto px-3 py-3 lg:pointer-events-none lg:absolute lg:left-4 lg:top-4 lg:p-0 lg:pb-3 ${cameraOpen ? "lg:right-[calc(min(640px,48%)+100px)] lg:overflow-hidden" : "lg:right-[404px]"}`}>
+          <div className={`flex gap-3 lg:pointer-events-auto ${cameraOpen ? "lg:max-h-[96px] lg:flex-wrap lg:gap-y-6 lg:overflow-hidden" : ""}`}>
             <Kpi label={t({ en: "Holes filled", id: "Lubang terisi" })} value={store.hasData ? `${filled}` : "-"} sub={t({ en: `of ${HOLES_TOTAL} holes · ${FACILITY_CODE}`, id: `dari ${HOLES_TOTAL} lubang · ${FACILITY_CODE}` })} />
             <Kpi label={t({ en: "Ready to harvest", id: "Siap panen" })} value={store.hasData ? `${counts.siap_panen}` : "-"} sub={t({ en: "plants, by recipe", id: "tanaman, menurut resep" })} />
             {roomTemp !== null ? (
@@ -378,7 +384,7 @@ export default function PlantFactoryOverview({ active, preload, onSceneReady, fo
         </div>
 
         {/* View, filters, legend */}
-        <div className="px-3 pb-3 lg:pointer-events-none lg:absolute lg:bottom-[172px] lg:left-4 lg:right-[404px] lg:p-0">
+        <div className={`px-3 pb-3 lg:pointer-events-none lg:absolute lg:bottom-[172px] lg:left-4 lg:p-0 ${besidePanel}`}>
           <Card className="space-y-2 px-3 py-2.5 lg:pointer-events-auto">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <LayoutSwitch value={layout} onChange={setLayout} />
@@ -423,7 +429,7 @@ export default function PlantFactoryOverview({ active, preload, onSceneReady, fo
         </div>
 
         {/* Detail panel */}
-        <div id="pf-detail" className="scroll-mt-[88px] px-3 pb-3 lg:absolute lg:bottom-4 lg:right-4 lg:top-4 lg:w-[360px] lg:p-0">
+        <div id="pf-detail" className={`scroll-mt-[88px] px-3 pb-3 lg:absolute lg:bottom-4 lg:right-4 lg:top-4 lg:p-0 ${cameraOpen ? "lg:w-[min(640px,48%)]" : "lg:w-[360px]"}`}>
           <Card className="h-full overflow-y-auto p-4">
             {selection?.kind === "hole" ? (
               <HolePanel id={selection.id} store={store} />
@@ -438,7 +444,7 @@ export default function PlantFactoryOverview({ active, preload, onSceneReady, fo
         </div>
 
         {/* Lifecycle */}
-        <div className="px-3 pb-6 lg:absolute lg:bottom-4 lg:left-4 lg:right-[404px] lg:p-0">
+        <div className={`px-3 pb-6 lg:absolute lg:bottom-4 lg:left-4 lg:p-0 ${besidePanel}`}>
           {focusBatch && <Lifecycle batch={focusBatch} phase={store.phaseOf(focusBatch)} />}
         </div>
       </main>

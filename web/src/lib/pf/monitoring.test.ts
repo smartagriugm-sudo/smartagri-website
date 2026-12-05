@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, formatBand, formatWithUnit, isStale, latestAt, metricsAt, niceTicks, parseAssetForm, parseCalibrationForm, parseRuleForm, parseWorkHours, daysText, workHoursText, parseTargetRows, rangeState, splitGaps, stripColumns, type Asset, type AssetForm, type LatestReading } from "./monitoring";
+import { ago, formatBand, formatWithUnit, isStale, latestAt, metricsAt, niceTicks, parseAssetForm, parseCalibrationForm, parseRuleForm, parseWorkHours, daysText, workHoursText, alarmTitle, parseTargetRows, rangeState, splitGaps, stripColumns, type Asset, type AssetForm, type LatestReading } from "./monitoring";
 
 describe("a reading against its band", () => {
   it("says which side it fell on", () => {
@@ -145,5 +145,15 @@ describe("working hours for off-hours alarms", () => {
     expect(daysText([1, 2, 7])).toBe("Mon, Tue, Sun");
     expect(daysText([1, 2, 3, 4, 5, 6, 7], "id")).toBe("setiap hari");
     expect(workHoursText({ work_start: "07:00:00", work_end: "17:00:00", work_days: [1, 2, 3, 4, 5] })).toBe("Mon–Fri 07:00–17:00");
+  });
+});
+
+describe("alarmTitle", () => {
+  it("reads a camera count as people, with the hours when the rule has them", () => {
+    expect(alarmTitle({ metric: "orang", value: 1, location_code: "PF01" }, true)).toBe("1 person at PF01 outside working hours");
+    expect(alarmTitle({ metric: "orang", value: 2, location_code: "CR01" }, false, "id")).toBe("2 orang di CR01");
+  });
+  it("reads any other reading as its label and value", () => {
+    expect(alarmTitle({ metric: "rh", value: 95, location_code: "PF01" })).toBe("Humidity 95 % RH at PF01");
   });
 });

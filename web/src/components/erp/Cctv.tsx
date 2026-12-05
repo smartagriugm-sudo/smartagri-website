@@ -38,8 +38,9 @@ function ticket(fresh = false): Promise<CctvTicket> {
 /* ------------------------------------------------------------- people seen */
 
 // One poll serves every view on the page: every 3 s, every second while someone shows
-// the boxes (they follow people), every minute when the bridge has no detection, and
-// not at all while the tab is hidden or no view is open.
+// the boxes (they follow people), every 30 s while the bridge cannot be reached, every
+// minute when it has no detection, and not at all while the tab is hidden or no view is
+// open.
 type PresenceState = { status: "idle" | "ok" | "off" | "error"; data: Presence | null };
 let presence: PresenceState = { status: "idle", data: null };
 const presenceListeners = new Set<() => void>();
@@ -67,7 +68,7 @@ async function pollPresence() {
     }
     presenceListeners.forEach((l) => l());
   }
-  if (presenceListeners.size) schedulePresence(presence.status === "off" ? 60_000 : presenceFast ? 1000 : 3000);
+  if (presenceListeners.size) schedulePresence(presence.status === "off" ? 60_000 : presence.status === "error" ? 30_000 : presenceFast ? 1000 : 3000);
 }
 
 function subscribePresence(listener: () => void, fast: boolean) {
@@ -373,7 +374,8 @@ export function CctvLive({ feed, quality = "sd", muted = true, compact = false, 
           )}
         </div>
       )}
-      <span className="sr-only" role="status">{`${name}: ${status.label}`}{people !== null ? `, ${peopleText(people, lang)}` : ""}</span>
+      {/* Only the connection is announced; the count changes too often to read out and stays in the badge. */}
+      <span className="sr-only" role="status">{`${name}: ${status.label}`}</span>
     </div>
   );
 }
@@ -428,14 +430,14 @@ export function CctvViewer({ feed, footer }: { feed: CctvFeed; footer?: ReactNod
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setMuted((m) => !m)} aria-pressed={!muted} aria-label={muted ? t({ en: "Turn sound on", id: "Nyalakan suara" }) : t({ en: "Turn sound off", id: "Matikan suara" })} className={iconButton}>
+        <button type="button" onClick={() => setMuted((m) => !m)} aria-pressed={!muted} aria-label={t({ en: "Sound", id: "Suara" })} title={t({ en: "Sound", id: "Suara" })} className={iconButton}>
           {muted ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
         </button>
-        <button type="button" onClick={fullscreen} aria-label={t({ en: "Show the video full screen", id: "Tampilkan video layar penuh" })} className={iconButton}>
+        <button type="button" onClick={fullscreen} aria-label={t({ en: "Show the video full screen", id: "Tampilkan video layar penuh" })} title={t({ en: "Full screen", id: "Layar penuh" })} className={iconButton}>
           <Maximize2 className="h-4 w-4" aria-hidden="true" />
         </button>
         {seen.status === "ok" && (
-          <button type="button" onClick={() => setShowBoxes((b) => !b)} aria-pressed={showBoxes} aria-label={showBoxes ? t({ en: "Hide the people found", id: "Sembunyikan orang yang terdeteksi" }) : t({ en: "Mark the people found", id: "Tandai orang yang terdeteksi" })} title={t({ en: "Mark the people found", id: "Tandai orang yang terdeteksi" })} className={`${iconButton} ${showBoxes ? "!border-[#45DFB1] !bg-[#E6FAF3]" : ""}`}>
+          <button type="button" onClick={() => setShowBoxes((b) => !b)} aria-pressed={showBoxes} aria-label={t({ en: "Mark the people found", id: "Tandai orang yang terdeteksi" })} title={t({ en: "Mark the people found", id: "Tandai orang yang terdeteksi" })} className={`${iconButton} ${showBoxes ? "!border-[#45DFB1] !bg-[#E6FAF3]" : ""}`}>
             <PersonStanding className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
@@ -453,12 +455,14 @@ export function CctvViewer({ feed, footer }: { feed: CctvFeed; footer?: ReactNod
 
 const HISTORY_REFRESH_MS = 5 * 60_000;
 
-type DayState = { status: "loading" | "none" | "ok"; day: ReturnType<typeof presenceDay> | null };
+// none: the camera keeps no history (no device in the ERP); empty: it does, but no count
+// came in over the last 24 hours, which means the camera or the bridge was off.
+type DayState = { status: "loading" | "none" | "empty" | "ok"; day: ReturnType<typeof presenceDay> | null };
 
 /**
  * The camera's people count over the last 24 hours, from the readings the bridge
  * sends to the ERP (the camera is a device with the same code, pf-presence.sql).
- * Shows nothing until the camera has a history.
+ * Shows nothing for a camera that keeps no history.
  */
 function PresenceDay({ feed }: { feed: CctvFeed }) {
   const t = useT();
@@ -473,7 +477,7 @@ function PresenceDay({ feed }: { feed: CctvFeed }) {
         if (!asset) return !cancelled && setState({ status: "none", day: null });
         const series = await fetchSeries(asset.location_id, "orang", 24);
         const day = presenceDay(series.points, Date.now(), series.stepMinutes);
-        if (!cancelled) setState({ status: day.hasData ? "ok" : "none", day });
+        if (!cancelled) setState({ status: day.hasData ? "ok" : "empty", day });
       } catch {
         if (!cancelled) setState({ status: "none", day: null });
       }
@@ -486,6 +490,13 @@ function PresenceDay({ feed }: { feed: CctvFeed }) {
     };
   }, [feed.id]);
 
+  if (state.status === "empty") {
+    return (
+      <p className="border-t border-[#E6EEEF] pt-2.5 text-[12px] leading-[1.45] text-[#4F6B73]">
+        {t({ en: "Last 24 hours: no counts came in. The camera or the bridge was off.", id: "24 jam terakhir: tidak ada hitungan masuk. Kamera atau bridge sedang mati." })}
+      </p>
+    );
+  }
   if (state.status !== "ok" || !state.day) return null;
   const { hours, busyMinutes, busiest } = state.day;
   const top = Math.max(1, ...hours.map((h) => h.peak ?? 0));

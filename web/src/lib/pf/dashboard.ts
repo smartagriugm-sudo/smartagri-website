@@ -59,7 +59,7 @@ export type WorkInput = {
   lots: readonly (Pick<SeedLot, "id" | "lot_no" | "qty_on_hand" | "unit" | "expiry_date"> & { itemName?: string })[] | null;
   setup: FoundationSummary | null;
   /** From the sensors' side, empty where it is not installed. */
-  alarms?: readonly { id: string; level: "peringatan" | "kritis"; label: string; value: string; place: string; since: string }[];
+  alarms?: readonly { id: string; level: "peringatan" | "kritis"; title: string; since: string }[];
   silentDevices?: readonly { id: string; code: string; since: string }[];
   calibrationsDue?: readonly { id: string; code: string; due: string }[];
   /** From the sales side, empty where the reader has no access or it is not installed. */
@@ -106,7 +106,7 @@ export function buildWork({ today, lang = "en", batches, freeHoles, sanitation, 
       key: `alarm-${a.id}`,
       tone: "urgent",
       tag: a.level === "kritis" ? L("Critical alarms", "Alarm kritis") : "Alarm",
-      title: id ? `${a.label} ${a.value} di ${a.place}` : `${a.label} ${a.value} at ${a.place}`,
+      title: a.title,
       detail: `${L("Since", "Sejak")} ${a.since}`,
       action: L("View alarms", "Lihat alarm"),
       link: { to: "/erp/alarms" },

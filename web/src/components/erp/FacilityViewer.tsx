@@ -77,8 +77,27 @@ function StripButton({ icon: Icon, label, active, pressed, disabled, onClick }: 
 
 function Flyout({ title, note, top, wide, onClose, children }: { title: string; note?: string; top: number; wide?: boolean; onClose: () => void; children: ReactNode }) {
   const t = useT();
+  const box = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<{ maxHeight?: number; maxWidth?: number }>({});
+  // The model's card clips whatever hangs past its foot, so a tall panel (the camera)
+  // stops 8px above it and scrolls inside instead of losing its last rows. A wide panel
+  // also stops 12px short of the card's left edge on a narrow card.
+  useEffect(() => {
+    const el = box.current;
+    const card = el?.parentElement?.closest(".overflow-hidden");
+    if (!el || !card) return;
+    const measure = () => {
+      const c = card.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      setFit({ maxHeight: Math.max(160, Math.floor(c.bottom - b.top - 8)), maxWidth: Math.max(216, Math.floor(b.right - c.left - 12)) });
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(card);
+    return () => watch.disconnect();
+  }, [top]);
   return (
-    <div className={`absolute right-[calc(100%+8px)] z-10 ${wide ? "w-[min(340px,calc(100vw-96px))]" : "w-[216px]"} rounded-xl border border-[#DCE7E8] bg-white p-1.5 shadow-[0_8px_24px_rgba(8,49,58,0.14)]`} style={{ top }}>
+    <div ref={box} className={`absolute right-[calc(100%+8px)] z-10 overflow-y-auto overscroll-contain ${wide ? "w-[480px]" : "w-[216px]"} rounded-xl border border-[#DCE7E8] bg-white p-1.5 shadow-[0_8px_24px_rgba(8,49,58,0.14)]`} style={{ top, maxHeight: fit.maxHeight, maxWidth: wide ? fit.maxWidth : undefined }}>
       <div className="flex items-center gap-1 px-1.5 pb-1 pt-0.5">
         <button type="button" onClick={onClose} aria-label={t({ en: "Close panel", id: "Tutup panel" })} className="-ml-1 grid h-6 w-6 place-items-center rounded text-[#4F6B73] hover:bg-[#EEF5F5]"><ChevronLeft className="h-3.5 w-3.5 rotate-180" /></button>
         <p className="text-[13px] font-medium text-[#0F2F36]">{title}</p>
@@ -376,7 +395,7 @@ export default function FacilityViewer({ store, facility, onFacility, conditions
             </Flyout>
           )}
           {panel === "camera" && (
-            <Flyout title={feedLabel(camera, lang)} top={topOf(5)} wide onClose={() => setPanel(null)}>
+            <Flyout title={feedLabel(camera, lang)} top={topOf(0)} wide onClose={() => setPanel(null)}>
               <div className="px-1.5 pb-1.5 pt-0.5">
                 {LIVE_FEEDS.length > 1 && (
                   <div className="mb-2 flex rounded-lg bg-[#EEF3F4] p-0.5 text-[13px] font-medium" role="radiogroup" aria-label={t({ en: "Camera", id: "Kamera" })}>

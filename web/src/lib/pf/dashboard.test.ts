@@ -96,7 +96,7 @@ describe("the day's work", () => {
   it("puts the sensors' side where it belongs", () => {
     const items = buildWork(input({
       planned: [{ id: "p", code: "B-009", crop: "Pakcoy" }],
-      alarms: [{ id: "a", level: "kritis", label: "Humidity", value: "95 % RH", place: "PF01", since: "6 Nov 2026, 10:00" }],
+      alarms: [{ id: "a", level: "kritis", title: "Humidity 95 % RH at PF01", since: "6 Nov 2026, 10:00" }],
       silentDevices: [{ id: "d", code: "ENV-1", since: "2 hours ago" }],
       calibrationsDue: [{ id: "c", code: "PH-1", due: "2026-11-01" }],
     }));
