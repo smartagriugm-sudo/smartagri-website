@@ -38,6 +38,11 @@ import json, sys
 for n, c in json.load(sys.stdin)["cameras"].items():
     ms = c.get("lookMs")
     print("  info  " + n + ": " + (str(c["people"]) + " orang terlihat" + (", satu pengamatan " + str(ms) + " ms" if ms else "") if c["online"] else "menunggu gambar"))
+    h = c.get("history") or {}
+    say = {"ok": "terkirim ke ERP", "no_token": "belum ada token (sudo cctv-kamera token " + n + ")",
+           "token_refused": "token DITOLAK ERP, buat token baru", "retrying": "internet/ERP tidak menjawab, diantre",
+           "rejected": "kiriman ditolak ERP (lihat journalctl -u cctv-deteksi)"}.get(h.get("state"), "menunggu menit pertama")
+    print("  info  " + n + ": riwayat " + say + (", " + str(h["pending"]) + " menit antre" if h.get("pending") else ""))
 ' 2>/dev/null
 else
   bad "deteksi orang :1986 tidak menjawab (journalctl -u cctv-deteksi -n 30)"

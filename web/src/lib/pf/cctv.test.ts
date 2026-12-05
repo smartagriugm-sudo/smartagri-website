@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CCTV_FEEDS, LIVE_FEEDS, agoText, cctvFeed, parsePresence, peopleText, pictureBox, presenceFor, feedDevice, feedLabel, feedRoom, frameUrl, mseCodecs, nextLiveFeed, streamName, streamUrl, ticketFresh, type CctvTicket } from "./cctv";
+import { CCTV_FEEDS, LIVE_FEEDS, agoText, cctvFeed, durationText, presenceDay, parsePresence, peopleText, pictureBox, presenceFor, feedDevice, feedLabel, feedRoom, frameUrl, mseCodecs, nextLiveFeed, streamName, streamUrl, ticketFresh, type CctvTicket } from "./cctv";
 
 const t: CctvTicket = { base: "https://cctv.example.id", ticket: "1700000000.abc", expiresAt: 1_000_000 };
 const grow = CCTV_FEEDS["CCTV-GROW"];
@@ -105,5 +105,36 @@ describe("people seen by the bridge", () => {
     expect(agoText(now - 3 * 3_600_000, "en", now)).toBe("3 h ago");
     expect(agoText(now - 86_400_000, "en", now)).toBe("1 day ago");
     expect(agoText(now - 2 * 86_400_000, "id", now)).toBe("2 hari lalu");
+  });
+});
+
+describe("a camera's last 24 hours", () => {
+  const now = Date.parse("2026-12-05T10:20:00Z");
+  const at = (iso: string, hi: number) => ({ t: iso, hi });
+
+  it("makes 24 hourly bars ending with the current hour", () => {
+    const day = presenceDay([at("2026-12-05T10:05:00Z", 2), at("2026-12-05T10:10:00Z", 3), at("2026-12-05T09:00:00Z", 0), at("2026-12-04T11:00:00Z", 1), at("2026-12-04T10:55:00Z", 5)], now);
+    expect(day.hours).toHaveLength(24);
+    expect(new Date(day.hours[23].start).toISOString()).toBe("2026-12-05T10:00:00.000Z");
+    expect(day.hours[23].peak).toBe(3);
+    expect(day.hours[22].peak).toBe(0);
+    expect(day.hours[0].peak).toBe(1);
+    expect(day.hours[5].peak).toBeNull();
+    expect(day.busyMinutes).toBe(15);
+    expect(day.busiest?.peak).toBe(3);
+    expect(day.hasData).toBe(true);
+  });
+
+  it("knows when nothing came in", () => {
+    const day = presenceDay([], now);
+    expect(day.hasData).toBe(false);
+    expect(day.busiest).toBeNull();
+  });
+
+  it("says a duration in both languages", () => {
+    expect(durationText(135)).toBe("2 h 15 min");
+    expect(durationText(135, "id")).toBe("2 jam 15 menit");
+    expect(durationText(45, "id")).toBe("45 menit");
+    expect(durationText(120)).toBe("2 h");
   });
 });

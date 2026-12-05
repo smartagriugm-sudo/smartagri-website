@@ -7,6 +7,11 @@ model, menjalankan YOLOX-nano (OpenCV DNN) sekitar sekali per detik per kamera, 
 menyajikan hasilnya di http://127.0.0.1:1986/status untuk gerbang
 (cctv-gateway.mjs, GET /api/presence).
 
+Riwayat: bila kamera punya token perangkat ERP (/etc/cctv-bridge/ingest-tokens, diisi
+dengan "sudo cctv-kamera token <kamera>"), jumlah orang terbanyak tiap menit dikirim ke
+ERP lewat POST /api/pf/ingest seperti sensor lain (supabase/pf-presence.sql). Bila
+internet putus, kiriman diantre sampai dua hari dan dikirim ulang.
+
 Privasi: hanya jumlah orang dan kotak posisinya. Tidak ada gambar yang disimpan atau
 dikirim, tidak ada pengenalan wajah. Semua berjalan di Pi ini; tidak ada layanan luar.
 
@@ -20,6 +25,8 @@ Pengaturan lewat environment (lihat cctv-deteksi.service):
   DETEKSI_POTONG  1 atau 2: gambar dibagi menjadi berapa potong (default 2)
   DETEKSI_PUTAR   kamera yang dipasang terbalik tanpa Flip Screen, dipisah koma
                   (mis. control_room): gambarnya diputar 180 derajat sebelum dideteksi
+  INGEST_URL      default https://www.smart-agri.id/api/pf/ingest
+  INGEST_TOKENS   default /etc/cctv-bridge/ingest-tokens (baris "<kamera>=<token>")
   GO2RTC_API      default http://127.0.0.1:1984
   GO2RTC_RTSP     default rtsp://127.0.0.1:8556
 """
@@ -29,6 +36,7 @@ import os
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -42,6 +50,8 @@ INTERVAL = float(os.environ.get("DETEKSI_JEDA", "1"))
 STREAM = os.environ.get("DETEKSI_STREAM", "hd").strip().lower()
 TILES = 2 if os.environ.get("DETEKSI_POTONG", "2").strip() == "2" else 1
 ROTATE = {n.strip() for n in os.environ.get("DETEKSI_PUTAR", "").split(",") if n.strip()}
+INGEST_URL = os.environ.get("INGEST_URL", "https://www.smart-agri.id/api/pf/ingest")
+INGEST_TOKENS = os.environ.get("INGEST_TOKENS", "/etc/cctv-bridge/ingest-tokens")
 GO2RTC_API = os.environ.get("GO2RTC_API", "http://127.0.0.1:1984")
 GO2RTC_RTSP = os.environ.get("GO2RTC_RTSP", "rtsp://127.0.0.1:8556")
 
@@ -52,6 +62,8 @@ WINDOW = 5            # deteksi terakhir yang diingat per kamera
 NEED = 2              # jumlah orang = angka yang tercapai minimal 2 kali dari 5 deteksi terakhir
 STALE_S = 10          # tanpa gambar baru selama ini: kamera dianggap offline
 MIN_AREA = 0.0004     # kotak lebih kecil dari ini (bagian dari gambar) diabaikan
+SEND_EVERY_S = 30     # seberapa sering antrean riwayat dikirim
+QUEUE_MAX = 2880      # menit per kamera yang disimpan selama internet putus (dua hari)
 
 
 def log(*a):
@@ -166,6 +178,11 @@ class Camera(threading.Thread):
         self.detected_at = 0.0
         self.last_seen = None      # epoch ms terakhir ada orang
         self.look_ms = None
+        # riwayat: jumlah terbanyak di menit berjalan, dan menit yang belum terkirim
+        self.minute = None
+        self.minute_peak = 0
+        self.queue = []            # [(epoch menit, jumlah orang)]
+        self.sent = {"state": "no_token", "at": None}
 
     def run(self):
         while not self.stopped:
@@ -204,8 +221,24 @@ class Camera(threading.Thread):
         self.counts = (self.counts + [len(boxes)])[-WINDOW:]
         self.detected_at = time.time()
         self.look_ms = round(ms)
-        if self.people():
+        now_people = self.people()
+        if now_people:
             self.last_seen = int(self.detected_at * 1000)
+        minute = int(self.detected_at // 60)
+        with self.lock:
+            if self.minute is not None and minute != self.minute:
+                self.queue = (self.queue + [(self.minute, self.minute_peak)])[-QUEUE_MAX:]
+                self.minute_peak = 0
+            self.minute = minute
+            self.minute_peak = max(self.minute_peak, now_people)
+
+    def pending(self, limit):
+        with self.lock:
+            return list(self.queue[:limit])
+
+    def drop(self, n):
+        with self.lock:
+            self.queue = self.queue[n:]
 
     def people(self):
         return steady_count(self.counts)
@@ -220,6 +253,7 @@ class Camera(threading.Thread):
             "updated": int(self.detected_at * 1000) if self.detected_at else None,
             "lastSeen": self.last_seen,
             "lookMs": self.look_ms,
+            "history": {**self.sent, "pending": len(self.queue)},
         }
 
 
@@ -251,6 +285,73 @@ def watch_streams():
             time.sleep(5)
             continue
         time.sleep(60)
+
+
+# ------------------------------------------------------------------ riwayat
+
+def read_tokens():
+    """Token perangkat ERP per kamera. File boleh tidak ada: riwayat lalu tidak dikirim."""
+    tokens = {}
+    try:
+        with open(INGEST_TOKENS, encoding="utf8") as f:
+            for line in f:
+                name, sep, token = line.strip().partition("=")
+                if sep and name and token and not name.startswith("#"):
+                    tokens[name.strip()] = token.strip()
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        log(f"token riwayat tidak terbaca: {e}")
+    return tokens
+
+
+def post_readings(token, readings):
+    """Kirim ke ERP. Mengembalikan status HTTP, atau 0 bila internet tidak tersambung."""
+    data = json.dumps({"readings": readings}).encode()
+    req = urllib.request.Request(INGEST_URL, data=data, method="POST", headers={
+        "Content-Type": "application/json", "Authorization": f"Bearer {token}", "User-Agent": "smartagri-cctv-bridge"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+    except Exception:
+        return 0
+
+
+def send_loop():
+    refused = set()
+    while True:
+        time.sleep(SEND_EVERY_S)
+        tokens = read_tokens()
+        with CAMS_LOCK:
+            cams = list(CAMS.values())
+        for cam in cams:
+            token = tokens.get(cam.name_)
+            if not token:
+                cam.sent = {"state": "no_token", "at": None}
+                cam.drop(len(cam.queue))   # tanpa token tidak ada yang perlu diantre
+                continue
+            if (cam.name_, token) in refused:
+                continue                     # token ditolak: tunggu token baru
+            batch = cam.pending(1000)
+            if not batch:
+                continue
+            readings = [{"metric": "orang", "value": n, "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(m * 60))} for m, n in batch]
+            status = post_readings(token, readings)
+            if status == 200:
+                cam.drop(len(batch))
+                cam.sent = {"state": "ok", "at": int(time.time() * 1000)}
+            elif status == 401:
+                refused.add((cam.name_, token))
+                cam.sent = {"state": "token_refused", "at": cam.sent.get("at")}
+                log(f"{cam.name_}: token riwayat ditolak ERP; buat token baru di /erp/perangkat lalu: sudo cctv-kamera token {cam.name_}")
+            elif status in (400, 413):
+                cam.drop(len(batch))         # mengirim ulang tidak akan mengubah hasilnya
+                cam.sent = {"state": "rejected", "at": cam.sent.get("at")}
+                log(f"{cam.name_}: kiriman riwayat ditolak ({status}), dibuang")
+            else:
+                cam.sent = {"state": "retrying", "at": cam.sent.get("at")}
 
 
 def detect_loop(det):
@@ -316,6 +417,7 @@ def main():
 
     threading.Thread(target=watch_streams, daemon=True).start()
     threading.Thread(target=detect_loop, args=(det,), daemon=True).start()
+    threading.Thread(target=send_loop, daemon=True).start()
     server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     log(f"status di http://127.0.0.1:{PORT}/status")
     server.serve_forever()

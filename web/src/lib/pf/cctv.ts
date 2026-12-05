@@ -251,3 +251,45 @@ export function agoText(at: number, lang: Lang = "en", now = Date.now()): string
   const d = Math.floor(h / 24);
   return lang === "id" ? `${d} hari lalu` : d === 1 ? "1 day ago" : `${d} days ago`;
 }
+
+/* ----------------------------------------------------------- presence history */
+
+/** One hour of the last 24: the most people seen in it, or null when no count came in. */
+export interface PresenceHour {
+  start: number;
+  peak: number | null;
+}
+
+/**
+ * The last 24 hours of a camera's people count, from pf_reading_series (five-minute
+ * steps, `hi` being the most seen in each step), as 24 hourly bars ending with the
+ * current hour, plus how long anyone was in view and the busiest hour.
+ */
+export function presenceDay(points: readonly { t: string; hi: number }[], now = Date.now(), stepMinutes = 5) {
+  const HOUR = 3_600_000;
+  const end = Math.floor(now / HOUR) * HOUR + HOUR;
+  const first = end - 24 * HOUR;
+  const hours: PresenceHour[] = Array.from({ length: 24 }, (_, i) => ({ start: first + i * HOUR, peak: null }));
+  let busyMinutes = 0;
+  for (const p of points) {
+    const at = Date.parse(p.t);
+    const i = Math.floor((at - first) / HOUR);
+    if (!Number.isFinite(at) || i < 0 || i > 23) continue;
+    const peak = Math.max(0, Math.round(p.hi));
+    hours[i].peak = Math.max(hours[i].peak ?? 0, peak);
+    if (peak >= 1) busyMinutes += stepMinutes;
+  }
+  let busiest: PresenceHour | null = null;
+  for (const h of hours) if (h.peak && (!busiest || h.peak > (busiest.peak ?? 0))) busiest = h;
+  return { hours, busyMinutes, busiest, hasData: hours.some((h) => h.peak !== null) };
+}
+
+/** "2 h 15 min", "2 jam 15 menit", "45 min", "0 min". */
+export function durationText(minutes: number, lang: Lang = "en"): string {
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  const hp = lang === "id" ? `${h} jam` : `${h} h`;
+  const mp = lang === "id" ? `${m} menit` : `${m} min`;
+  if (h === 0) return mp;
+  return m === 0 ? hp : `${hp} ${mp}`;
+}

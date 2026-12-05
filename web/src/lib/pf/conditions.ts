@@ -104,6 +104,7 @@ const METRIC_COLORS: Record<string, string> = {
   ph: "#B5309A",
   ec: "#0E9B7A",
   do: "#1E73D8",
+  orang: "#0B6477",
 };
 
 export const metricColor = (metric: string) => METRIC_COLORS[metric] ?? "#14919B";
@@ -136,6 +137,7 @@ export const METRIC_SCALE: Record<string, readonly [number, number]> = {
   ph: [5, 7],
   ec: [0.8, 2.2],
   do: [5, 10],
+  orang: [0, 4],
 };
 
 const MIN_SPAN_SHARE = 0.25;

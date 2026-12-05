@@ -18,10 +18,12 @@ export const METRICS = [
   { key: "ec", label: "EC", unit: "mS/cm", decimals: 2, kind: "nutrisi" },
   { key: "do", label: "Dissolved oxygen", unit: "mg/L", decimals: 1, kind: "nutrisi" },
   { key: "suhu_larutan", label: "Solution temperature", unit: "°C", decimals: 1, kind: "nutrisi" },
+  // Counted by person detection on the CCTV bridge, the most seen in each minute (pf-presence.sql).
+  { key: "orang", label: "People", unit: "", decimals: 0, kind: "kamera" },
 ] as const;
 
 export type MetricKey = (typeof METRICS)[number]["key"];
-export type AssetKind = "iklim" | "nutrisi";
+export type AssetKind = "iklim" | "nutrisi" | "kamera";
 
 export const metricInfo = (key: string) => METRICS.find((m) => m.key === key) ?? { key, label: key, unit: "", decimals: 2, kind: "iklim" as AssetKind };
 
@@ -31,6 +33,7 @@ const METRIC_LABEL_ID: Record<string, string> = {
   cahaya: "Cahaya",
   do: "Oksigen terlarut",
   suhu_larutan: "Suhu larutan",
+  orang: "Orang",
 };
 
 /** A metric's name in the reader's language; English is the catalogue's `label`. */

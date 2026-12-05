@@ -310,6 +310,28 @@ Environment=DETEKSI_SKOR=0.4
 Simpan, lalu `sudo systemctl restart cctv-deteksi`. Catatan layanan
 (`journalctl -u cctv-deteksi -n 20`) menampilkan pengaturan yang dipakai.
 
+**Riwayat di ERP:** setiap menit Pi mengirim jumlah orang terbanyak di menit itu ke
+ERP, seperti sensor lain (`POST /api/pf/ingest`). Panel kamera lalu menampilkan grafik
+24 jam terakhir (batang per jam, berapa lama ada orang, jam paling ramai), dan halaman
+**Kondisi** plant factory punya bacaan **Orang**. Menyiapkannya sekali:
+
+1. Jalankan `web/supabase/pf-presence.sql` di Supabase SQL Editor (setelah
+   `pf-monitoring.sql`). Ini menambah ruang kontrol (`CR01`) dan dua perangkat kamera,
+   `CCTV-GROW` dan `CCTV-CONTROL`, dengan kode yang sama dengan kamera di model 3D.
+2. Di **agrosphere > Pemantauan > Perangkat**, buka `CCTV-GROW`, tekan **Buat token**,
+   salin tokennya (diawali `pfd_`, tampil sekali).
+3. Di Pi, tempel token itu (tidak tampil di layar):
+   ```bash
+   sudo cctv-kamera token plant_factory
+   ```
+4. Ulangi langkah 2 dan 3 untuk `CCTV-CONTROL` dengan `sudo cctv-kamera token control_room`.
+5. Dalam satu menit, `sudo cctv-cek` menampilkan `riwayat terkirim ke ERP` untuk
+   tiap kamera, dan perangkatnya di halaman Perangkat berstatus tersambung.
+
+Bila internet putus, kiriman diantre di Pi sampai dua hari lalu dikirim ulang; kiriman
+ganda diabaikan ERP. Kamera yang tidak mengirim selama tiga menit tampil berhenti di
+halaman Perangkat, sekaligus tanda bila Pi atau deteksi mati.
+
 **Privasi (UU PDP):**
 
 - Yang keluar dari Pi hanya **jumlah orang dan kotak posisinya**. Tidak ada gambar
@@ -346,6 +368,7 @@ Simpan, lalu `sudo systemctl restart cctv-deteksi`. Catatan layanan
 | Semua OK, gerbang menolak tiket | `CCTV_SECRET` di Vercel beda dengan Pi | Samakan isi `/etc/cctv-bridge/cctv-secret.txt` dengan Vercel |
 | Deteksi orang tidak menjawab | Model belum terunduh, atau OpenCV belum terpasang | `journalctl -u cctv-deteksi -n 30`; jalankan `kirim-ke-pi.ps1` lagi |
 | ERP tidak menampilkan jumlah orang, video jalan | Gerbang di Pi masih versi lama, atau `cctv-deteksi` mati | Perbarui Pi dengan `kirim-ke-pi.ps1`, lalu `sudo cctv-cek` |
+| `cctv-cek`: riwayat "token DITOLAK ERP" | Token diganti di ERP, atau perangkat dipensiunkan | Buat token baru di Perangkat, lalu `sudo cctv-kamera token <nama>` |
 | Benda terhitung sebagai orang | Ambang terlalu rendah | Naikkan `DETEKSI_SKOR` (lihat Deteksi orang) |
 | Orang di kamera langit-langit jarang terdeteksi | Gambar terbalik | Flip Screen di aplikasi Tuya, atau `DETEKSI_PUTAR` (lihat Deteksi orang) |
 | Pi restart sendiri | Daya kurang | Pakai adaptor resmi 27 W |
