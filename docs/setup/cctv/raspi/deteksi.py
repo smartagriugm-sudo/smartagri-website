@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """smartagri CCTV: deteksi orang di setiap kamera, di Raspberry Pi penjembatan.
 
-Membaca stream SD tiap kamera dari go2rtc (rtsp://127.0.0.1:8556/<kamera>_sd), menjalankan
-YOLOX-nano (OpenCV DNN) sekitar dua kali per detik per kamera, dan menyajikan hasilnya di
-http://127.0.0.1:1986/status untuk gerbang (cctv-gateway.mjs, GET /api/presence).
+Membaca stream tiap kamera dari go2rtc (rtsp://127.0.0.1:8556/<kamera>, HD), membagi
+gambar menjadi dua potong kiri dan kanan supaya orang yang jauh tetap cukup besar bagi
+model, menjalankan YOLOX-nano (OpenCV DNN) sekitar sekali per detik per kamera, dan
+menyajikan hasilnya di http://127.0.0.1:1986/status untuk gerbang
+(cctv-gateway.mjs, GET /api/presence).
 
 Privasi: hanya jumlah orang dan kotak posisinya. Tidak ada gambar yang disimpan atau
 dikirim, tidak ada pengenalan wajah. Semua berjalan di Pi ini; tidak ada layanan luar.
@@ -12,8 +14,12 @@ Tanpa dependensi selain paket Debian python3-opencv dan python3-numpy.
 Pengaturan lewat environment (lihat cctv-deteksi.service):
   DETEKSI_MODEL   path ONNX (default /opt/cctv-bridge/models/yolox_nano.onnx)
   DETEKSI_PORT    port status (default 1986)
-  DETEKSI_SKOR    ambang keyakinan 0..1 (default 0.45)
-  DETEKSI_JEDA    detik antar deteksi per kamera (default 0.5)
+  DETEKSI_SKOR    ambang keyakinan 0..1 (default 0.35)
+  DETEKSI_JEDA    detik antar deteksi per kamera (default 1)
+  DETEKSI_STREAM  hd atau sd: stream yang dideteksi (default hd)
+  DETEKSI_POTONG  1 atau 2: gambar dibagi menjadi berapa potong (default 2)
+  DETEKSI_PUTAR   kamera yang dipasang terbalik tanpa Flip Screen, dipisah koma
+                  (mis. control_room): gambarnya diputar 180 derajat sebelum dideteksi
   GO2RTC_API      default http://127.0.0.1:1984
   GO2RTC_RTSP     default rtsp://127.0.0.1:8556
 """
@@ -31,16 +37,21 @@ import numpy as np
 
 MODEL = os.environ.get("DETEKSI_MODEL", "/opt/cctv-bridge/models/yolox_nano.onnx")
 PORT = int(os.environ.get("DETEKSI_PORT", "1986"))
-SCORE = float(os.environ.get("DETEKSI_SKOR", "0.45"))
-INTERVAL = float(os.environ.get("DETEKSI_JEDA", "0.5"))
+SCORE = float(os.environ.get("DETEKSI_SKOR", "0.35"))
+INTERVAL = float(os.environ.get("DETEKSI_JEDA", "1"))
+STREAM = os.environ.get("DETEKSI_STREAM", "hd").strip().lower()
+TILES = 2 if os.environ.get("DETEKSI_POTONG", "2").strip() == "2" else 1
+ROTATE = {n.strip() for n in os.environ.get("DETEKSI_PUTAR", "").split(",") if n.strip()}
 GO2RTC_API = os.environ.get("GO2RTC_API", "http://127.0.0.1:1984")
 GO2RTC_RTSP = os.environ.get("GO2RTC_RTSP", "rtsp://127.0.0.1:8556")
 
 SIZE = 416            # masukan YOLOX-nano
 NMS = 0.45
-SMOOTH = 5            # jumlah orang = median 5 deteksi terakhir (menahan kedipan)
+OVERLAP = 0.12        # dua potong saling tumpang 12% lebar, agar orang di tengah tidak terbelah
+WINDOW = 5            # deteksi terakhir yang diingat per kamera
+NEED = 2              # jumlah orang = angka yang tercapai minimal 2 kali dari 5 deteksi terakhir
 STALE_S = 10          # tanpa gambar baru selama ini: kamera dianggap offline
-MIN_AREA = 0.0015     # kotak lebih kecil dari ini (bagian dari gambar) diabaikan
+MIN_AREA = 0.0004     # kotak lebih kecil dari ini (bagian dari gambar) diabaikan
 
 
 def log(*a):
@@ -66,46 +77,84 @@ class Detector:
             strides.append(np.full((n * n, 1), s))
         return np.concatenate(grids).astype(np.float32), np.concatenate(strides).astype(np.float32)
 
-    def people(self, frame):
-        """Kotak orang [x, y, w, h, skor], dinormalisasi 0..1 terhadap ukuran gambar."""
-        h, w = frame.shape[:2]
+    def raw(self, img):
+        """Kotak orang di satu gambar: (array [x, y, w, h] dalam piksel gambar itu, skor)."""
+        h, w = img.shape[:2]
         r = min(SIZE / h, SIZE / w)
         pad = np.full((SIZE, SIZE, 3), 114, dtype=np.uint8)
-        pad[: int(h * r), : int(w * r)] = cv2.resize(frame, (int(w * r), int(h * r)), interpolation=cv2.INTER_LINEAR)
+        pad[: int(h * r), : int(w * r)] = cv2.resize(img, (int(w * r), int(h * r)), interpolation=cv2.INTER_AREA)
         # YOLOX (sejak 0.1.1rc0): BGR 0..255 tanpa normalisasi, CHW.
-        blob = pad.transpose(2, 0, 1)[None].astype(np.float32)
-        self.net.setInput(blob)
+        self.net.setInput(pad.transpose(2, 0, 1)[None].astype(np.float32))
         out = self.net.forward()[0]
-
         xy = (out[:, :2] + self.grids) * self.strides
         wh = np.exp(out[:, 2:4]) * self.strides
         score = out[:, 4] * out[:, 5]          # objectness x kelas 0 (person)
         keep = score >= SCORE
-        if not keep.any():
-            return []
-        xy, wh, score = xy[keep] / r, wh[keep] / r, score[keep]
-        boxes = np.concatenate((xy - wh / 2, wh), 1)
-        idx = cv2.dnn.NMSBoxes(boxes.tolist(), score.tolist(), SCORE, NMS)
-        found = []
-        for i in np.array(idx).flatten():
-            x, y, bw, bh = (float(v) for v in boxes[i])   # float biasa: JSON tidak menerima float32 NumPy
-            x0, y0 = max(0.0, x / w), max(0.0, y / h)
-            x1, y1 = min(1.0, (x + bw) / w), min(1.0, (y + bh) / h)
-            if (x1 - x0) * (y1 - y0) < MIN_AREA:
-                continue
-            found.append([round(x0, 4), round(y0, 4), round(x1 - x0, 4), round(y1 - y0, 4), round(float(score[i]), 2)])
-        return found
+        xy, wh = xy[keep] / r, wh[keep] / r
+        return np.concatenate((xy - wh / 2, wh), 1), score[keep]
+
+    def people(self, frame, tiles=TILES, rotate=False):
+        """Kotak orang [x, y, w, h, skor], dinormalisasi 0..1 terhadap gambar seperti di video."""
+        if rotate:
+            frame = cv2.rotate(frame, cv2.ROTATE_180)
+        h, w = frame.shape[:2]
+        found_boxes, found_scores = [], []
+        for x0, x1 in tile_spans(w, tiles):
+            b, s = self.raw(np.ascontiguousarray(frame[:, x0:x1]))
+            b[:, 0] += x0
+            found_boxes.append(b)
+            found_scores.append(s)
+        boxes = np.concatenate(found_boxes) if found_boxes else np.zeros((0, 4), np.float32)
+        scores = np.concatenate(found_scores) if found_scores else np.zeros((0,), np.float32)
+        return finish(boxes, scores, w, h, rotate)
+
+
+def tile_spans(w, tiles):
+    """Rentang kolom [x0, x1) tiap potong; dua potong saling tumpang OVERLAP."""
+    if tiles < 2:
+        return [(0, w)]
+    half = int(round(w * (0.5 + OVERLAP / 2)))
+    return [(0, half), (w - half, w)]
+
+
+def finish(boxes, scores, w, h, rotate):
+    """NMS untuk seluruh gambar (menyatukan orang yang terlihat di dua potong), lalu
+    normalisasi 0..1. Bila gambar diputar untuk deteksi, kotak dikembalikan ke posisi
+    di video yang ditonton (yang tidak diputar)."""
+    if len(scores) == 0:
+        return []
+    idx = cv2.dnn.NMSBoxes(boxes.tolist(), scores.tolist(), SCORE, NMS)
+    found = []
+    for i in np.array(idx).flatten():
+        x, y, bw, bh = (float(v) for v in boxes[i])   # float biasa: JSON tidak menerima float32 NumPy
+        x0, y0 = max(0.0, x / w), max(0.0, y / h)
+        x1, y1 = min(1.0, (x + bw) / w), min(1.0, (y + bh) / h)
+        if (x1 - x0) * (y1 - y0) < MIN_AREA:
+            continue
+        if rotate:
+            x0, y0, x1, y1 = 1.0 - x1, 1.0 - y1, 1.0 - x0, 1.0 - y0
+        found.append([round(x0, 4), round(y0, 4), round(x1 - x0, 4), round(y1 - y0, 4), round(float(scores[i]), 2)])
+    return found
+
+
+def steady_count(counts):
+    """Angka orang yang tercapai minimal NEED kali dalam deteksi terakhir.
+    Orang jauh yang terdeteksi 2 dari 5 kali tetap terhitung; satu deteksi keliru tidak."""
+    if len(counts) < NEED:
+        return counts[-1] if counts else 0
+    return sorted(counts, reverse=True)[NEED - 1]
 
 
 # ------------------------------------------------------------------- kamera
 
 class Camera(threading.Thread):
-    """Membaca stream SD satu kamera terus-menerus dan menyimpan gambar terbaru saja."""
+    """Membaca stream satu kamera terus-menerus dan menyimpan gambar terbaru saja."""
 
     def __init__(self, name):
         super().__init__(daemon=True, name=f"cam-{name}")
         self.name_ = name
-        self.url = f"{GO2RTC_RTSP}/{name}_sd"
+        self.url = f"{GO2RTC_RTSP}/{name}" + ("" if STREAM == "hd" else "_sd")
+        self.rotate = name in ROTATE
         self.lock = threading.Lock()
         self.frame = None
         self.frame_at = 0.0
@@ -116,6 +165,7 @@ class Camera(threading.Thread):
         self.boxes = []
         self.detected_at = 0.0
         self.last_seen = None      # epoch ms terakhir ada orang
+        self.look_ms = None
 
     def run(self):
         while not self.stopped:
@@ -123,7 +173,7 @@ class Camera(threading.Thread):
             if not cap.isOpened():
                 time.sleep(5)
                 continue
-            log(f"{self.name_}: stream terbuka")
+            log(f"{self.name_}: stream {STREAM} terbuka" + (" (diputar 180 derajat untuk deteksi)" if self.rotate else ""))
             taken = 0.0
             while not self.stopped and cap.grab():
                 now = time.monotonic()
@@ -149,17 +199,16 @@ class Camera(threading.Thread):
     def online(self):
         return self.frame_at > 0 and time.monotonic() - self.frame_at < STALE_S
 
-    def record(self, boxes):
+    def record(self, boxes, ms):
         self.boxes = boxes
-        self.counts = (self.counts + [len(boxes)])[-SMOOTH:]
+        self.counts = (self.counts + [len(boxes)])[-WINDOW:]
         self.detected_at = time.time()
+        self.look_ms = round(ms)
         if self.people():
             self.last_seen = int(self.detected_at * 1000)
 
     def people(self):
-        if not self.counts:
-            return 0
-        return sorted(self.counts)[len(self.counts) // 2]
+        return steady_count(self.counts)
 
     def status(self):
         on = self.online()
@@ -170,6 +219,7 @@ class Camera(threading.Thread):
             "size": self.size,
             "updated": int(self.detected_at * 1000) if self.detected_at else None,
             "lastSeen": self.last_seen,
+            "lookMs": self.look_ms,
         }
 
 
@@ -216,8 +266,9 @@ def detect_loop(det):
             frame, at = cam.take(since)
             if frame is None:
                 continue
+            t0 = time.monotonic()
             try:
-                cam.record(det.people(frame))
+                cam.record(det.people(frame, rotate=cam.rotate), 1000 * (time.monotonic() - t0))
             except Exception as e:
                 log(f"{cam.name_}: deteksi gagal: {e}")
             done[cam.name_] = at
@@ -233,7 +284,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/status":
             with CAMS_LOCK:
                 cams = {n: c.status() for n, c in CAMS.items()}
-            body = {"ok": True, "model": "yolox_nano", "at": int(time.time() * 1000), "cameras": cams}
+            body = {"ok": True, "model": "yolox_nano", "stream": STREAM, "tiles": TILES, "at": int(time.time() * 1000), "cameras": cams}
         elif self.path == "/health":
             body = {"ok": True}
         else:
@@ -257,10 +308,11 @@ def main():
     cv2.setNumThreads(2)   # sisakan CPU untuk go2rtc dan gerbang
     det = Detector(MODEL)
     t0 = time.monotonic()
-    det.people(np.zeros((360, 640, 3), np.uint8))
-    log(f"model {os.path.basename(MODEL)} siap, satu deteksi {1000 * (time.monotonic() - t0):.0f} ms, OpenCV {cv2.__version__}")
+    det.people(np.zeros((1080, 1920, 3), np.uint8))
+    log(f"model {os.path.basename(MODEL)} siap, satu pengamatan ({TILES} potong) {1000 * (time.monotonic() - t0):.0f} ms, OpenCV {cv2.__version__}")
     if "--cek" in sys.argv:
         return
+    log(f"stream {STREAM}, {TILES} potong, skor >= {SCORE}, jeda {INTERVAL} s" + (f", diputar: {', '.join(sorted(ROTATE))}" if ROTATE else ""))
 
     threading.Thread(target=watch_streams, daemon=True).start()
     threading.Thread(target=detect_loop, args=(det,), daemon=True).start()

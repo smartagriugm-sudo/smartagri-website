@@ -36,7 +36,8 @@ if [ -n "$DET" ]; then
   printf '%s' "$DET" | python3 -c '
 import json, sys
 for n, c in json.load(sys.stdin)["cameras"].items():
-    print("  info  " + n + ": " + (str(c["people"]) + " orang terlihat" if c["online"] else "menunggu gambar"))
+    ms = c.get("lookMs")
+    print("  info  " + n + ": " + (str(c["people"]) + " orang terlihat" + (", satu pengamatan " + str(ms) + " ms" if ms else "") if c["online"] else "menunggu gambar"))
 ' 2>/dev/null
 else
   bad "deteksi orang :1986 tidak menjawab (journalctl -u cctv-deteksi -n 30)"
@@ -48,6 +49,7 @@ fi
 tunnel_ok() { for i in 1 2 3; do [ "$(curl -s --max-time 10 https://cctv.smart-agri.id/health)" = '{"ok":true}' ] && return 0; sleep 5; done; return 1; }
 tunnel_ok && ok "https://cctv.smart-agri.id/health sehat (tunnel)" || bad "https://cctv.smart-agri.id/health tidak menjawab (tunnel)"
 
+echo "  info  beban CPU (1, 5, 15 menit; 4 = semua inti penuh): $(cut -d' ' -f1-3 /proc/loadavg)"
 TEMP="$(vcgencmd measure_temp 2>/dev/null | grep -oE '[0-9.]+')"
 [ -n "$TEMP" ] && echo "  info  suhu CPU ${TEMP} °C, $(vcgencmd get_throttled 2>/dev/null)"
 
