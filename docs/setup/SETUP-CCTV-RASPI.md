@@ -172,7 +172,8 @@ tetap `{"ok":true}`. Sekarang jawabannya datang dari Pi.
 
 ## Pemakaian sehari-hari
 
-Masuk ke Pi: `ssh smartagri@cctv-bridge.local`.
+Masuk ke Pi: `ssh smartagri@cctv-bridge.local` dari jaringan yang sama, atau `ssh cctv-bridge` lewat
+Tailscale dari mana pun (lihat "Akses dari jauh").
 
 | Keperluan | Perintah |
 |---|---|
@@ -203,7 +204,62 @@ powershell -ExecutionPolicy Bypass -File docs\setup\cctv\raspi\kirim-ke-pi.ps1
 ```
 
 Skrip mengirim program terbaru lewat jaringan lalu menjalankan `install.sh` di
-Pi. Password Pi diminta dua kali. File rahasia yang sudah terpasang tetap dipakai.
+Pi. Password Pi diminta dua kali (sekali bila login SSH sudah memakai kunci). File
+rahasia yang sudah terpasang tetap dipakai. Dari luar jaringan Pi, lewat Tailscale
+(bagian berikut), tambahkan `-Pi cctv-bridge`.
+
+## Akses dari jauh (Tailscale)
+
+Router, Pi, dan kamera ditaruh di plant factory (basement), sedangkan PC perawat di
+lab lantai 2. Jaringan `192.168.1.x` hanya ada di basement, dan eduroam tidak
+mengizinkan perangkat saling menyambung. Karena itu Pi bergabung ke Tailscale: alamat
+tetap yang bisa dijangkau dari mana pun selama Pi tersambung ke internet (eduroam).
+Tailscale hanya untuk SSH perawatan; video dan data ERP tetap lewat tunnel Cloudflare.
+
+Pasang sekali, selagi PC masih satu jaringan dengan Pi:
+
+1. Pasang dan login (tautan `login.tailscale.com` yang muncul dibuka di browser, masuk
+   dengan akun Tailscale lab):
+   ```powershell
+   ssh -t smartagri@192.168.1.107 "curl -fsSL https://tailscale.com/install.sh | sudo sh && sudo tailscale up --hostname=cctv-bridge --accept-dns=false && tailscale ip -4"
+   ```
+   `--accept-dns=false` membiarkan DNS eduroam apa adanya. Tailscale di Linux tidak
+   mengambil rute lain, jadi jalur ke kamera di eth0 tidak berubah.
+2. Di admin Tailscale (**Machines > cctv-bridge > ... > Disable key expiry**), matikan
+   kedaluwarsa kunci. Tanpa ini Pi keluar dari Tailscale setelah 180 hari dan hanya
+   bisa dipulihkan di basement.
+3. Di PC, tambahkan ke `~/.ssh/config`:
+   ```
+   Host cctv-bridge
+       HostName cctv-bridge
+       User smartagri
+       IdentityFile ~/.ssh/id_ed25519
+       ServerAliveInterval 30
+   ```
+4. Pasang kunci SSH PC di Pi (password Pi sekali):
+   ```powershell
+   Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub | ssh cctv-bridge "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
+   ```
+5. Pastikan `ssh cctv-bridge` masuk tanpa password, lalu matikan login SSH dengan
+   password (`sshd -t` memeriksa dulu, jadi salah ketik tidak mengunci Anda):
+   ```powershell
+   ssh -t cctv-bridge "echo 'PasswordAuthentication no' | sudo tee /etc/ssh/sshd_config.d/10-key-only.conf && echo 'KbdInteractiveAuthentication no' | sudo tee -a /etc/ssh/sshd_config.d/10-key-only.conf && sudo sshd -t && sudo systemctl reload ssh"
+   ```
+   Password Pi tetap dipakai untuk `sudo`.
+6. Uji seperti di basement: cabut kabel LAN Pi sebentar, lalu `ssh cctv-bridge` dari
+   PC. Pasang lagi kabelnya, lalu `sudo cctv-cek`.
+
+Sehari-hari: `ssh cctv-bridge`, lalu `sudo cctv-cek`. Memperbarui Pi:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File docs\setup\cctv\raspi\kirim-ke-pi.ps1 -Pi cctv-bridge
+```
+
+Perangkat lain (laptop, HP) bisa SSH setelah ikut Tailscale **dan** kuncinya
+ditambahkan ke `~/.ssh/authorized_keys` di Pi dari PC yang sudah bisa masuk. Bila
+eduroam di basement putus, akses dari jauh dan video ERP ikut putus; Pi lalu hanya
+bisa diperiksa di tempat (sambungkan laptop ke router `sumberairpegunungan`, lalu
+`ssh smartagri@192.168.1.107` dengan kunci yang sama).
 
 ## Menambah kamera
 
@@ -361,6 +417,9 @@ itu, atau biarkan alarmnya lalu tekan **Saya tangani**.
 - go2rtc dan gerbang hanya mendengarkan `127.0.0.1`; tidak ada port yang
   dibuka ke jaringan. Akses dari internet hanya lewat tunnel ke port 1985.
 - Ganti password user `smartagri` bila pernah dibagikan: `passwd`.
+- SSH hanya menerima kunci, bukan password (`/etc/ssh/sshd_config.d/10-key-only.conf`).
+  Dari luar basement Pi dijangkau lewat Tailscale saja; tidak ada port yang dibuka ke
+  internet.
 - Pembaruan keamanan bulanan: `sudo apt update && sudo apt full-upgrade -y`.
 
 ## Kalau ada masalah
