@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Building2, Cctv, ChevronLeft, Eye, DoorOpen, Layers, Lightbulb, LightbulbOff, Maximize2, Minus, Plus, RotateCcw, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import type { ChamberOptionsState, ChamberViewName, SceneOptionsState, ViewName } from "plant-factory-3d";
-import { LIVE_FEED, feedLabel } from "../../lib/pf/cctv";
+import { LIVE_FEED, LIVE_FEEDS, cctvFeed, feedLabel, feedRoom } from "../../lib/pf/cctv";
 import { SHELVES } from "../../lib/pf/chamber";
 import { useLang, useT, type Bi } from "../../lib/i18n";
 import { CctvViewer } from "./Cctv";
@@ -133,6 +133,8 @@ export default function FacilityViewer({ store, facility, onFacility, conditions
   const [visible, setVisible] = useState(false);
   const [width, setWidth] = useState(0);
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [cameraId, setCameraId] = useState(LIVE_FEED.id);
+  const camera = cctvFeed(cameraId) ?? LIVE_FEED;
   const [view, setView] = useState<string>("iso");
   const [options, setOptions] = useState<Partial<SceneOptionsState & ChamberOptionsState>>({});
   const [filter, setFilter] = useState<{ rack?: number; tier?: number; shelf?: number }>({});
@@ -374,10 +376,27 @@ export default function FacilityViewer({ store, facility, onFacility, conditions
             </Flyout>
           )}
           {panel === "camera" && (
-            <Flyout title={feedLabel(LIVE_FEED, lang)} top={topOf(5)} wide onClose={() => setPanel(null)}>
+            <Flyout title={feedLabel(camera, lang)} top={topOf(5)} wide onClose={() => setPanel(null)}>
               <div className="px-1.5 pb-1.5 pt-0.5">
+                {LIVE_FEEDS.length > 1 && (
+                  <div className="mb-2 flex rounded-lg bg-[#EEF3F4] p-0.5 text-[13px] font-medium" role="radiogroup" aria-label={t({ en: "Camera", id: "Kamera" })}>
+                    {LIVE_FEEDS.map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={f.id === camera.id}
+                        onClick={() => setCameraId(f.id)}
+                        className={`min-h-[40px] flex-1 rounded-md px-2.5 lg:min-h-[28px] ${f.id === camera.id ? "bg-white text-[#0F2F36] shadow-sm" : "text-[#4F6B73] hover:text-[#0F2F36]"}`}
+                      >
+                        {feedRoom(f, lang)}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <CctvViewer
-                  feed={LIVE_FEED}
+                  key={camera.id}
+                  feed={camera}
                   footer={
                     <button
                       type="button"
@@ -385,8 +404,8 @@ export default function FacilityViewer({ store, facility, onFacility, conditions
                       onClick={() => {
                         // The card that opens on the camera takes over from this panel.
                         setPanel(null);
-                        pf?.setView("grow");
-                        pf?.select({ kind: "object", id: LIVE_FEED.id });
+                        pf?.setView(camera.view ?? "grow");
+                        pf?.select({ kind: "object", id: camera.id });
                       }}
                       className="inline-flex min-h-[40px] items-center gap-1 text-[13px] font-medium text-[#0B6477] hover:underline disabled:opacity-40 lg:min-h-[28px]"
                     >

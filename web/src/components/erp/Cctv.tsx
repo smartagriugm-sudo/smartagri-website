@@ -4,10 +4,10 @@ import { CCTV_QUALITY_LABEL, CctvError, cctvErrorText, feedLabel, fetchTicket, m
 import { useErpAccess } from "./page";
 import { useLang, useT, type Bi } from "../../lib/i18n";
 
-// The plant factory camera (Bardi IDR-IPC-PTZ), shown where the camera sits in the 3D
+// The plant factory cameras (Bardi IDR-IPC-PTZ), shown where each camera sits in the 3D
 // model: a small live view on the floating card, and a fuller one with controls in the
 // model's camera panel. Video is fMP4 over a WebSocket from go2rtc, through the gateway
-// on the bridge PC, played with Media Source Extensions (ManagedMediaSource on iPhone).
+// on the bridge, played with Media Source Extensions (ManagedMediaSource on iPhone).
 // It stops while the tab is hidden. Setup: docs/setup/SETUP-CCTV.md.
 
 export type CctvPhase = "connecting" | "live" | "paused" | "offline" | "not_set_up" | "not_allowed";
@@ -175,7 +175,7 @@ function usePageVisible() {
 }
 
 /** Keeps a video element playing the camera, reconnecting after a drop. */
-function useCctvStream(video: React.RefObject<HTMLVideoElement | null>, quality: CctvQuality) {
+function useCctvStream(video: React.RefObject<HTMLVideoElement | null>, feed: CctvFeed, quality: CctvQuality) {
   const [phase, setPhase] = useState<CctvPhase>("connecting");
   // What went wrong, kept raw so the words follow the reader's language.
   const [issue, setIssue] = useState<{ closed: true } | { error: unknown } | null>(null);
@@ -209,7 +209,7 @@ function useCctvStream(video: React.RefObject<HTMLVideoElement | null>, quality:
     ticket()
       .then((t) => {
         if (cancelled) return;
-        stop = play(el, streamUrl(t, quality), {
+        stop = play(el, streamUrl(t, feed, quality), {
           live: () => !cancelled && setPhase("live"),
           closed: () => {
             if (cancelled) return;
@@ -232,7 +232,7 @@ function useCctvStream(video: React.RefObject<HTMLVideoElement | null>, quality:
       if (retry) clearTimeout(retry);
       stop?.();
     };
-  }, [video, quality, visible, attempt]);
+  }, [video, feed, quality, visible, attempt]);
 
   const retry = () => {
     shared = null;
@@ -253,8 +253,8 @@ const STATUS: Record<CctvPhase, { label: Bi; color: string }> = {
 };
 
 const CLOSED: Bi = {
-  en: "The camera is not answering. It may be off, or the bridge PC is on another network. Trying again…",
-  id: "Kamera tidak merespons. Mungkin kamera mati, atau PC bridge ada di jaringan lain. Mencoba lagi…",
+  en: "The camera is not answering. It may be off, or the bridge is off or on another network. Trying again…",
+  id: "Kamera tidak merespons. Mungkin kamera mati, atau bridge mati atau ada di jaringan lain. Mencoba lagi…",
 };
 const NOT_OPENED: Bi = { en: "The camera could not be opened.", id: "Kamera tidak dapat dibuka." };
 
@@ -268,7 +268,7 @@ export function CctvLive({ feed, quality = "sd", muted = true, compact = false, 
   const video = useRef<HTMLVideoElement>(null);
   const t = useT();
   const lang = useLang();
-  const { phase, issue, retry } = useCctvStream(video, quality);
+  const { phase, issue, retry } = useCctvStream(video, feed, quality);
   const status = { label: t(STATUS[phase].label), color: STATUS[phase].color };
   const name = feedLabel(feed, lang);
   const message = !issue ? null : "closed" in issue ? t(CLOSED) : issue.error instanceof Error ? cctvErrorText(issue.error, lang) : t(NOT_OPENED);
@@ -327,7 +327,7 @@ export function CctvViewer({ feed, footer }: { feed: CctvFeed; footer?: ReactNod
 
   const move = (dir: PtzDir) => {
     void ticket()
-      .then((t) => movePtz(t, dir))
+      .then((t) => movePtz(t, feed, dir))
       .then(() => setPtzError(false), () => setPtzError(true));
   };
 

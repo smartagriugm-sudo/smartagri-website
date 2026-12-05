@@ -1,0 +1,19 @@
+[Unit]
+Description=smartagri CCTV: go2rtc (ambil video kamera plant factory)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=cctv
+Group=cctv
+WorkingDirectory=/opt/cctv-bridge
+ExecStart=/opt/cctv-bridge/go2rtc -config /opt/cctv-bridge/go2rtc.yaml -config /etc/cctv-bridge/secret.yaml
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
