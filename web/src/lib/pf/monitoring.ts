@@ -140,6 +140,11 @@ export type AlarmRule = {
   crit_high: number | null;
   delay_s: number;
   active: boolean;
+  /** Speaks only outside working hours (Jakarta time); days are ISO weekdays, 1 is Monday. */
+  off_hours_only: boolean;
+  work_start: string;
+  work_end: string;
+  work_days: number[];
 };
 
 export type Calibration = { id: string; asset_id: string; metric: string; calibrated_at: string; offset_value: number; slope: number; next_due: string | null; notes: string };
@@ -232,6 +237,50 @@ export function parseAssetForm(f: AssetForm, lang: Lang = "en") {
 }
 
 export type RuleForm = { warnLow: string; warnHigh: string; critLow: string; critHigh: string; delayMin: string };
+
+export type WorkHours = { offHours: boolean; start: string; end: string; days: number[] };
+
+export const WEEKDAYS: { day: number; en: string; id: string }[] = [
+  { day: 1, en: "Mon", id: "Sen" },
+  { day: 2, en: "Tue", id: "Sel" },
+  { day: 3, en: "Wed", id: "Rab" },
+  { day: 4, en: "Thu", id: "Kam" },
+  { day: 5, en: "Fri", id: "Jum" },
+  { day: 6, en: "Sat", id: "Sab" },
+  { day: 7, en: "Sun", id: "Min" },
+];
+
+/** "07:00:00" from the database, "07:00" from a time input: both as "07:00". */
+export const clock = (t: string) => t.slice(0, 5);
+
+export function parseWorkHours(h: WorkHours, lang: Lang = "en") {
+  const days = [...new Set(h.days)].filter((d) => d >= 1 && d <= 7).sort((a, b) => a - b);
+  if (!h.offHours) return { error: null, offHours: false, start: "07:00", end: "17:00", days: days.length ? days : [1, 2, 3, 4, 5] } as const;
+  const valid = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(clock(t));
+  if (!valid(h.start) || !valid(h.end)) return { error: say(lang, "Fill in when working hours start and end.", "Isi jam mulai dan selesai kerja.") } as const;
+  if (clock(h.start) >= clock(h.end)) return { error: say(lang, "Working hours must start before they end.", "Jam kerja harus mulai sebelum selesai.") } as const;
+  if (days.length === 0) return { error: say(lang, "Choose at least one working day.", "Pilih minimal satu hari kerja.") } as const;
+  return { error: null, offHours: true, start: clock(h.start), end: clock(h.end), days } as const;
+}
+
+/** Days as short as they read: "Mon–Fri", "Mon–Fri, Sun", "every day". */
+export function daysText(days: readonly number[], lang: Lang = "en") {
+  const sorted = [...new Set(days)].sort((a, b) => a - b);
+  if (sorted.length === 7) return say(lang, "every day", "setiap hari");
+  const name = (d: number) => WEEKDAYS[d - 1][lang === "id" ? "id" : "en"];
+  const runs: number[][] = [];
+  for (const d of sorted) {
+    const last = runs[runs.length - 1];
+    if (last && d === last[last.length - 1] + 1) last.push(d);
+    else runs.push([d]);
+  }
+  return runs.map((r) => (r.length >= 3 ? `${name(r[0])}–${name(r[r.length - 1])}` : r.map(name).join(", "))).join(", ");
+}
+
+/** When an off-hours rule stays quiet, in words: "Mon–Fri 07:00–17:00". */
+export function workHoursText(rule: Pick<AlarmRule, "work_start" | "work_end" | "work_days">, lang: Lang = "en") {
+  return `${daysText(rule.work_days, lang)} ${clock(rule.work_start)}–${clock(rule.work_end)}`;
+}
 
 export function parseRuleForm(f: RuleForm, lang: Lang = "en") {
   const values = [f.warnLow, f.warnHigh, f.critLow, f.critHigh].map(parseOptional);
@@ -354,7 +403,7 @@ export async function fetchAlarmHistory(): Promise<Alarm[]> {
 }
 
 export async function fetchAlarmRules(): Promise<AlarmRule[]> {
-  const rows = unwrap(await db().from("pf_alarm_rule").select("id,location_id,metric,warn_low,warn_high,crit_low,crit_high,delay_s,active").order("metric").limit(100)) as AlarmRule[];
+  const rows = unwrap(await db().from("pf_alarm_rule").select("id,location_id,metric,warn_low,warn_high,crit_low,crit_high,delay_s,active,off_hours_only,work_start,work_end,work_days").order("metric").limit(100)) as AlarmRule[];
   return rows.map((r) => numbers(r, ["warn_low", "warn_high", "crit_low", "crit_high"]));
 }
 
@@ -399,8 +448,27 @@ export async function addCalibration(asset: string, metric: string, offset: numb
   check(await db().rpc("pf_calibration_add", { asset, metric_key: metric, new_offset: offset, new_slope: slope, due: due || null, new_notes: notes }));
 }
 
-export async function saveAlarmRule(place: string, metric: string, r: { warnLow: number | null; warnHigh: number | null; critLow: number | null; critHigh: number | null; delayS: number }, active: boolean) {
-  check(await db().rpc("pf_alarm_rule_save", { place, metric_key: metric, warn_lo: r.warnLow, warn_hi: r.warnHigh, crit_lo: r.critLow, crit_hi: r.critHigh, wait_s: r.delayS, is_active: active }));
+export async function saveAlarmRule(
+  place: string,
+  metric: string,
+  r: { warnLow: number | null; warnHigh: number | null; critLow: number | null; critHigh: number | null; delayS: number },
+  active: boolean,
+  hours: { offHours: boolean; start: string; end: string; days: readonly number[] },
+) {
+  check(await db().rpc("pf_alarm_rule_save", {
+    place,
+    metric_key: metric,
+    warn_lo: r.warnLow,
+    warn_hi: r.warnHigh,
+    crit_lo: r.critLow,
+    crit_hi: r.critHigh,
+    wait_s: r.delayS,
+    is_active: active,
+    off_hours: hours.offHours,
+    day_start: hours.start,
+    day_end: hours.end,
+    days: hours.days,
+  }));
 }
 
 export async function ackAlarm(alarm: string) {

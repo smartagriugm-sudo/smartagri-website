@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, formatBand, formatWithUnit, isStale, latestAt, metricsAt, niceTicks, parseAssetForm, parseCalibrationForm, parseRuleForm, parseTargetRows, rangeState, splitGaps, stripColumns, type Asset, type AssetForm, type LatestReading } from "./monitoring";
+import { ago, formatBand, formatWithUnit, isStale, latestAt, metricsAt, niceTicks, parseAssetForm, parseCalibrationForm, parseRuleForm, parseWorkHours, daysText, workHoursText, parseTargetRows, rangeState, splitGaps, stripColumns, type Asset, type AssetForm, type LatestReading } from "./monitoring";
 
 describe("a reading against its band", () => {
   it("says which side it fell on", () => {
@@ -122,5 +122,28 @@ describe("the chart", () => {
     const runs = splitGaps([at(0), at(5), at(15), at(40), at(45)], 5);
     expect(runs.map((r) => r.length)).toEqual([3, 2]);
     expect(splitGaps([], 5)).toEqual([]);
+  });
+});
+
+describe("working hours for off-hours alarms", () => {
+  const h = { offHours: true, start: "07:00", end: "17:00", days: [5, 1, 2, 3, 4, 4] };
+  it("parses and tidies the hours and days", () => {
+    expect(parseWorkHours(h)).toEqual({ error: null, offHours: true, start: "07:00", end: "17:00", days: [1, 2, 3, 4, 5] });
+    expect(parseWorkHours({ ...h, start: "07:00:00", end: "16:30:00" })).toMatchObject({ error: null, start: "07:00", end: "16:30" });
+  });
+  it("refuses hours that end before they start, or no days", () => {
+    expect(parseWorkHours({ ...h, start: "17:00", end: "07:00" }).error).toMatch(/start before/);
+    expect(parseWorkHours({ ...h, end: "" }).error).toMatch(/Fill in/);
+    expect(parseWorkHours({ ...h, days: [] }, "id").error).toMatch(/hari kerja/);
+  });
+  it("lets a rule without working hours through untouched", () => {
+    expect(parseWorkHours({ offHours: false, start: "", end: "", days: [] })).toMatchObject({ error: null, offHours: false, days: [1, 2, 3, 4, 5] });
+  });
+  it("names the days as short as they read", () => {
+    expect(daysText([1, 2, 3, 4, 5])).toBe("Mon–Fri");
+    expect(daysText([1, 2, 3, 4, 5, 6], "id")).toBe("Sen–Sab");
+    expect(daysText([1, 2, 7])).toBe("Mon, Tue, Sun");
+    expect(daysText([1, 2, 3, 4, 5, 6, 7], "id")).toBe("setiap hari");
+    expect(workHoursText({ work_start: "07:00:00", work_end: "17:00:00", work_days: [1, 2, 3, 4, 5] })).toBe("Mon–Fri 07:00–17:00");
   });
 });
