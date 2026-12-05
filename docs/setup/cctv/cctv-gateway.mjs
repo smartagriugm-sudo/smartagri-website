@@ -1,10 +1,12 @@
-// smartagri CCTV gateway: the only door from the internet to the camera.
+// smartagri CCTV gateway: the only door from the internet to the cameras.
 //
-// It runs on the bridge PC next to go2rtc and lets through only:
+// It runs on the bridge (Raspberry Pi or PC) next to go2rtc and lets through only:
 //   GET  /health                       is the gateway up (no ticket needed)
 //   WS   /api/ws?src=<stream>&t=<tk>   live video from go2rtc (MSE over WebSocket)
 //   GET  /api/frame.jpeg?src=..&t=..   one still frame
-//   POST /api/ptz?t=..  {"dir": "left" | "right" | "up" | "down" | "stop"}
+//   POST /api/ptz?cam=<camera>&t=..  {"dir": "left" | "right" | "up" | "down" | "stop"}
+// Every camera is a pair of streams in secret.yaml: "<camera>" (HD) and "<camera>_sd".
+// A PTZ request without cam= turns plant_factory, as before there was a second camera.
 // A ticket comes from the ERP (POST /api/cctv/ticket) after it has checked the
 // user's login; it is "<expiry unix seconds>.<HMAC-SHA256 hex>" signed with the
 // shared CCTV_SECRET. go2rtc's own API (which shows the camera password) is
@@ -26,19 +28,26 @@ import { fileURLToPath } from "node:url";
 const DIR = process.env.CCTV_DIR || path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.CCTV_PORT || 1985);
 const GO2RTC = { host: "127.0.0.1", port: Number(process.env.GO2RTC_PORT || 1984) };
-const STREAMS = new Set(["plant_factory", "plant_factory_sd"]);
-const ORIGINS = (process.env.CCTV_ORIGINS || "https://www.smart-agri.id,https://smart-agri.id,http://localhost:3000")
+const ORIGINS = (process.env.CCTV_ORIGINS || "https://agrosphere.smart-agri.id,https://www.smart-agri.id,https://smart-agri.id,http://localhost:3000")
   .split(",").map((s) => s.trim()).filter(Boolean);
 const PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+\.vercel\.app$/;
 
 const SECRET = readFileSync(path.join(DIR, "cctv-secret.txt"), "utf8").trim();
 if (SECRET.length < 32) throw new Error("cctv-secret.txt must hold at least 32 characters");
 
-// The camera's address and login, read from the main stream in secret.yaml.
-const camLine = readFileSync(path.join(DIR, "secret.yaml"), "utf8").split(/\r?\n/).find((l) => /^\s*plant_factory:/.test(l));
-const cam = camLine?.match(/rtsp:\/\/([^:]+):(.*)@([\d.]+):/);
-if (!cam) throw new Error("secret.yaml has no plant_factory stream");
-const CAM = { user: decodeURIComponent(cam[1]), pass: decodeURIComponent(cam[2]), host: cam[3], onvifPort: Number(process.env.ONVIF_PORT || 8000) };
+// Every stream in secret.yaml, and each camera's address and login from its HD stream.
+const ONVIF_PORT = Number(process.env.ONVIF_PORT || 8000);
+const STREAMS = new Set();
+const CAMS = new Map();
+for (const line of readFileSync(path.join(DIR, "secret.yaml"), "utf8").split(/\r?\n/)) {
+  const m = line.match(/^\s*([a-z0-9_]+):\s*rtsp:\/\/([^:]+):(.*)@([\d.]+):/i);
+  if (!m) continue;
+  STREAMS.add(m[1]);
+  if (!m[1].endsWith("_sd")) {
+    CAMS.set(m[1], { user: decodeURIComponent(m[2]), pass: decodeURIComponent(m[3]), host: m[4], onvifPort: ONVIF_PORT, profile: null, stopTimer: null });
+  }
+}
+if (!CAMS.size) throw new Error("secret.yaml has no camera stream");
 
 /* ---------------------------------------------------------------- tickets */
 
@@ -70,18 +79,18 @@ function send(res, status, body) {
 
 /* ------------------------------------------------------------------ ONVIF PTZ */
 
-function soap(body) {
+function soap(cam, body) {
   const nonce = randomBytes(16);
   const created = new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  const digest = createHash("sha1").update(Buffer.concat([nonce, Buffer.from(created + CAM.pass)])).digest("base64");
-  return `<?xml version="1.0" encoding="UTF-8"?><s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" xmlns:trt="http://www.onvif.org/ver10/media/wsdl" xmlns:tptz="http://www.onvif.org/ver20/ptz/wsdl" xmlns:tt="http://www.onvif.org/ver10/schema"><s:Header><Security s:mustUnderstand="1" xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"><UsernameToken><Username>${CAM.user}</Username><Password Type="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest">${digest}</Password><Nonce EncodingType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary">${nonce.toString("base64")}</Nonce><Created xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">${created}</Created></UsernameToken></Security></s:Header><s:Body>${body}</s:Body></s:Envelope>`;
+  const digest = createHash("sha1").update(Buffer.concat([nonce, Buffer.from(created + cam.pass)])).digest("base64");
+  return `<?xml version="1.0" encoding="UTF-8"?><s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" xmlns:trt="http://www.onvif.org/ver10/media/wsdl" xmlns:tptz="http://www.onvif.org/ver20/ptz/wsdl" xmlns:tt="http://www.onvif.org/ver10/schema"><s:Header><Security s:mustUnderstand="1" xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"><UsernameToken><Username>${cam.user}</Username><Password Type="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest">${digest}</Password><Nonce EncodingType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary">${nonce.toString("base64")}</Nonce><Created xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">${created}</Created></UsernameToken></Security></s:Header><s:Body>${body}</s:Body></s:Envelope>`;
 }
 
-async function onvif(service, body) {
-  const res = await fetch(`http://${CAM.host}:${CAM.onvifPort}/onvif/${service}`, {
+async function onvif(cam, service, body) {
+  const res = await fetch(`http://${cam.host}:${cam.onvifPort}/onvif/${service}`, {
     method: "POST",
     headers: { "Content-Type": "application/soap+xml" },
-    body: soap(body),
+    body: soap(cam, body),
     signal: AbortSignal.timeout(5000),
   });
   const text = await res.text();
@@ -89,30 +98,28 @@ async function onvif(service, body) {
   return text;
 }
 
-let profileToken = null;
-async function profile() {
-  if (!profileToken) {
-    const xml = await onvif("media_service", "<trt:GetProfiles/>");
-    profileToken = xml.match(/Profiles[^>]*token="([^"]+)"/)?.[1] ?? null;
-    if (!profileToken) throw new Error("camera has no media profile");
+async function profile(cam) {
+  if (!cam.profile) {
+    const xml = await onvif(cam, "media_service", "<trt:GetProfiles/>");
+    cam.profile = xml.match(/Profiles[^>]*token="([^"]+)"/)?.[1] ?? null;
+    if (!cam.profile) throw new Error("camera has no media profile");
   }
-  return profileToken;
+  return cam.profile;
 }
 
 const MOVES = { left: [-0.5, 0], right: [0.5, 0], up: [0, 0.5], down: [0, -0.5] };
-let stopTimer = null;
 
-async function ptz(dir) {
-  const token = await profile();
-  clearTimeout(stopTimer);
+async function ptz(cam, dir) {
+  const token = await profile(cam);
+  clearTimeout(cam.stopTimer);
   if (dir === "stop") {
-    await onvif("ptz_services", `<tptz:Stop><tptz:ProfileToken>${token}</tptz:ProfileToken><tptz:PanTilt>true</tptz:PanTilt><tptz:Zoom>true</tptz:Zoom></tptz:Stop>`);
+    await onvif(cam, "ptz_services", `<tptz:Stop><tptz:ProfileToken>${token}</tptz:ProfileToken><tptz:PanTilt>true</tptz:PanTilt><tptz:Zoom>true</tptz:Zoom></tptz:Stop>`);
     return;
   }
   const [x, y] = MOVES[dir];
-  await onvif("ptz_services", `<tptz:ContinuousMove><tptz:ProfileToken>${token}</tptz:ProfileToken><tptz:Velocity><tt:PanTilt x="${x}" y="${y}"/></tptz:Velocity></tptz:ContinuousMove>`);
+  await onvif(cam, "ptz_services", `<tptz:ContinuousMove><tptz:ProfileToken>${token}</tptz:ProfileToken><tptz:Velocity><tt:PanTilt x="${x}" y="${y}"/></tptz:Velocity></tptz:ContinuousMove>`);
   // A lost "stop" must never leave the camera turning: stop on our own after 1.5 s.
-  stopTimer = setTimeout(() => void ptz("stop").catch(() => {}), 1500);
+  cam.stopTimer = setTimeout(() => void ptz(cam, "stop").catch(() => {}), 1500);
 }
 
 /* ---------------------------------------------------------------- the server */
@@ -136,6 +143,8 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "POST" && url.pathname === "/api/ptz") {
+    const cam = CAMS.get(url.searchParams.get("cam") || "plant_factory");
+    if (!cam) return send(res, 404, { error: "unknown camera" });
     let raw = "";
     req.on("data", (c) => { raw += c; if (raw.length > 200) req.destroy(); });
     req.on("end", async () => {
@@ -143,7 +152,7 @@ const server = http.createServer(async (req, res) => {
       try { dir = JSON.parse(raw).dir; } catch { /* bad body */ }
       if (dir !== "stop" && !(dir in MOVES)) return send(res, 400, { error: "dir must be left, right, up, down or stop" });
       try {
-        await ptz(dir);
+        await ptz(cam, dir);
         send(res, 200, { ok: true });
       } catch (e) {
         send(res, 502, { error: e instanceof Error ? e.message : "camera did not answer" });
@@ -179,5 +188,6 @@ server.on("upgrade", (req, socket, head) => {
 });
 
 server.listen(PORT, "127.0.0.1", () => {
-  console.log(`cctv gateway on http://127.0.0.1:${PORT} -> go2rtc ${GO2RTC.host}:${GO2RTC.port}, camera ${CAM.host}`);
+  const cams = [...CAMS].map(([name, c]) => `${name} ${c.host}`).join(", ");
+  console.log(`cctv gateway on http://127.0.0.1:${PORT} -> go2rtc ${GO2RTC.host}:${GO2RTC.port}, cameras: ${cams}`);
 });

@@ -206,7 +206,10 @@ Kamera ada di model 3D plant factory, di tiga tempat:
   HP): tombol kamera di kotak alat model memilih kamera, dan videonya tampil di
   panel detail.
 
-Kamera ruang kontrol (`CCTV-CONTROL`) belum terpasang; kartunya menyebut itu.
+Kamera kedua di ruang kontrol (`CCTV-CONTROL`, stream `control_room`) dipasang
+dengan cara yang sama; lihat **Menambah kamera** di
+[`SETUP-CCTV-RASPI.md`](SETUP-CCTV-RASPI.md). Panel kamera lalu punya pilihan
+Grow room dan Control room.
 
 - **SD 640×360** (bawaan) hemat data, cocok untuk HP. **HD 1080p** untuk
   melihat detail tanaman.

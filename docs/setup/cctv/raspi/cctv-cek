@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Pemeriksaan kesehatan penjembatan CCTV di Raspberry Pi. Jalankan: sudo cctv-cek
+# Memeriksa setiap kamera di secret.yaml. Tidak pernah menampilkan password kamera,
+# CCTV_SECRET, atau token tunnel.
+
+ETC=/etc/cctv-bridge
+pass=0; fail=0
+ok()  { printf '  \033[32mOK\033[0m    %s\n' "$*"; pass=$((pass+1)); }
+bad() { printf '  \033[31mGAGAL\033[0m %s\n' "$*"; fail=$((fail+1)); }
+
+echo "Penjembatan CCTV smartagri"
+for u in cctv-go2rtc cctv-gateway cctv-tunnel; do
+  systemctl is-active --quiet "$u" && ok "layanan $u berjalan" || bad "layanan $u mati (journalctl -u $u -n 30)"
+done
+
+# "<nama> <IP>" untuk setiap kamera (stream HD, bukan _sd).
+RE='^\s*[a-z0-9_]+:\s*rtsp://[^@]*@[0-9.]+'
+if [ -r "$ETC/secret.yaml" ]; then LINES="$(grep -oE "$RE" "$ETC/secret.yaml")"; else LINES="$(sudo -n grep -oE "$RE" "$ETC/secret.yaml" 2>/dev/null)"; fi
+CAMS="$(printf '%s\n' "$LINES" | grep -vE '_sd:' | sed -E 's/^\s*([a-z0-9_]+):.*@([0-9.]+)$/\1 \2/')"
+
+if [ -z "$CAMS" ]; then
+  bad "daftar kamera tidak terbaca (jalankan dengan sudo: sudo cctv-cek)"
+else
+  while read -r name ip; do
+    [ -n "$name" ] || continue
+    if nc -z -w 3 "$ip" 8554 2>/dev/null; then ok "$name: kamera $ip menjawab di port RTSP 8554"; else bad "$name: kamera $ip tidak menjawab di port 8554 (mati, atau IP berubah: sudo cctv-kamera ganti-ip $name <IP>)"; fi
+    SIZE="$(curl -s --max-time 25 "http://127.0.0.1:1984/api/frame.jpeg?src=${name}_sd" | wc -c)"
+    [ "${SIZE:-0}" -gt 1000 ] && ok "$name: go2rtc mendapat gambar ($SIZE byte)" || bad "$name: go2rtc belum mendapat gambar"
+  done <<< "$CAMS"
+fi
+
+[ "$(curl -s --max-time 5 http://127.0.0.1:1985/health)" = '{"ok":true}' ] && ok "gerbang lokal :1985 sehat" || bad "gerbang lokal :1985 tidak menjawab"
+
+[ "$(curl -s --max-time 10 https://cctv.smart-agri.id/health)" = '{"ok":true}' ] && ok "https://cctv.smart-agri.id/health sehat (tunnel)" || bad "https://cctv.smart-agri.id/health tidak menjawab (tunnel)"
+
+TEMP="$(vcgencmd measure_temp 2>/dev/null | grep -oE '[0-9.]+')"
+[ -n "$TEMP" ] && echo "  info  suhu CPU ${TEMP} °C, $(vcgencmd get_throttled 2>/dev/null)"
+
+echo
+[ "$fail" -eq 0 ] && echo "Semua beres ($pass/$pass)." || echo "$fail pemeriksaan gagal. Lihat tabel 'Kalau ada masalah' di SETUP-CCTV-RASPI.md."
+[ "$fail" -eq 0 ]

@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Mengelola kamera di penjembatan CCTV Raspberry Pi tanpa membuka secret.yaml.
+#
+#   sudo cctv-kamera daftar                     kamera yang terpasang (nama dan IP, tanpa password)
+#   sudo cctv-kamera tambah <nama> <IP>         tambah kamera Bardi; password ONVIF diketik tersembunyi
+#   sudo cctv-kamera ganti-ip <nama> <IP baru>  setelah IP kamera berubah
+#   sudo cctv-kamera hapus <nama>
+#
+# <nama> harus sama dengan "stream" kamera itu di web/src/lib/pf/cctv.ts:
+#   plant_factory  kamera grow room (CCTV-GROW)
+#   control_room   kamera ruang kontrol (CCTV-CONTROL)
+# Setiap kamera menjadi dua stream: <nama> (HD, kanal 101) dan <nama>_sd (SD, kanal 102).
+
+set -euo pipefail
+SECRET=/etc/cctv-bridge/secret.yaml
+RTSP_PORT=8554
+
+die() { printf '\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
+ok()  { printf '  \033[32mOK\033[0m  %s\n' "$*"; }
+
+[ "$(id -u)" -eq 0 ] || die "Jalankan dengan sudo: sudo cctv-kamera $*"
+[ -f "$SECRET" ] || die "$SECRET tidak ada. Jalankan install.sh dulu."
+
+valid_name() { [[ "$1" =~ ^[a-z][a-z0-9_]*$ && "$1" != *_sd ]] || die "Nama '$1' tidak valid: huruf kecil, angka, garis bawah, tidak diakhiri _sd."; }
+valid_ip()   { [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || die "IP '$1' tidak valid, contoh 192.168.1.110."; }
+has_cam()    { grep -qE "^\s*$1:\s*rtsp://" "$SECRET"; }
+
+restart() {
+  chown root:cctv "$SECRET"; chmod 640 "$SECRET"
+  systemctl restart cctv-go2rtc cctv-gateway
+  sleep 4
+  ok "go2rtc dan gerbang dijalankan ulang"
+}
+
+test_cam() { # $1 nama, $2 IP
+  if nc -z -w 3 "$2" "$RTSP_PORT" 2>/dev/null; then ok "kamera $2 menjawab di port $RTSP_PORT"; else
+    printf '  \033[33m!!\033[0m  kamera %s belum menjawab di port %s (nyala? ONVIF aktif? IP benar?)\n' "$2" "$RTSP_PORT"; return 0; fi
+  local size
+  size="$(curl -s --max-time 25 "http://127.0.0.1:1984/api/frame.jpeg?src=$1_sd" | wc -c)"
+  if [ "${size:-0}" -gt 1000 ]; then ok "gambar dari $1 diterima ($size byte)"; else
+    printf '  \033[33m!!\033[0m  belum ada gambar dari %s. Password ONVIF salah? Lihat: journalctl -u cctv-go2rtc -n 20\n' "$1"; fi
+}
+
+case "${1:-}" in
+  daftar)
+    echo "Kamera di $SECRET:"
+    grep -oE '^\s*[a-z0-9_]+:\s*rtsp://[^@]*@[0-9.]+' "$SECRET" | grep -vE '_sd:' \
+      | sed -E 's/^\s*([a-z0-9_]+):.*@([0-9.]+)$/  \1  \2/' || echo "  (belum ada)"
+    ;;
+
+  tambah)
+    [ $# -eq 3 ] || die "Pakai: sudo cctv-kamera tambah <nama> <IP>"
+    valid_name "$2"; valid_ip "$3"
+    has_cam "$2" && die "Kamera '$2' sudah ada. Pakai 'ganti-ip' atau 'hapus' dulu."
+    read -rsp "Password ONVIF kamera $2 (tidak tampil): " P1; echo
+    read -rsp "Ulangi password: " P2; echo
+    [ "$P1" = "$P2" ] || die "Password tidak sama."
+    [[ "$P1" =~ ^[A-Za-z0-9]{8,12}$ ]] || die "Password ONVIF harus 8 sampai 12 huruf/angka (aturan kamera Bardi)."
+    cp -p "$SECRET" "$SECRET.bak"
+    [ -z "$(tail -c1 "$SECRET")" ] || echo >> "$SECRET"
+    printf '  %s:    rtsp://admin:%s@%s:%s/Streaming/Channels/101\n  %s_sd: rtsp://admin:%s@%s:%s/Streaming/Channels/102\n' \
+      "$2" "$P1" "$3" "$RTSP_PORT" "$2" "$P1" "$3" "$RTSP_PORT" >> "$SECRET"
+    unset P1 P2
+    ok "kamera $2 ($3) ditambahkan (cadangan lama: $SECRET.bak)"
+    restart; test_cam "$2" "$3"
+    ;;
+
+  ganti-ip)
+    [ $# -eq 3 ] || die "Pakai: sudo cctv-kamera ganti-ip <nama> <IP baru>"
+    valid_name "$2"; valid_ip "$3"
+    has_cam "$2" || die "Kamera '$2' belum ada. Lihat: sudo cctv-kamera daftar"
+    cp -p "$SECRET" "$SECRET.bak"
+    sed -i -E "s#^(\s*$2(_sd)?:\s*rtsp://[^@]*@)[0-9.]+:#\1$3:#" "$SECRET"
+    ok "IP kamera $2 diganti ke $3"
+    restart; test_cam "$2" "$3"
+    ;;
+
+  hapus)
+    [ $# -eq 2 ] || die "Pakai: sudo cctv-kamera hapus <nama>"
+    valid_name "$2"
+    has_cam "$2" || die "Kamera '$2' tidak ada."
+    [ "$2" != "plant_factory" ] || read -rp "plant_factory adalah kamera utama. Yakin hapus? (ketik ya): " Y
+    [ "$2" != "plant_factory" ] || [ "${Y:-}" = "ya" ] || die "Dibatalkan."
+    cp -p "$SECRET" "$SECRET.bak"
+    sed -i -E "/^\s*$2(_sd)?:\s*rtsp:/d" "$SECRET"
+    ok "kamera $2 dihapus (cadangan: $SECRET.bak)"
+    restart
+    ;;
+
+  *)
+    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+    ;;
+esac

@@ -1,0 +1,21 @@
+[Unit]
+Description=smartagri CCTV: gerbang (cek tiket, teruskan video, PTZ)
+After=network-online.target cctv-go2rtc.service
+Wants=network-online.target
+
+[Service]
+User=cctv
+Group=cctv
+Environment=CCTV_DIR=/etc/cctv-bridge
+# Domain yang boleh memutar video. Tambahkan bila situs dibuka dari alamat lain.
+Environment=CCTV_ORIGINS=https://agrosphere.smart-agri.id,https://www.smart-agri.id,https://smart-agri.id,http://localhost:3000,http://localhost:3001
+ExecStart=/usr/bin/node /opt/cctv-bridge/cctv-gateway.mjs
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

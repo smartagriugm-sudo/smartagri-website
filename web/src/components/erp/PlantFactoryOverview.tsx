@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { ObjectRecord, Selection, ViewName } from "plant-factory-3d";
 import { ArrowRight, Cctv, CircleAlert, Home, Lightbulb, LightbulbOff, Minus, MoveRight, Plus } from "lucide-react";
-import { LIVE_FEED, cctvFeed, feedLabel } from "../../lib/pf/cctv";
+import { LIVE_FEEDS, cctvFeed, feedLabel, nextLiveFeed } from "../../lib/pf/cctv";
 import { useLang, useT, type Bi, type Lang } from "../../lib/i18n";
 import { formatLongDate } from "../../lib/pf/dashboard";
 import { CHAMBER_CODE } from "../../lib/pf/chamber";
@@ -334,11 +334,17 @@ export default function PlantFactoryOverview({ active, preload, onSceneReady, fo
             <button
               type="button"
               className={tool}
-              aria-label={t({ en: "Camera", id: "Kamera" })}
-              aria-pressed={selection?.kind === "object" && selection.id === LIVE_FEED.id}
+              aria-label={
+                LIVE_FEEDS.length > 1
+                  ? t({ en: "Camera, press again for the next one", id: "Kamera, tekan lagi untuk kamera berikutnya" })
+                  : t({ en: "Camera", id: "Kamera" })
+              }
+              aria-pressed={selection?.kind === "object" && !!cctvFeed(selection.id)?.live}
               onClick={() => {
-                const camera = { kind: "object", id: LIVE_FEED.id } as Selection;
-                engine?.setView("grow");
+                // Each press goes to the next camera, starting with the first.
+                const feed = nextLiveFeed(selection?.kind === "object" ? selection.id : null);
+                const camera = { kind: "object", id: feed.id } as Selection;
+                engine?.setView(feed.view ?? "grow");
                 engine?.select(camera);
                 setSelection(camera);
                 // Below lg the detail panel sits under the model, out of sight.

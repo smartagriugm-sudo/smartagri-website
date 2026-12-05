@@ -1,5 +1,5 @@
-// The plant factory camera as the ERP sees it: a ticket from /api/cctv/ticket,
-// then live video over a WebSocket from the gateway on the bridge PC
+// The plant factory cameras as the ERP sees them: a ticket from /api/cctv/ticket,
+// then live video over a WebSocket from the gateway on the bridge
 // (docs/setup/SETUP-CCTV.md). Kept free of React so it can be tested.
 
 import { getAccessToken } from "../auth/supabase";
@@ -8,31 +8,57 @@ import type { Lang } from "../i18n-core";
 export type CctvQuality = "sd" | "hd";
 export type PtzDir = "left" | "right" | "up" | "down" | "stop";
 
-export const CCTV_STREAMS: Record<CctvQuality, string> = { sd: "plant_factory_sd", hd: "plant_factory" };
 export const CCTV_QUALITY_LABEL: Record<CctvQuality, string> = { sd: "SD", hd: "HD" };
 
-/** Cameras in the 3D model of PF01, by the model's object id. Only one streams so far. */
+/**
+ * Cameras in the 3D model of PF01, by the model's object id. A camera that streams
+ * names its go2rtc stream: `<stream>` is the HD picture and `<stream>_sd` the SD one,
+ * as in secret.yaml on the bridge. `view` is the model view that shows where it hangs.
+ */
 export interface CctvFeed {
   id: string;
   label: string;
   device: string;
   live: boolean;
+  stream?: string;
+  view?: "grow" | "control";
 }
 
 export const CCTV_FEEDS: Record<string, CctvFeed> = {
-  "CCTV-GROW": { id: "CCTV-GROW", label: "Grow room camera", device: "Bardi IDR-IPC-PTZ", live: true },
-  "CCTV-CONTROL": { id: "CCTV-CONTROL", label: "Control room camera", device: "Not installed yet", live: false },
+  "CCTV-GROW": { id: "CCTV-GROW", label: "Grow room camera", device: "Bardi IDR-IPC-PTZ", live: true, stream: "plant_factory", view: "grow" },
+  "CCTV-CONTROL": { id: "CCTV-CONTROL", label: "Control room camera", device: "Bardi IDR-IPC-PTZ", live: true, stream: "control_room", view: "control" },
 };
 
-export const LIVE_FEED = CCTV_FEEDS["CCTV-GROW"];
+/** The cameras that stream, in the order the camera button and panel go through them. */
+export const LIVE_FEEDS = Object.values(CCTV_FEEDS).filter((f) => f.live && f.stream);
+
+/** The camera to show first. */
+export const LIVE_FEED = LIVE_FEEDS[0];
+
+/** The camera after this one, going round; the first when none is given. */
+export function nextLiveFeed(currentId: string | null | undefined): CctvFeed {
+  const at = LIVE_FEEDS.findIndex((f) => f.id === currentId);
+  return LIVE_FEEDS[(at + 1) % LIVE_FEEDS.length];
+}
+
+export function streamName(feed: CctvFeed, quality: CctvQuality): string {
+  if (!feed.stream) throw new Error(`${feed.id} has no stream`);
+  return quality === "hd" ? feed.stream : `${feed.stream}_sd`;
+}
 
 const FEED_TEXT_ID: Record<string, { label: string; device?: string }> = {
   "CCTV-GROW": { label: "Kamera ruang tanam" },
-  "CCTV-CONTROL": { label: "Kamera ruang kontrol", device: "Belum dipasang" },
+  "CCTV-CONTROL": { label: "Kamera ruang kontrol" },
 };
 
 /** A feed's name in the reader's language. */
 export const feedLabel = (feed: CctvFeed, lang: Lang = "en") => (lang === "id" ? FEED_TEXT_ID[feed.id]?.label ?? feed.label : feed.label);
+
+/** A feed's room, for a short choice between cameras: "Grow room", "Ruang tanam". */
+export function feedRoom(feed: CctvFeed, lang: Lang = "en") {
+  const room = feedLabel(feed, lang).replace(/ camera$/i, "").replace(/^kamera /i, "");
+  return room.charAt(0).toUpperCase() + room.slice(1);
+}
 
 /** A feed's device line in the reader's language (a model name stays as it is). */
 export const feedDevice = (feed: CctvFeed, lang: Lang = "en") => (lang === "id" ? FEED_TEXT_ID[feed.id]?.device ?? feed.device : feed.device);
@@ -68,13 +94,13 @@ export function ticketFresh(t: CctvTicket | null, now = Date.now()): t is CctvTi
   return !!t && t.expiresAt - now > 30_000;
 }
 
-export function streamUrl(t: CctvTicket, quality: CctvQuality): string {
+export function streamUrl(t: CctvTicket, feed: CctvFeed, quality: CctvQuality): string {
   const ws = t.base.replace(/^http/, "ws");
-  return `${ws}/api/ws?src=${CCTV_STREAMS[quality]}&t=${encodeURIComponent(t.ticket)}`;
+  return `${ws}/api/ws?src=${streamName(feed, quality)}&t=${encodeURIComponent(t.ticket)}`;
 }
 
-export function frameUrl(t: CctvTicket, quality: CctvQuality): string {
-  return `${t.base}/api/frame.jpeg?src=${CCTV_STREAMS[quality]}&t=${encodeURIComponent(t.ticket)}`;
+export function frameUrl(t: CctvTicket, feed: CctvFeed, quality: CctvQuality): string {
+  return `${t.base}/api/frame.jpeg?src=${streamName(feed, quality)}&t=${encodeURIComponent(t.ticket)}`;
 }
 
 export class CctvError extends Error {
@@ -110,8 +136,8 @@ export async function fetchTicket(): Promise<CctvTicket> {
   return { base: body.base, ticket: body.ticket, expiresAt: body.expiresAt };
 }
 
-export async function movePtz(t: CctvTicket, dir: PtzDir): Promise<void> {
-  const res = await fetch(`${t.base}/api/ptz?t=${encodeURIComponent(t.ticket)}`, {
+export async function movePtz(t: CctvTicket, feed: CctvFeed, dir: PtzDir): Promise<void> {
+  const res = await fetch(`${t.base}/api/ptz?cam=${encodeURIComponent(feed.stream ?? "")}&t=${encodeURIComponent(t.ticket)}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ dir }),
