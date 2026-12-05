@@ -9,7 +9,7 @@ ok()  { printf '  \033[32mOK\033[0m    %s\n' "$*"; pass=$((pass+1)); }
 bad() { printf '  \033[31mGAGAL\033[0m %s\n' "$*"; fail=$((fail+1)); }
 
 echo "Penjembatan CCTV smartagri"
-for u in cctv-go2rtc cctv-gateway cctv-tunnel; do
+for u in cctv-go2rtc cctv-gateway cctv-tunnel cctv-deteksi; do
   systemctl is-active --quiet "$u" && ok "layanan $u berjalan" || bad "layanan $u mati (journalctl -u $u -n 30)"
 done
 
@@ -29,9 +29,24 @@ else
   done <<< "$CAMS"
 fi
 
+# Deteksi orang: jumlah orang per kamera (hanya angka; tidak ada gambar yang disimpan).
+DET="$(curl -s --max-time 5 http://127.0.0.1:1986/status)"
+if [ -n "$DET" ]; then
+  ok "deteksi orang :1986 menjawab"
+  printf '%s' "$DET" | python3 -c '
+import json, sys
+for n, c in json.load(sys.stdin)["cameras"].items():
+    print("  info  " + n + ": " + (str(c["people"]) + " orang terlihat" if c["online"] else "menunggu gambar"))
+' 2>/dev/null
+else
+  bad "deteksi orang :1986 tidak menjawab (journalctl -u cctv-deteksi -n 30)"
+fi
+
 [ "$(curl -s --max-time 5 http://127.0.0.1:1985/health)" = '{"ok":true}' ] && ok "gerbang lokal :1985 sehat" || bad "gerbang lokal :1985 tidak menjawab"
 
-[ "$(curl -s --max-time 10 https://cctv.smart-agri.id/health)" = '{"ok":true}' ] && ok "https://cctv.smart-agri.id/health sehat (tunnel)" || bad "https://cctv.smart-agri.id/health tidak menjawab (tunnel)"
+# Tunnel butuh beberapa detik setelah restart: coba sampai tiga kali.
+tunnel_ok() { for i in 1 2 3; do [ "$(curl -s --max-time 10 https://cctv.smart-agri.id/health)" = '{"ok":true}' ] && return 0; sleep 5; done; return 1; }
+tunnel_ok && ok "https://cctv.smart-agri.id/health sehat (tunnel)" || bad "https://cctv.smart-agri.id/health tidak menjawab (tunnel)"
 
 TEMP="$(vcgencmd measure_temp 2>/dev/null | grep -oE '[0-9.]+')"
 [ -n "$TEMP" ] && echo "  info  suhu CPU ${TEMP} °C, $(vcgencmd get_throttled 2>/dev/null)"

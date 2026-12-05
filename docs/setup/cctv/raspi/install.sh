@@ -5,16 +5,19 @@
 #   sudo bash /boot/firmware/cctv-bridge/install.sh
 #
 # Yang dipasang:
-#   /opt/cctv-bridge/   go2rtc, go2rtc.yaml, cctv-gateway.mjs
+#   /opt/cctv-bridge/   go2rtc, go2rtc.yaml, cctv-gateway.mjs, deteksi.py, models/yolox_nano.onnx
 #   /usr/local/bin/     cctv-cek (pemeriksaan), cctv-kamera (tambah/ganti kamera)
 #   /etc/cctv-bridge/   secret.yaml, cctv-secret.txt, tunnel-token (hanya root dan user cctv)
-#   systemd             cctv-go2rtc, cctv-gateway, cctv-tunnel (menyala sendiri saat boot)
+#   systemd             cctv-go2rtc, cctv-gateway, cctv-tunnel, cctv-deteksi (menyala sendiri saat boot)
 # File rahasia di kartu (partisi bootfs) dihapus setelah dipindahkan.
 # Aman dijalankan ulang, mis. untuk memperbarui cctv-gateway.mjs (lihat kirim-ke-pi.ps1).
 
 set -euo pipefail
 
 GO2RTC_VERSION="1.9.15"
+# Model deteksi orang: YOLOX-nano (Apache-2.0) dari rilis resmi Megvii, sekitar 3,6 MB.
+YOLOX_URL="https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_nano.onnx"
+UNITS="cctv-go2rtc cctv-gateway cctv-tunnel cctv-deteksi"
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP=/opt/cctv-bridge
 ETC=/etc/cctv-bridge
@@ -31,15 +34,16 @@ say "1/6 Memeriksa internet"
 curl -fsS --max-time 10 https://github.com -o /dev/null || die "Pi belum tersambung ke internet. Cek kabel LAN ke router."
 ok "internet tersambung"
 
-say "2/6 Memasang paket sistem (Node.js, FFmpeg, curl)"
+say "2/6 Memasang paket sistem (Node.js, FFmpeg, OpenCV, curl)"
 apt-get update -qq
 # FFmpeg dipakai go2rtc untuk gambar diam (/api/frame.jpeg); video live tidak membutuhkannya.
-DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nodejs ffmpeg curl netcat-openbsd ca-certificates >/dev/null
+# OpenCV dan NumPy dipakai deteksi orang (deteksi.py). Pemasangan pertama bisa lama.
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nodejs ffmpeg curl netcat-openbsd ca-certificates python3-opencv python3-numpy >/dev/null
 NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
 [ "$NODE_MAJOR" -ge 18 ] || die "Node.js $(node -v) terlalu lama, butuh 18 atau lebih baru"
-ok "Node.js $(node -v)"
+ok "Node.js $(node -v), OpenCV $(python3 -c 'import cv2; print(cv2.__version__)')"
 
-say "3/6 Memasang go2rtc $GO2RTC_VERSION dan cloudflared"
+say "3/6 Memasang go2rtc $GO2RTC_VERSION, cloudflared, dan model deteksi orang"
 id cctv >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin cctv
 install -d -m 755 "$APP"
 install -d -m 750 -o root -g cctv "$ETC"
@@ -53,15 +57,23 @@ if ! command -v cloudflared >/dev/null; then
   dpkg -i /tmp/cloudflared.deb >/dev/null && rm -f /tmp/cloudflared.deb
 fi
 ok "$(cloudflared --version | head -n1)"
+install -d -m 755 "$APP/models"
+if [ ! -s "$APP/models/yolox_nano.onnx" ]; then
+  curl -fsSL "$YOLOX_URL" -o "$APP/models/yolox_nano.onnx.new"
+  [ "$(stat -c %s "$APP/models/yolox_nano.onnx.new")" -gt 1000000 ] || die "model YOLOX-nano gagal diunduh"
+  chmod 644 "$APP/models/yolox_nano.onnx.new" && mv "$APP/models/yolox_nano.onnx.new" "$APP/models/yolox_nano.onnx"
+fi
+ok "model di $APP/models/yolox_nano.onnx"
 
 say "4/6 Menyalin program dan pengaturan"
-for f in go2rtc.yaml cctv-gateway.mjs; do
+for f in go2rtc.yaml cctv-gateway.mjs deteksi.py; do
   [ -f "$SRC/$f" ] || die "$f tidak ada di $SRC (jalankan siapkan-sd.ps1 di Windows dulu)"
   install -m 644 "$SRC/$f" "$APP/$f"
 done
 install -m 755 "$SRC/cctv-cek" /usr/local/bin/cctv-cek
 install -m 755 "$SRC/cctv-kamera" /usr/local/bin/cctv-kamera
-for u in cctv-go2rtc cctv-gateway cctv-tunnel; do install -m 644 "$SRC/$u.service" "/etc/systemd/system/$u.service"; done
+for u in $UNITS; do install -m 644 "$SRC/$u.service" "/etc/systemd/system/$u.service"; done
+if sudo -u cctv python3 "$APP/deteksi.py" --cek; then ok "deteksi orang siap"; else warn "model deteksi orang tidak bisa dibuka (video tetap jalan)"; fi
 ok "program di $APP, layanan di /etc/systemd/system"
 
 say "5/6 Memindahkan file rahasia"
@@ -93,10 +105,10 @@ chown root:cctv "$ETC"/*; chmod 640 "$ETC"/*
 
 say "6/6 Menyalakan layanan"
 systemctl daemon-reload
-systemctl enable --now cctv-go2rtc cctv-gateway cctv-tunnel >/dev/null 2>&1
-systemctl restart cctv-go2rtc cctv-gateway cctv-tunnel
+systemctl enable --now $UNITS >/dev/null 2>&1
+systemctl restart $UNITS
 sleep 6
-for u in cctv-go2rtc cctv-gateway cctv-tunnel; do
+for u in $UNITS; do
   if systemctl is-active --quiet "$u"; then ok "$u berjalan"; else warn "$u gagal: lihat 'journalctl -u $u -n 30'"; fi
 done
 

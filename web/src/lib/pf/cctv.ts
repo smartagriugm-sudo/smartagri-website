@@ -144,3 +144,110 @@ export async function movePtz(t: CctvTicket, feed: CctvFeed, dir: PtzDir): Promi
   });
   if (!res.ok) throw new CctvError("The camera did not answer.", "offline");
 }
+
+/* ------------------------------------------------------------- people seen */
+
+/** One person: x, y, width, height as parts of the picture (0..1), and the model's score. */
+export type PresenceBox = [number, number, number, number, number];
+
+/** What person detection on the bridge (deteksi.py) last saw on one camera. */
+export interface CamPresence {
+  online: boolean;
+  /** People in view now, steadied over the last few looks; null while the camera is off. */
+  people: number | null;
+  boxes: PresenceBox[];
+  /** Size of the picture the boxes were found in, [width, height]. */
+  size: [number, number] | null;
+  updated: number | null;
+  /** When someone was last in view (epoch ms), since the bridge started. */
+  lastSeen: number | null;
+}
+
+export interface Presence {
+  at: number;
+  cameras: Record<string, CamPresence>;
+}
+
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+function camPresence(v: unknown): CamPresence | null {
+  if (!v || typeof v !== "object") return null;
+  const c = v as Record<string, unknown>;
+  const boxes = Array.isArray(c.boxes)
+    ? c.boxes.filter((b): b is PresenceBox => Array.isArray(b) && b.length === 5 && b.every((n) => num(n) !== null))
+    : [];
+  const size = Array.isArray(c.size) && c.size.length === 2 && c.size.every((n) => (num(n) ?? 0) > 0) ? (c.size as [number, number]) : null;
+  const people = num(c.people);
+  return {
+    online: c.online === true,
+    people: people === null ? null : Math.max(0, Math.round(people)),
+    boxes,
+    size,
+    updated: num(c.updated),
+    lastSeen: num(c.lastSeen),
+  };
+}
+
+/** Reads the gateway's /api/presence answer, keeping only what is well formed. */
+export function parsePresence(body: unknown): Presence | null {
+  if (!body || typeof body !== "object") return null;
+  const b = body as Record<string, unknown>;
+  if (!b.cameras || typeof b.cameras !== "object") return null;
+  const cameras: Record<string, CamPresence> = {};
+  for (const [name, v] of Object.entries(b.cameras as Record<string, unknown>)) {
+    const cam = camPresence(v);
+    if (cam) cameras[name] = cam;
+  }
+  return { at: num(b.at) ?? Date.now(), cameras };
+}
+
+export function presenceFor(p: Presence | null, feed: CctvFeed): CamPresence | null {
+  return p && feed.stream ? p.cameras[feed.stream] ?? null : null;
+}
+
+/**
+ * People seen on every camera. Null when the bridge has no person detection
+ * (not installed yet, or an older gateway): the ERP then just shows no count.
+ */
+export async function fetchPresence(t: CctvTicket): Promise<Presence | null> {
+  let res: Response;
+  try {
+    res = await fetch(`${t.base}/api/presence?t=${encodeURIComponent(t.ticket)}`, { cache: "no-store" });
+  } catch {
+    throw new CctvError("The camera bridge could not be reached.", "offline");
+  }
+  if (res.status === 404 || res.status === 503) return null;
+  if (!res.ok) throw new CctvError("Person detection did not answer.", "offline");
+  return parsePresence(await res.json().catch(() => null));
+}
+
+/**
+ * Where the picture sits inside a frame of `frameAspect` (width / height) when shown
+ * with object-contain, as percentages of the frame, so boxes can be laid over it.
+ */
+export function pictureBox(size: [number, number] | null, frameAspect = 16 / 9) {
+  const aspect = size ? size[0] / size[1] : frameAspect;
+  if (aspect >= frameAspect) {
+    const height = (frameAspect / aspect) * 100;
+    return { left: 0, top: (100 - height) / 2, width: 100, height };
+  }
+  const width = (aspect / frameAspect) * 100;
+  return { left: (100 - width) / 2, top: 0, width, height: 100 };
+}
+
+/** "2 people", "1 orang", "No one". */
+export function peopleText(n: number, lang: Lang = "en"): string {
+  if (lang === "id") return n === 0 ? "Tidak ada orang" : `${n} orang`;
+  return n === 0 ? "No one" : n === 1 ? "1 person" : `${n} people`;
+}
+
+/** "just now", "5 min ago", "2 h ago", "3 days ago", in the reader's language. */
+export function agoText(at: number, lang: Lang = "en", now = Date.now()): string {
+  const min = Math.floor(Math.max(0, now - at) / 60_000);
+  if (min < 1) return lang === "id" ? "baru saja" : "just now";
+  if (min < 60) return lang === "id" ? `${min} menit lalu` : `${min} min ago`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return lang === "id" ? `${h} jam lalu` : `${h} h ago`;
+  const d = Math.floor(h / 24);
+  return lang === "id" ? `${d} hari lalu` : d === 1 ? "1 day ago" : `${d} days ago`;
+}

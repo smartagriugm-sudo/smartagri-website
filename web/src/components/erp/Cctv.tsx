@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Maximize2, RefreshCw, Volume2, VolumeX } from "lucide-react";
-import { CCTV_QUALITY_LABEL, CctvError, cctvErrorText, feedLabel, fetchTicket, movePtz, mseCodecs, streamUrl, ticketFresh, type CctvFeed, type CctvQuality, type CctvTicket, type PtzDir } from "../../lib/pf/cctv";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Maximize2, PersonStanding, RefreshCw, Users, Volume2, VolumeX } from "lucide-react";
+import { CCTV_QUALITY_LABEL, CctvError, agoText, cctvErrorText, feedLabel, fetchPresence, fetchTicket, movePtz, mseCodecs, peopleText, pictureBox, presenceFor, streamUrl, ticketFresh, type CamPresence, type CctvFeed, type CctvQuality, type CctvTicket, type Presence, type PtzDir } from "../../lib/pf/cctv";
 import { useErpAccess } from "./page";
 import { useLang, useT, type Bi } from "../../lib/i18n";
 
@@ -9,6 +9,8 @@ import { useLang, useT, type Bi } from "../../lib/i18n";
 // model's camera panel. Video is fMP4 over a WebSocket from go2rtc, through the gateway
 // on the bridge, played with Media Source Extensions (ManagedMediaSource on iPhone).
 // It stops while the tab is hidden. Setup: docs/setup/SETUP-CCTV.md.
+// Person detection runs on the bridge (deteksi.py); the ERP only reads the counts and
+// boxes it found, never a picture of its own.
 
 export type CctvPhase = "connecting" | "live" | "paused" | "offline" | "not_set_up" | "not_allowed";
 
@@ -30,6 +32,62 @@ function ticket(fresh = false): Promise<CctvTicket> {
     .then((t) => (shared = t))
     .finally(() => (pending = null));
   return pending;
+}
+
+/* ------------------------------------------------------------- people seen */
+
+// One poll serves every view on the page: every 3 s, every second while someone shows
+// the boxes (they follow people), every minute when the bridge has no detection, and
+// not at all while the tab is hidden or no view is open.
+type PresenceState = { status: "idle" | "ok" | "off" | "error"; data: Presence | null };
+let presence: PresenceState = { status: "idle", data: null };
+const presenceListeners = new Set<() => void>();
+let presenceFast = 0;
+let presenceTimer: ReturnType<typeof setTimeout> | null = null;
+let presenceBusy = false;
+
+function schedulePresence(ms: number) {
+  if (presenceTimer) clearTimeout(presenceTimer);
+  presenceTimer = setTimeout(() => void pollPresence(), ms);
+}
+
+async function pollPresence() {
+  presenceTimer = null;
+  if (!presenceListeners.size || presenceBusy) return;
+  if (document.visibilityState === "visible") {
+    presenceBusy = true;
+    try {
+      const data = await fetchPresence(await ticket());
+      presence = data ? { status: "ok", data } : { status: "off", data: null };
+    } catch {
+      presence = { status: "error", data: null };
+    } finally {
+      presenceBusy = false;
+    }
+    presenceListeners.forEach((l) => l());
+  }
+  if (presenceListeners.size) schedulePresence(presence.status === "off" ? 60_000 : presenceFast ? 1000 : 3000);
+}
+
+function subscribePresence(listener: () => void, fast: boolean) {
+  presenceListeners.add(listener);
+  if (fast) presenceFast++;
+  if (!presenceBusy && (presenceListeners.size === 1 || fast)) schedulePresence(0);
+  return () => {
+    presenceListeners.delete(listener);
+    if (fast) presenceFast--;
+    if (!presenceListeners.size && presenceTimer) {
+      clearTimeout(presenceTimer);
+      presenceTimer = null;
+    }
+  };
+}
+
+/** What person detection sees on this camera; `fast` while boxes are on screen. */
+function usePresence(feed: CctvFeed, fast = false): { status: PresenceState["status"]; cam: CamPresence | null } {
+  const subscribe = useCallback((l: () => void) => subscribePresence(l, fast), [fast]);
+  const state = useSyncExternalStore(subscribe, () => presence, () => presence);
+  return { status: state.status, cam: presenceFor(state.data, feed) };
 }
 
 /* ---------------------------------------------------------------- the player */
@@ -264,11 +322,14 @@ const iconButton = "inline-flex h-11 w-11 items-center justify-center rounded-lg
  * The live picture of one camera. `compact` is the small view on the floating card:
  * no controls, no retry button, a smaller status chip.
  */
-export function CctvLive({ feed, quality = "sd", muted = true, compact = false, frame }: { feed: CctvFeed; quality?: CctvQuality; muted?: boolean; compact?: boolean; frame?: React.RefObject<HTMLDivElement | null> }) {
+export function CctvLive({ feed, quality = "sd", muted = true, compact = false, showBoxes = false, frame }: { feed: CctvFeed; quality?: CctvQuality; muted?: boolean; compact?: boolean; showBoxes?: boolean; frame?: React.RefObject<HTMLDivElement | null> }) {
   const video = useRef<HTMLVideoElement>(null);
   const t = useT();
   const lang = useLang();
   const { phase, issue, retry } = useCctvStream(video, feed, quality);
+  const { cam } = usePresence(feed, showBoxes);
+  const people = phase === "live" && cam?.online && cam.people !== null ? cam.people : null;
+  const picture = pictureBox(cam?.size ?? null);
   const status = { label: t(STATUS[phase].label), color: STATUS[phase].color };
   const name = feedLabel(feed, lang);
   const message = !issue ? null : "closed" in issue ? t(CLOSED) : issue.error instanceof Error ? cctvErrorText(issue.error, lang) : t(NOT_OPENED);
@@ -285,6 +346,19 @@ export function CctvLive({ feed, quality = "sd", muted = true, compact = false, 
         <span className={`h-2 w-2 rounded-full ${phase === "live" ? "motion-safe:animate-pulse" : ""}`} style={{ background: status.color }} aria-hidden="true" />
         {status.label}
       </span>
+      {people !== null && (
+        <span className={`absolute right-2 top-2 inline-flex items-center gap-1.5 rounded-full font-medium ${people > 0 ? "bg-[#45DFB1] text-[#0B2A22]" : "bg-[#08313A]/80 text-white"} ${compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-[12px]"}`}>
+          <Users className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} aria-hidden="true" />
+          {peopleText(people, lang)}
+        </span>
+      )}
+      {showBoxes && people !== null && cam && (
+        <div className="pointer-events-none absolute" style={{ left: `${picture.left}%`, top: `${picture.top}%`, width: `${picture.width}%`, height: `${picture.height}%` }} aria-hidden="true">
+          {cam.boxes.map(([x, y, w, h], i) => (
+            <span key={i} className="absolute rounded-sm border-2 border-[#45DFB1] transition-all duration-300 ease-out motion-reduce:transition-none" style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }} />
+          ))}
+        </div>
+      )}
       {phase === "connecting" && <p className="absolute inset-0 flex items-center justify-center text-[13px] text-[#CFE3E6]">{t({ en: "Opening the camera…", id: "Membuka kamera…" })}</p>}
       {!showVideo && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 px-4 text-center">
@@ -298,7 +372,7 @@ export function CctvLive({ feed, quality = "sd", muted = true, compact = false, 
           )}
         </div>
       )}
-      <span className="sr-only" role="status">{`${name}: ${status.label}`}</span>
+      <span className="sr-only" role="status">{`${name}: ${status.label}`}{people !== null ? `, ${peopleText(people, lang)}` : ""}</span>
     </div>
   );
 }
@@ -321,7 +395,10 @@ export function CctvViewer({ feed, footer }: { feed: CctvFeed; footer?: ReactNod
   const [quality, setQuality] = useState<CctvQuality>("sd");
   const [muted, setMuted] = useState(true);
   const [ptzError, setPtzError] = useState(false);
+  const [showBoxes, setShowBoxes] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
+  const lang = useLang();
+  const seen = usePresence(feed);
 
   if (!feed.live) return <CctvNotLive feed={feed} />;
 
@@ -341,7 +418,7 @@ export function CctvViewer({ feed, footer }: { feed: CctvFeed; footer?: ReactNod
 
   return (
     <div className="space-y-2.5">
-      <CctvLive feed={feed} quality={quality} muted={muted} frame={frame} />
+      <CctvLive feed={feed} quality={quality} muted={muted} showBoxes={showBoxes && seen.status === "ok"} frame={frame} />
       <div className="flex flex-wrap items-center gap-1.5">
         <div className="flex rounded-lg bg-[#EEF3F4] p-0.5 text-[13px] font-medium" role="group" aria-label={t({ en: "Picture quality", id: "Kualitas gambar" })}>
           {(["sd", "hd"] as const).map((q) => (
@@ -356,12 +433,27 @@ export function CctvViewer({ feed, footer }: { feed: CctvFeed; footer?: ReactNod
         <button type="button" onClick={fullscreen} aria-label={t({ en: "Show the video full screen", id: "Tampilkan video layar penuh" })} className={iconButton}>
           <Maximize2 className="h-4 w-4" aria-hidden="true" />
         </button>
+        {seen.status === "ok" && (
+          <button type="button" onClick={() => setShowBoxes((b) => !b)} aria-pressed={showBoxes} aria-label={showBoxes ? t({ en: "Hide the people found", id: "Sembunyikan orang yang terdeteksi" }) : t({ en: "Mark the people found", id: "Tandai orang yang terdeteksi" })} title={t({ en: "Mark the people found", id: "Tandai orang yang terdeteksi" })} className={`${iconButton} ${showBoxes ? "!border-[#45DFB1] !bg-[#E6FAF3]" : ""}`}>
+            <PersonStanding className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
         {canOperate && <PtzPad onMove={move} />}
       </div>
+      {seen.status === "ok" && seen.cam && <p className="text-[12px] leading-[1.45] text-[#4F6B73]">{presenceLine(seen.cam, lang)}</p>}
       {canOperate && <p className="text-[12px] leading-[1.45] text-[#4F6B73]">{ptzError ? t({ en: "The camera did not take the command. Try again in a moment.", id: "Kamera tidak menerima perintah. Coba lagi sebentar lagi." }) : t({ en: "Hold an arrow to turn the camera, let go to stop.", id: "Tahan tombol panah untuk memutar kamera, lepas untuk berhenti." })}</p>}
       {footer}
     </div>
   );
+}
+
+/** The line under the full view: who is in view, or when someone last was. */
+function presenceLine(cam: CamPresence, lang: "en" | "id"): string {
+  const kept = lang === "id" ? "Dihitung di bridge, tanpa menyimpan gambar." : "Counted on the bridge, no pictures kept.";
+  if (!cam.online || cam.people === null) return lang === "id" ? "Deteksi orang menunggu gambar dari kamera." : "Person detection is waiting for the camera.";
+  if (cam.people > 0) return lang === "id" ? `${cam.people} orang terlihat sekarang. ${kept}` : `${peopleText(cam.people, lang)} in view now. ${kept}`;
+  const last = cam.lastSeen ? (lang === "id" ? ` Terakhir terlihat ${agoText(cam.lastSeen, lang)}.` : ` Last seen ${agoText(cam.lastSeen, lang)}.`) : "";
+  return lang === "id" ? `Tidak ada orang terlihat.${last} ${kept}` : `No one in view.${last} ${kept}`;
 }
 
 /* ---------------------------------------------------------------------- PTZ */
