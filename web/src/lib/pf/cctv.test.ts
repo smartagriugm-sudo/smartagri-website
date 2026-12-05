@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CCTV_FEEDS, LIVE_FEEDS, cctvFeed, feedDevice, feedLabel, feedRoom, frameUrl, mseCodecs, nextLiveFeed, streamName, streamUrl, ticketFresh, type CctvTicket } from "./cctv";
+import { CCTV_FEEDS, LIVE_FEEDS, agoText, cctvFeed, parsePresence, peopleText, pictureBox, presenceFor, feedDevice, feedLabel, feedRoom, frameUrl, mseCodecs, nextLiveFeed, streamName, streamUrl, ticketFresh, type CctvTicket } from "./cctv";
 
 const t: CctvTicket = { base: "https://cctv.example.id", ticket: "1700000000.abc", expiresAt: 1_000_000 };
 const grow = CCTV_FEEDS["CCTV-GROW"];
@@ -53,5 +53,57 @@ describe("the plant factory cameras", () => {
     expect(streamUrl({ ...t, base: "http://localhost:1985" }, grow, "hd")).toBe("ws://localhost:1985/api/ws?src=plant_factory&t=1700000000.abc");
     expect(streamUrl(t, control, "sd")).toBe("wss://cctv.example.id/api/ws?src=control_room_sd&t=1700000000.abc");
     expect(frameUrl(t, control, "hd")).toBe("https://cctv.example.id/api/frame.jpeg?src=control_room&t=1700000000.abc");
+  });
+});
+
+describe("people seen by the bridge", () => {
+  const body = {
+    ok: true,
+    at: 1_700_000_000_000,
+    cameras: {
+      plant_factory: { online: true, people: 2, boxes: [[0.1, 0.2, 0.3, 0.4, 0.9], [1, 2, "x", 4, 5], "junk"], size: [640, 360], updated: 1, lastSeen: 1_699_999_990_000 },
+      control_room: { online: false, people: null, boxes: [], size: null, updated: null, lastSeen: null },
+      broken: "nope",
+    },
+  };
+
+  it("keeps only well formed cameras and boxes", () => {
+    const p = parsePresence(body)!;
+    expect(Object.keys(p.cameras)).toEqual(["plant_factory", "control_room"]);
+    expect(p.cameras.plant_factory.boxes).toEqual([[0.1, 0.2, 0.3, 0.4, 0.9]]);
+    expect(p.cameras.plant_factory.people).toBe(2);
+    expect(p.cameras.control_room).toMatchObject({ online: false, people: null, size: null });
+    expect(parsePresence(null)).toBeNull();
+    expect(parsePresence({ ok: true })).toBeNull();
+  });
+
+  it("finds each camera by its stream", () => {
+    const p = parsePresence(body);
+    expect(presenceFor(p, grow)?.people).toBe(2);
+    expect(presenceFor(p, control)?.online).toBe(false);
+    expect(presenceFor(null, grow)).toBeNull();
+  });
+
+  it("lays boxes over the picture where object-contain puts it", () => {
+    expect(pictureBox([640, 360])).toEqual({ left: 0, top: 0, width: 100, height: 100 });
+    expect(pictureBox([640, 480])).toEqual({ left: 12.5, top: 0, width: 75, height: 100 });
+    const wide = pictureBox([1280, 540]);
+    expect(wide.width).toBe(100);
+    expect(wide.top).toBeCloseTo(12.5);
+    expect(pictureBox(null)).toEqual({ left: 0, top: 0, width: 100, height: 100 });
+  });
+
+  it("says how many people and when, in both languages", () => {
+    expect(peopleText(0)).toBe("No one");
+    expect(peopleText(1)).toBe("1 person");
+    expect(peopleText(3)).toBe("3 people");
+    expect(peopleText(0, "id")).toBe("Tidak ada orang");
+    expect(peopleText(2, "id")).toBe("2 orang");
+    const now = 10 * 86_400_000;
+    expect(agoText(now - 20_000, "en", now)).toBe("just now");
+    expect(agoText(now - 5 * 60_000, "id", now)).toBe("5 menit lalu");
+    expect(agoText(now - 3 * 3_600_000, "en", now)).toBe("3 h ago");
+    expect(agoText(now - 86_400_000, "en", now)).toBe("1 day ago");
+    expect(agoText(now - 2 * 86_400_000, "id", now)).toBe("2 hari lalu");
   });
 });

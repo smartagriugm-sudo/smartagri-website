@@ -38,7 +38,7 @@ function Copy-Lf($from, $name) {
   [IO.File]::WriteAllText("$dest\$name", $text, (New-Object Text.UTF8Encoding $false))
   Write-Host "  OK  $name"
 }
-foreach ($f in 'install.sh', 'cctv-cek', 'cctv-kamera', 'cctv-go2rtc.service', 'cctv-gateway.service', 'cctv-tunnel.service') { Copy-Lf "$here\$f" $f }
+foreach ($f in 'install.sh', 'cctv-cek', 'cctv-kamera', 'cctv-go2rtc.service', 'cctv-gateway.service', 'cctv-tunnel.service', 'cctv-deteksi.service', 'deteksi.py') { Copy-Lf "$here\$f" $f }
 foreach ($f in 'go2rtc.yaml', 'cctv-gateway.mjs') { Copy-Lf "$cctv\$f" $f }
 
 $missing = @()

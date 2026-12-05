@@ -22,7 +22,7 @@ function Copy-Lf($from, $name) {
   $text = [IO.File]::ReadAllText($from) -replace "`r`n", "`n"
   [IO.File]::WriteAllText("$tmp\$name", $text, (New-Object Text.UTF8Encoding $false))
 }
-foreach ($f in 'install.sh', 'cctv-cek', 'cctv-kamera', 'cctv-go2rtc.service', 'cctv-gateway.service', 'cctv-tunnel.service') { Copy-Lf "$here\$f" $f }
+foreach ($f in 'install.sh', 'cctv-cek', 'cctv-kamera', 'cctv-go2rtc.service', 'cctv-gateway.service', 'cctv-tunnel.service', 'cctv-deteksi.service', 'deteksi.py') { Copy-Lf "$here\$f" $f }
 foreach ($f in 'go2rtc.yaml', 'cctv-gateway.mjs') { Copy-Lf "$cctv\$f" $f }
 
 Write-Host "Mengirim ke $Pi (masukkan password Pi)..." -ForegroundColor Cyan

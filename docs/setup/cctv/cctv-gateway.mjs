@@ -5,6 +5,8 @@
 //   WS   /api/ws?src=<stream>&t=<tk>   live video from go2rtc (MSE over WebSocket)
 //   GET  /api/frame.jpeg?src=..&t=..   one still frame
 //   POST /api/ptz?cam=<camera>&t=..  {"dir": "left" | "right" | "up" | "down" | "stop"}
+//   GET  /api/presence?t=..            people seen per camera, from deteksi.py on the
+//                                      Pi (counts and boxes only, never a picture)
 // Every camera is a pair of streams in secret.yaml: "<camera>" (HD) and "<camera>_sd".
 // A PTZ request without cam= turns plant_factory, as before there was a second camera.
 // A ticket comes from the ERP (POST /api/cctv/ticket) after it has checked the
@@ -28,6 +30,7 @@ import { fileURLToPath } from "node:url";
 const DIR = process.env.CCTV_DIR || path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.CCTV_PORT || 1985);
 const GO2RTC = { host: "127.0.0.1", port: Number(process.env.GO2RTC_PORT || 1984) };
+const DETEKSI = { host: "127.0.0.1", port: Number(process.env.DETEKSI_PORT || 1986) };
 const ORIGINS = (process.env.CCTV_ORIGINS || "https://agrosphere.smart-agri.id,https://www.smart-agri.id,https://smart-agri.id,http://localhost:3000")
   .split(",").map((s) => s.trim()).filter(Boolean);
 const PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+\.vercel\.app$/;
@@ -139,6 +142,16 @@ const server = http.createServer(async (req, res) => {
       r.pipe(res);
     });
     up.on("error", () => send(res, 502, { error: "go2rtc is not running" }));
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/presence") {
+    const up = http.get({ ...DETEKSI, path: "/status", timeout: 3000 }, (r) => {
+      res.writeHead(r.statusCode === 200 ? 200 : 502, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      r.pipe(res);
+    });
+    up.on("timeout", () => up.destroy());
+    up.on("error", () => { if (!res.headersSent) send(res, 503, { error: "person detection is not running" }); });
     return;
   }
 

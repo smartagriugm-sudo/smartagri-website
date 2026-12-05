@@ -11,7 +11,8 @@ Kamera Bardi ──Wi-Fi──┐
                       ├── router sumberairpegunungan ── internet ── Cloudflare ── cctv.smart-agri.id
 Raspberry Pi 5 ──LAN──┘
   ├─ cctv-go2rtc    127.0.0.1:1984  ambil video RTSP dari kamera
-  ├─ cctv-gateway   127.0.0.1:1985  cek tiket, teruskan video, PTZ
+  ├─ cctv-gateway   127.0.0.1:1985  cek tiket, teruskan video, PTZ, jumlah orang
+  ├─ cctv-deteksi   127.0.0.1:1986  deteksi orang (YOLOX-nano), hanya angka dan posisi
   └─ cctv-tunnel    koneksi keluar ke Cloudflare (tanpa buka port)
 ```
 
@@ -36,7 +37,8 @@ Semua file Pi ada di [`docs/setup/cctv/raspi/`](cctv/raspi/):
 |---|---|
 | `siapkan-sd.ps1` | (Windows) menyalin semua yang dibutuhkan ke kartu microSD |
 | `install.sh` | (Pi) memasang Node.js, go2rtc, cloudflared, dan layanan otomatis |
-| `cctv-go2rtc.service`, `cctv-gateway.service`, `cctv-tunnel.service` | Layanan systemd, menyala sendiri saat Pi boot |
+| `cctv-go2rtc.service`, `cctv-gateway.service`, `cctv-tunnel.service`, `cctv-deteksi.service` | Layanan systemd, menyala sendiri saat Pi boot |
+| `deteksi.py` | (Pi) deteksi orang di setiap kamera, lihat [Deteksi orang](#deteksi-orang) |
 | `cctv-cek` | (Pi) pemeriksaan kesehatan satu perintah, untuk setiap kamera |
 | `cctv-kamera` | (Pi) tambah, ganti IP, atau hapus kamera tanpa membuka `secret.yaml` |
 | `kirim-ke-pi.ps1` | (Windows) memperbarui Pi yang sudah terpasang lewat jaringan |
@@ -120,11 +122,14 @@ Di akhir, pemasang menjalankan `cctv-cek`. Hasil yang diharapkan:
   OK    layanan cctv-go2rtc berjalan
   OK    layanan cctv-gateway berjalan
   OK    layanan cctv-tunnel berjalan
-  OK    kamera 192.168.1.108 menjawab di port RTSP 8554
-  OK    go2rtc mendapat gambar dari kamera (18131 byte)
+  OK    layanan cctv-deteksi berjalan
+  OK    plant_factory: kamera 192.168.1.108 menjawab di port RTSP 8554
+  OK    plant_factory: go2rtc mendapat gambar (18131 byte)
+  OK    deteksi orang :1986 menjawab
+  info  plant_factory: 0 orang terlihat
   OK    gerbang lokal :1985 sehat
   OK    https://cctv.smart-agri.id/health sehat (tunnel)
-Semua beres (7/7).
+Semua beres (9/9).
 ```
 
 ## Langkah 5: kunci IP di router
@@ -172,8 +177,8 @@ Masuk ke Pi: `ssh smartagri@cctv-bridge.local`.
 | Keperluan | Perintah |
 |---|---|
 | Cek kesehatan | `sudo cctv-cek` |
-| Lihat catatan | `journalctl -u cctv-go2rtc -n 50` (ganti `cctv-gateway` / `cctv-tunnel`) |
-| Restart semua | `sudo systemctl restart cctv-go2rtc cctv-gateway cctv-tunnel` |
+| Lihat catatan | `journalctl -u cctv-go2rtc -n 50` (ganti `cctv-gateway` / `cctv-tunnel` / `cctv-deteksi`) |
+| Restart semua | `sudo systemctl restart cctv-go2rtc cctv-gateway cctv-tunnel cctv-deteksi` |
 | Daftar kamera | `sudo cctv-kamera daftar` |
 | Ganti IP kamera | `sudo cctv-kamera ganti-ip plant_factory 192.168.1.x` |
 | Ganti password kamera | `sudo cctv-kamera hapus <nama>`, lalu `sudo cctv-kamera tambah <nama> <IP>` |
@@ -184,8 +189,8 @@ Masuk ke Pi: `ssh smartagri@cctv-bridge.local`.
 dibiarkan menyala (sekitar 300 MB RAM). Untuk mematikannya sementara:
 
 ```bash
-sudo systemctl disable --now cctv-go2rtc cctv-gateway cctv-tunnel   # matikan, tidak menyala saat boot
-sudo systemctl enable --now cctv-go2rtc cctv-gateway cctv-tunnel    # nyalakan lagi
+sudo systemctl disable --now cctv-go2rtc cctv-gateway cctv-tunnel cctv-deteksi   # matikan, tidak menyala saat boot
+sudo systemctl enable --now cctv-go2rtc cctv-gateway cctv-tunnel cctv-deteksi    # nyalakan lagi
 ```
 
 Selama dimatikan, ERP menampilkan kamera **Offline**. Itu wajar.
@@ -238,12 +243,65 @@ Setiap kamera yang sedang ditonton memakai upload sekitar 0,5 sampai 1 Mbps (SD)
 atau 2 sampai 4 Mbps (HD) dari internet router. Dua kamera HD sekaligus lewat 4G
 bisa patah-patah; pakai SD, atau pindahkan Pi ke eduroam.
 
+## Deteksi orang
+
+`cctv-deteksi` menghitung orang di setiap kamera, langsung di Pi. Model
+[YOLOX-nano](https://github.com/Megvii-BaseDetection/YOLOX) (lisensi Apache-2.0,
+sekitar 3,6 MB) dijalankan dengan OpenCV DNN pada stream SD, sekitar dua kali per
+detik per kamera. Jumlah orang adalah median lima deteksi terakhir, supaya tidak
+berkedip ketika model sesekali meleset.
+
+**Yang terlihat di ERP** (panel kamera di model 3D, juga kartu kecil di atas model):
+
+- Lencana di pojok kanan atas video: **"2 people" / "2 orang"**, atau
+  **"No one" / "Tidak ada orang"**. Lencana hijau berarti ada orang.
+- Di panel kamera, tombol orang menandai setiap orang dengan kotak di atas video.
+  Kotak berasal dari gambar SD sekitar setengah detik sebelumnya, jadi bisa sedikit
+  tertinggal ketika orang bergerak cepat.
+- Baris di bawah video: siapa yang terlihat sekarang, atau kapan terakhir ada orang
+  (sejak Pi terakhir menyala).
+
+Bila Pi belum punya deteksi orang (gerbang versi lama, atau `cctv-deteksi` mati),
+ERP tetap memutar video dan hanya tidak menampilkan jumlah orang.
+
+**Memasang** di Pi yang sudah berjalan: perbarui dengan `kirim-ke-pi.ps1` (lihat
+Pemakaian sehari-hari). Pemasang menambah paket `python3-opencv` (sekitar 5 menit
+dan beberapa ratus MB pada pemasangan pertama), mengunduh model ke
+`/opt/cctv-bridge/models/`, dan menyalakan `cctv-deteksi`. Kamera baru dari
+`cctv-kamera tambah` ikut dideteksi dalam satu menit.
+
+**Beban Pi:** satu deteksi sekitar 120 ms (terukur di Pi 5 lab). Layanan dibatasi dua inti CPU
+dan 700 MB RAM, dan mengalah pada video live bila CPU sibuk. Pantau suhu dengan
+`sudo cctv-cek`; dengan dua kamera, Pi 5 butuh kipas (Active Cooler).
+
+**Mengatur:** ambang keyakinan dan jeda bisa diubah tanpa mengubah program:
+`sudo systemctl edit cctv-deteksi`, lalu tambahkan
+
+```ini
+[Service]
+Environment=DETEKSI_SKOR=0.5
+Environment=DETEKSI_JEDA=1
+```
+
+Naikkan `DETEKSI_SKOR` (default 0.45) bila ada benda yang terhitung sebagai orang;
+naikkan `DETEKSI_JEDA` (detik, default 0.5) bila Pi terlalu panas.
+
+**Privasi (UU PDP):**
+
+- Yang keluar dari Pi hanya **jumlah orang dan kotak posisinya**. Tidak ada gambar
+  yang disimpan, tidak ada pengenalan wajah, tidak ada identitas.
+- Data hanya bisa dibaca dengan tiket yang sama dengan video (pengguna ERP yang
+  punya akses Plant Factory).
+- Pasang **pemberitahuan CCTV** di pintu ruang tanam dan ruang kontrol, mis.
+  "Area ini dipantau CCTV dan penghitung orang otomatis".
+- Mematikan deteksi tanpa mematikan video: `sudo systemctl disable --now cctv-deteksi`.
+
 ## Keamanan
 
 - File rahasia hanya ada di `/etc/cctv-bridge/` (pemilik `root`, grup `cctv`,
   izin `640`). Pemasang menghapusnya dari partisi `bootfs` setelah dipindahkan,
   karena partisi itu terbaca dari komputer mana pun.
-- Ketiga layanan berjalan sebagai user sistem `cctv` tanpa login dan tanpa hak
+- Keempat layanan berjalan sebagai user sistem `cctv` tanpa login dan tanpa hak
   tulis ke sistem.
 - go2rtc dan gerbang hanya mendengarkan `127.0.0.1`; tidak ada port yang
   dibuka ke jaringan. Akses dari internet hanya lewat tunnel ke port 1985.
@@ -262,5 +320,8 @@ bisa patah-patah; pakai SD, atau pindahkan Pi ke eduroam.
 | Tunnel tidak menjawab | Token salah, atau tunnel dihapus | `journalctl -u cctv-tunnel -n 30`; ganti token: `sudo nano /etc/cctv-bridge/tunnel-token`, restart |
 | Semua OK, ERP "Camera offline" | Domain ERP tidak ada di `CCTV_ORIGINS` | Tambahkan domainnya (lihat Pemakaian sehari-hari) |
 | Semua OK, gerbang menolak tiket | `CCTV_SECRET` di Vercel beda dengan Pi | Samakan isi `/etc/cctv-bridge/cctv-secret.txt` dengan Vercel |
+| Deteksi orang tidak menjawab | Model belum terunduh, atau OpenCV belum terpasang | `journalctl -u cctv-deteksi -n 30`; jalankan `kirim-ke-pi.ps1` lagi |
+| ERP tidak menampilkan jumlah orang, video jalan | Gerbang di Pi masih versi lama, atau `cctv-deteksi` mati | Perbarui Pi dengan `kirim-ke-pi.ps1`, lalu `sudo cctv-cek` |
+| Benda terhitung sebagai orang | Ambang terlalu rendah | Naikkan `DETEKSI_SKOR` (lihat Deteksi orang) |
 | Pi restart sendiri | Daya kurang | Pakai adaptor resmi 27 W |
 | `cctv-bridge.local` tidak ditemukan | Windows belum mengenali nama `.local` | Pakai IP Pi dari halaman admin router |
