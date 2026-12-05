@@ -334,6 +334,8 @@ def send_loop():
                 continue
             if (cam.name_, token) in refused:
                 continue                     # token ditolak: tunggu token baru
+            if cam.sent["state"] == "no_token":
+                cam.sent = {"state": "waiting", "at": None}   # token ada, menit pertama belum terkirim
             batch = cam.pending(1000)
             if not batch:
                 continue
