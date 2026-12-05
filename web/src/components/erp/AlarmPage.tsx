@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { METRICS, WEEKDAYS, ackAlarm, ago, clock, fetchAlarmHistory, fetchAlarmRules, fetchAssetLocations, formatWithUnit, metricLabel, parseRuleForm, parseWorkHours, saveAlarmRule, workHoursText, type Alarm, type AlarmRule, type AssetLocation, type RuleForm, type WorkHours } from "../../lib/pf/monitoring";
+import { METRICS, WEEKDAYS, ackAlarm, ago, alarmTitle, clock, fetchAlarmHistory, fetchAlarmRules, fetchAssetLocations, formatWithUnit, metricLabel, parseRuleForm, parseWorkHours, saveAlarmRule, workHoursText, type Alarm, type AlarmRule, type AssetLocation, type RuleForm, type WorkHours } from "../../lib/pf/monitoring";
 import { useLang, useT, type Bi, type Lang } from "../../lib/i18n";
 import { useErpStore } from "./ErpContext";
 import { ActionNote, DataState, ErpPage, Field, PrimaryButton, SecondaryButton, formatDateTime, inputClass, useAction, useErpAccess, useLoad } from "./page";
@@ -26,25 +26,23 @@ const limit = (low: number | null, high: number | null, metric: string, lang: La
   return parts.join(lang === "id" ? " atau " : " or ");
 };
 
-function OpenAlarm({ alarm, rule, canAck }: { alarm: Alarm; rule: AlarmRule | undefined; canAck: boolean }) {
+function OpenAlarm({ alarm, rule, silentSince, canAck }: { alarm: Alarm; rule: AlarmRule | undefined; silentSince: string | null | undefined; canAck: boolean }) {
   const store = useErpStore();
   const action = useAction();
   const t = useT();
   const lang = useLang();
   const since = (iso: string) => ago(iso, undefined, lang);
-  const what = `${metricLabel(alarm.metric, lang)} ${formatWithUnit(alarm.metric, alarm.value, lang)}`;
-  const people = alarm.metric === "orang";
-  const afterHours = rule?.off_hours_only ? t({ en: " outside working hours", id: " di luar jam kerja" }) : "";
-  const title = people
-    ? t({ en: `${alarm.value === 1 ? "1 person" : `${alarm.value} people`} at ${alarm.location_code}${afterHours}`, id: `${alarm.value} orang di ${alarm.location_code}${afterHours}` })
-    : t({ en: `${what} at ${alarm.location_code}${afterHours}`, id: `${what} di ${alarm.location_code}${afterHours}` });
+  const title = alarmTitle(alarm, !!rule?.off_hours_only, lang);
+  // A device that stopped sending cannot close its alarm: say so, rather than let the
+  // last reading pass for what is there now.
+  const silent = silentSince === undefined ? "" : t({ en: ` · ${alarm.asset_code} stopped sending ${silentSince ? since(silentSince) : ""}`.trimEnd(), id: ` · ${alarm.asset_code} berhenti mengirim ${silentSince ? since(silentSince) : ""}`.trimEnd() });
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#EDF2F2] px-4 py-3 first:border-0">
       <span className={`shrink-0 rounded-md px-2 py-0.5 text-[12.5px] font-medium ${LEVEL[alarm.level].className}`}>{t(LEVEL[alarm.level].label)}</span>
       <span className="min-w-0 flex-1 basis-[220px]">
         <span className="block text-[14px] font-medium text-[#0F2F36]">{title}</span>
         <span className="block text-[13px] text-[#4F6B73]">
-          {alarm.asset_code} · {t({ en: "since", id: "sejak" })} {formatDateTime(alarm.opened_at, lang)} ({since(alarm.opened_at)}){alarm.ack_at ? t({ en: ` · handled ${since(alarm.ack_at)}`, id: ` · ditangani ${since(alarm.ack_at)}` }) : ""}
+          {alarm.asset_code} · {t({ en: "since", id: "sejak" })} {formatDateTime(alarm.opened_at, lang)} ({since(alarm.opened_at)}){alarm.ack_at ? t({ en: ` · handled ${since(alarm.ack_at)}`, id: ` · ditangani ${since(alarm.ack_at)}` }) : ""}{silent}
         </span>
       </span>
       {canAck && !alarm.ack_at && (
@@ -121,11 +119,11 @@ function RuleEditor({ places, rule, onDone }: { places: AssetLocation[]; rule: A
                 <Field label={t({ en: "Work starts", id: "Kerja mulai" })}><input type="time" className={inputClass} value={hours.start} onChange={(e) => setHours((h) => ({ ...h, start: e.target.value }))} /></Field>
                 <Field label={t({ en: "Work ends", id: "Kerja selesai" })}><input type="time" className={inputClass} value={hours.end} onChange={(e) => setHours((h) => ({ ...h, end: e.target.value }))} /></Field>
               </div>
-              <div role="group" aria-label={t({ en: "Working days", id: "Hari kerja" })} className="flex flex-wrap gap-1.5">
+              <div role="group" aria-label={t({ en: "Working days", id: "Hari kerja" })} className="grid grid-cols-7 gap-1">
                 {WEEKDAYS.map((d) => {
                   const on = hours.days.includes(d.day);
                   return (
-                    <button key={d.day} type="button" aria-pressed={on} onClick={() => toggleDay(d.day)} className={`min-h-[36px] min-w-[44px] rounded-md border px-2 text-[13px] font-medium transition-colors ${on ? "border-[#14919B] bg-[#E3F7F0] text-[#0B6477]" : "border-[#E3ECEC] bg-white text-[#4F6B73] hover:border-[#14919B]"}`}>
+                    <button key={d.day} type="button" aria-pressed={on} onClick={() => toggleDay(d.day)} className={`min-h-[44px] rounded-md border text-[13px] font-medium transition-colors sm:min-h-[36px] ${on ? "border-[#14919B] bg-[#E3F7F0] text-[#0B6477]" : "border-[#E3ECEC] bg-white text-[#4F6B73] hover:border-[#14919B]"}`}>
                       {t({ en: d.en, id: d.id })}
                     </button>
                   );
@@ -161,6 +159,8 @@ export default function AlarmPage() {
   const [editing, setEditing] = useState<string | null>(null);
   const open = store.monitoring?.alarms ?? [];
   const ruleById = new Map((state.data?.rules ?? []).map((r) => [r.id, r]));
+  // Devices that went quiet, with when they were last heard (null when never).
+  const silent = new Map((store.monitoring?.assets ?? []).filter((a) => a.link_state === "terlambat").map((a) => [a.id, a.last_seen_at]));
 
   const done = async (saved: boolean) => {
     if (saved) await Promise.all([state.reload(), store.loadMonitoring()]);
@@ -186,7 +186,7 @@ export default function AlarmPage() {
                   {open.length === 0 ? (
                     <p className="border-t border-[#EDF2F2] px-4 py-5 text-center text-[14px] text-[#4F6B73]">{t({ en: "No open alarms.", id: "Tidak ada alarm terbuka." })}</p>
                   ) : (
-                    <ul className="border-t border-[#EDF2F2]">{open.map((a) => <OpenAlarm key={a.id} alarm={a} rule={ruleById.get(a.rule_id)} canAck={canOperate || canMaintain} />)}</ul>
+                    <ul className="border-t border-[#EDF2F2]">{open.map((a) => <OpenAlarm key={a.id} alarm={a} rule={ruleById.get(a.rule_id)} silentSince={silent.has(a.asset_id) ? silent.get(a.asset_id) ?? null : undefined} canAck={canOperate || canMaintain} />)}</ul>
                   )}
                 </Card>
 

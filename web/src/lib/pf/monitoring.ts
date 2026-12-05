@@ -178,6 +178,19 @@ export const formatBand = (metric: string, band: Pick<RecipeTarget, "low" | "hig
   return "-";
 };
 
+/**
+ * An alarm in one line, the same on the Alarms page and the dashboard: "1 person at
+ * PF01 outside working hours" for a camera's people count, "pH 6.46 at PF01" otherwise.
+ */
+export function alarmTitle(alarm: Pick<Alarm, "metric" | "value" | "location_code">, offHours = false, lang: Lang = "en") {
+  const after = offHours ? say(lang, " outside working hours", " di luar jam kerja") : "";
+  if (alarm.metric === "orang") {
+    const who = lang === "id" ? `${alarm.value} orang` : alarm.value === 1 ? "1 person" : `${alarm.value} people`;
+    return `${who} ${say(lang, "at", "di")} ${alarm.location_code}${after}`;
+  }
+  return `${metricLabel(alarm.metric, lang)} ${formatWithUnit(alarm.metric, alarm.value, lang)} ${say(lang, "at", "di")} ${alarm.location_code}${after}`;
+}
+
 /** How long ago, in words, for a reading or an alarm. */
 export function ago(iso: string, now: Date = new Date(), lang: Lang = "en") {
   const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000);

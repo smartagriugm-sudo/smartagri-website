@@ -1,5 +1,5 @@
 import { buildWork, type BatchWork, type WorkItem } from "./dashboard";
-import { ago, formatWithUnit, metricLabel } from "./monitoring";
+import { ago, alarmTitle } from "./monitoring";
 import { localeOf, type Lang } from "../i18n-core";
 import type { ErpStore } from "./store";
 
@@ -42,7 +42,7 @@ export function notifications(store: ErpStore, lang: Lang = "en"): WorkItem[] {
     planned: null,
     lots: null,
     setup: null,
-    alarms: store.monitoring?.alarms.filter((a) => !a.ack_at).map((a) => ({ id: a.id, level: a.level, label: metricLabel(a.metric, lang), value: formatWithUnit(a.metric, a.value, lang), place: a.location_code, since: alarmTime(a.opened_at, lang) })),
+    alarms: store.monitoring?.alarms.filter((a) => !a.ack_at).map((a) => ({ id: a.id, level: a.level, title: alarmTitle(a, false, lang), since: alarmTime(a.opened_at, lang) })),
     silentDevices: store.monitoring?.assets.filter((a) => a.link_state === "terlambat").map((a) => ({ id: a.id, code: a.code, since: a.last_seen_at ? ago(a.last_seen_at, new Date(), lang) : lang === "id" ? "tidak diketahui" : "unknown" })),
     calibrationsDue: store.monitoring?.assets.filter((a) => a.status === "aktif" && a.next_due && a.next_due < store.today).map((a) => ({ id: a.id, code: a.code, due: a.next_due! })),
   }).filter((w) => w.tone === "urgent" || w.tone === "due");

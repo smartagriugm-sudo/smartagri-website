@@ -8,7 +8,7 @@ import { erpMessage, fetchFoundationSummary } from "../../lib/pf/foundation";
 import { buildWork, formatShortDate, positionOf, scheduleBar, scheduleWindow, weekTicks, type WorkItem, type WorkTone } from "../../lib/pf/dashboard";
 import { localeOf, useLang, useT } from "../../lib/i18n";
 import { batchWork } from "../../lib/pf/work";
-import { ago, formatWithUnit, latestAt, metricLabel } from "../../lib/pf/monitoring";
+import { ago, alarmTitle, formatWithUnit, latestAt } from "../../lib/pf/monitoring";
 import { fetchPlans, fetchWorkOrders } from "../../lib/pf/cost";
 import { LEAVE_TYPES, attendanceFlags, buildRoster, clockText, contractEndingSoon, fetchAllContracts, fetchAttendance, fetchLeaves, fetchPeople, fetchShifts } from "../../lib/pf/people";
 import { fetchItems, fetchOpenShortages, fetchPurchaseOrders, fetchStockLots, formatQty, formatShort } from "../../lib/pf/inventory";
@@ -426,7 +426,7 @@ export default function ErpDashboard() {
         shortages: stock.data?.shortages.map((x) => ({ id: x.id, name: x.item_name, short: formatShort(x.qty_short, x.unit, lang), batch: x.batch_code })),
         purchasesLate: stock.data?.purchases.filter((p) => p.status === "dipesan" && p.open_lines > 0 && p.expected_on && p.expected_on < store.today).map((p) => ({ id: p.id, no: p.po_no, supplier: p.supplier_name, expected: p.expected_on! })),
         setup: records.data?.setup ?? null,
-        alarms: store.monitoring?.alarms.map((a) => ({ id: a.id, level: a.level, label: metricLabel(a.metric, lang), value: formatWithUnit(a.metric, a.value, lang), place: a.location_code, since: formatDateTime(a.opened_at, lang) })),
+        alarms: store.monitoring?.alarms.map((a) => ({ id: a.id, level: a.level, title: alarmTitle(a, false, lang), since: formatDateTime(a.opened_at, lang) })),
         silentDevices: store.monitoring?.assets.filter((a) => a.link_state === "terlambat").map((a) => ({ id: a.id, code: a.code, since: a.last_seen_at ? ago(a.last_seen_at, new Date(), lang) : t({ en: "unknown", id: "tidak diketahui" }) })),
         calibrationsDue: store.monitoring?.assets.filter((a) => a.status === "aktif" && a.next_due && a.next_due < store.today).map((a) => ({ id: a.id, code: a.code, due: a.next_due! })),
         ordersDue: sales.data?.orders.filter((o) => o.status === "dikonfirmasi" && o.requested_on && o.requested_on <= store.today && o.delivered_kg < o.ordered_kg).map((o) => ({ id: o.id, no: o.so_no, customer: o.partner_name, requested: o.requested_on!, openKg: formatKg(roundKg(o.ordered_kg - o.delivered_kg), lang) })),
