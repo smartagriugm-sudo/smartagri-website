@@ -99,18 +99,12 @@ export type LaborEntry = { id: string; person_id: string; full_name: string; bat
 
 /* -------------------------------------------------------------------- rules */
 
-/** Minutes past the scheduled start before someone counts as late or missing. */
-export const GRACE_MINUTES = 10;
+// Hours are flexible (supabase/pf-attendance-flex.sql): a shift is a plan, not a start
+// time, so nobody is late and nobody is called absent for the time of day.
 
 export const clockText = (t: string) => t.slice(0, 5).replace(":", ".");
 
 export const timeOfDay = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso));
-
-const jakartaMinutes = (d: Date) => {
-  const parts = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Jakarta" }).format(d).split(":");
-  return Number(parts[0]) * 60 + Number(parts[1]);
-};
-const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 
 export const formatMinutes = (minutes: number, lang: Lang = "en") => {
   const h = Math.floor(minutes / 60);
@@ -121,51 +115,77 @@ export const formatMinutes = (minutes: number, lang: Lang = "en") => {
   return h && m ? `${hours} ${mins}` : h ? hours : mins;
 };
 
-export type RosterState = "hadir" | "terlambat" | "belum_datang" | "tidak_hadir" | "izin" | "tanpa_jadwal";
+export type RosterState = "bekerja" | "hadir" | "lupa_pulang" | "belum_absen" | "izin";
 
 export const ROSTER_STATE: Record<RosterState, { label: string; labelId: string; className: string }> = {
+  bekerja: { label: "Working", labelId: "Sedang bekerja", className: "bg-[#E3F4F4] text-[#0B6477]" },
   hadir: { label: "Present", labelId: "Hadir", className: "bg-[#E3F7F0] text-[#0E7A5C]" },
-  terlambat: { label: "Late", labelId: "Terlambat", className: "bg-[#FFF6E5] text-[#8A5A07]" },
-  belum_datang: { label: "Not due yet", labelId: "Belum waktunya", className: "bg-[#EEF3F4] text-[#4F6B73]" },
-  tidak_hadir: { label: "Not clocked in", labelId: "Belum absen", className: "bg-[#FDECEA] text-[#B3362C]" },
+  lupa_pulang: { label: "Missed clock-out", labelId: "Lupa absen pulang", className: "bg-[#FFF6E5] text-[#8A5A07]" },
+  belum_absen: { label: "Not clocked in", labelId: "Belum absen", className: "bg-[#EEF3F4] text-[#4F6B73]" },
   izin: { label: "Leave", labelId: "Izin", className: "bg-[#E3F4F4] text-[#0B6477]" },
-  tanpa_jadwal: { label: "No schedule", labelId: "Tanpa jadwal", className: "bg-[#EEF3F4] text-[#4F6B73]" },
 };
 
-export type RosterRow = { key: string; personId: string; name: string; state: RosterState; shift: Shift | null; attendance: Attendance | null; leave: Leave | null; flags: string[] };
+export type RosterRow = { key: string; personId: string; name: string; state: RosterState; shift: Shift | null; attendance: Attendance | null; records: Attendance[]; leave: Leave | null; flags: string[] };
+
+/**
+ * Whether HR staff set the clock-out time: an approved request or a correction
+ * (pf-attendance-flex.sql writes these words into the note). Such a time has no
+ * location, and that is expected, not something to check.
+ */
+export const outSetByStaff = (a: Pick<Attendance, "note">) => /(^|· )(Jam pulang diajukan|Dikoreksi: )/.test(a.note);
 
 /** What to check about one attendance record. An unknown location is said to be unknown, not called outside. */
-export function attendanceFlags(a: Pick<Attendance, "in_within_area" | "out_within_area" | "missed_out" | "source" | "clock_out">, lang: Lang = "en") {
+export function attendanceFlags(a: Pick<Attendance, "in_within_area" | "out_within_area" | "missed_out" | "source" | "clock_out" | "note">, lang: Lang = "en") {
   const id = lang === "id";
   const flags: string[] = [];
   if (a.in_within_area === false) flags.push(id ? "Absen masuk di luar area" : "Clocked in outside the area");
   if (a.out_within_area === false) flags.push(id ? "Absen pulang di luar area" : "Clocked out outside the area");
   if (a.source === "ponsel" && a.in_within_area === null) flags.push(id ? "Lokasi absen masuk tidak diketahui" : "Clock-in location unknown");
-  if (a.source === "ponsel" && a.clock_out && a.out_within_area === null) flags.push(id ? "Lokasi absen pulang tidak diketahui" : "Clock-out location unknown");
+  if (a.source === "ponsel" && a.clock_out && a.out_within_area === null && !outSetByStaff(a)) flags.push(id ? "Lokasi absen pulang tidak diketahui" : "Clock-out location unknown");
   if (a.missed_out) flags.push(id ? "Lupa absen pulang" : "Missed clock-out");
   if (a.source === "manual") flags.push(id ? "Dicatat manual" : "Recorded by hand");
   return flags;
 }
 
-/** One day: everyone scheduled, plus anyone who came without a schedule. */
-export function buildRoster(date: string, today: string, now: Date, shifts: readonly Shift[], attendance: readonly Attendance[], leaves: readonly Leave[], lang: Lang = "en"): RosterRow[] {
-  const dayShifts = shifts.filter((s) => s.work_date === date).sort((a, b) => a.start_at.localeCompare(b.start_at) || a.full_name.localeCompare(b.full_name));
-  const day = attendance.filter((a) => a.work_date === date);
-  const onLeave = (person: string) => leaves.find((l) => l.person_id === person && l.status === "disetujui" && l.start_date <= date && l.end_date >= date) ?? null;
-  const nowMinutes = jakartaMinutes(now);
+const recordState = (a: Attendance, today: string): RosterState => (a.clock_out ? "hadir" : a.missed_out || a.work_date < today ? "lupa_pulang" : "bekerja");
 
-  const rows: RosterRow[] = dayShifts.map((shift) => {
-    const record = day.find((a) => a.shift_id === shift.id) ?? null;
+/**
+ * One day: everyone who clocked in, then whoever was scheduled or on leave and has not.
+ * Several records of one person that day are one row, showing the first in and last out.
+ */
+export function buildRoster(date: string, today: string, shifts: readonly Shift[], attendance: readonly Attendance[], leaves: readonly Leave[], lang: Lang = "en"): RosterRow[] {
+  const day = attendance.filter((a) => a.work_date === date).sort((a, b) => a.clock_in.localeCompare(b.clock_in));
+  const dayShifts = shifts.filter((s) => s.work_date === date).sort((a, b) => a.start_at.localeCompare(b.start_at) || a.full_name.localeCompare(b.full_name));
+  const onLeave = (person: string) => leaves.find((l) => l.person_id === person && l.status === "disetujui" && l.start_date <= date && l.end_date >= date) ?? null;
+  const rows: RosterRow[] = [];
+  const seen = new Set<string>();
+  for (const record of day) {
+    if (seen.has(record.person_id)) continue;
+    seen.add(record.person_id);
+    const mine = day.filter((a) => a.person_id === record.person_id);
+    const latest = mine[mine.length - 1];
+    rows.push({
+      key: record.id,
+      personId: record.person_id,
+      name: record.full_name,
+      state: recordState(latest, today),
+      shift: dayShifts.find((s) => s.person_id === record.person_id) ?? null,
+      attendance: latest,
+      records: mine,
+      leave: null,
+      flags: [...new Set(mine.flatMap((a) => attendanceFlags(a, lang)))],
+    });
+  }
+  for (const shift of dayShifts) {
+    if (seen.has(shift.person_id)) continue;
+    seen.add(shift.person_id);
     const leave = onLeave(shift.person_id);
-    let state: RosterState;
-    if (record) state = jakartaMinutes(new Date(record.clock_in)) > minutesOf(shift.start_at) + GRACE_MINUTES ? "terlambat" : "hadir";
-    else if (leave) state = "izin";
-    else if (date > today || (date === today && nowMinutes <= minutesOf(shift.start_at) + GRACE_MINUTES)) state = "belum_datang";
-    else state = "tidak_hadir";
-    return { key: shift.id, personId: shift.person_id, name: shift.full_name, state, shift, attendance: record, leave, flags: record ? attendanceFlags(record, lang) : [] };
-  });
-  for (const record of day.filter((a) => !a.shift_id || !dayShifts.some((s) => s.id === a.shift_id))) {
-    rows.push({ key: record.id, personId: record.person_id, name: record.full_name, state: "tanpa_jadwal", shift: null, attendance: record, leave: null, flags: attendanceFlags(record, lang) });
+    rows.push({ key: shift.id, personId: shift.person_id, name: shift.full_name, state: leave ? "izin" : "belum_absen", shift, attendance: null, records: [], leave, flags: [] });
+  }
+  for (const leave of leaves.filter((l) => l.status === "disetujui" && l.start_date <= date && l.end_date >= date)) {
+    if (seen.has(leave.person_id)) continue;
+    seen.add(leave.person_id);
+    rows.push({ key: leave.id, personId: leave.person_id, name: leave.full_name, state: "izin", shift: null, attendance: null, records: [], leave, flags: [] });
   }
   return rows;
 }
@@ -294,12 +314,6 @@ export async function fetchPersonRecords(person: string) {
 
 /** Minutes between clocking in and out. Null while still in, or when the clock-out was missed. */
 export const workedMinutes = (a: Pick<Attendance, "clock_in" | "clock_out">) => (a.clock_out ? Math.max(0, Math.round((new Date(a.clock_out).getTime() - new Date(a.clock_in).getTime()) / 60_000)) : null);
-
-/** Whether someone came late against their shift. Without a shift, nobody can be late. */
-export function cameLate(a: Pick<Attendance, "clock_in" | "start_at">) {
-  if (!a.start_at) return false;
-  return jakartaMinutes(new Date(a.clock_in)) > minutesOf(a.start_at) + GRACE_MINUTES;
-}
 
 export async function fetchPersonLabor(person: string): Promise<LaborEntry[]> {
   return unwrap(await db().from("pf_labor_overview").select("*").eq("person_id", person).order("work_date", { ascending: false }).limit(200)) as LaborEntry[];

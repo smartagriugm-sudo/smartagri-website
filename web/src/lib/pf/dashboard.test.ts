@@ -134,10 +134,13 @@ describe("the day's work", () => {
       absentToday: [{ id: "a", name: "Budi", start: "08.00" }],
       flaggedAttendance: [{ id: "f", name: "Rina", flag: "Clocked in outside the area" }],
       leavePending: [{ id: "l", name: "Sari", label: "cuti", from: "2026-11-10" }],
+      clockoutPending: [{ id: "r", name: "Budi", day: "2026-11-05", time: "16:45" }],
       contractsEnding: [{ id: "c", name: "Dodi", until: "2026-11-20" }],
     }));
-    expect(items.map((w) => w.key)).toEqual(["absent-a", "leave-l", "flag-f", "contract-c"]);
-    expect(items[2].title).toBe("Rina: clocked in outside the area");
+    expect(items.map((w) => w.key)).toEqual(["absent-a", "leave-l", "clockout-r", "flag-f", "contract-c"]);
+    expect(items[2]).toMatchObject({ title: "Budi asked for a clock-out time", link: { to: "/erp/attendance" } });
+    expect(items[2].detail).toContain("16:45");
+    expect(items[3].title).toBe("Rina: clocked in outside the area");
   });
 
   it("brings in overdue maintenance", () => {

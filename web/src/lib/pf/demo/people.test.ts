@@ -71,9 +71,9 @@ describe("demo people", () => {
     expect(leaves.some((l) => l.person_id === personId(4) && l.status === "disetujui" && l.start_date <= ctx.today && l.end_date >= ctx.today)).toBe(true);
     const sunday = new Date(`${ctx.today}T00:00:00Z`).getUTCDay() === 0;
     if (!sunday) {
-      const roster = buildRoster(ctx.today, ctx.today, new Date(ctx.now), shifts, attendance, leaves);
+      const roster = buildRoster(ctx.today, ctx.today, shifts, attendance, leaves);
       expect(roster.find((r) => r.personId === personId(4))!.state).toBe("izin");
-      expect(["belum_datang", "tidak_hadir"]).toContain(roster.find((r) => r.personId === personId(6))!.state);
+      expect(roster.find((r) => r.personId === personId(6))!.state).toBe("belum_absen");
     }
     expect(await sweepExpiredPhotos()).toBe(0);
   });

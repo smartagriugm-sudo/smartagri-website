@@ -4,10 +4,13 @@ import { formatLongDate } from "../../lib/pf/dashboard";
 import { addDays } from "../../lib/pf/facility";
 import { useLang, useT } from "../../lib/i18n";
 import { LEAVE_STATUS, LEAVE_TYPES, ROSTER_STATE, addManualAttendance, optionLabel, buildRoster, clockText, correctAttendance, decideLeave, fetchAttendance, fetchLeaves, fetchPeople, fetchShifts, photoLink, sweepExpiredPhotos, timeOfDay, type Attendance, type Leave, type RosterRow } from "../../lib/pf/people";
+import { decideClockoutRequest, fetchClockoutRequests, type ClockoutRequest } from "../../lib/pf/attendance";
+import AttendanceRecap from "./AttendanceRecap";
 import { ActionNote, DataState, ErpPage, ErrorNote, Field, PrimaryButton, SecondaryButton, inputClass, useAction, useErpAccess, useLoad } from "./page";
 import { Card, Disclosure, Note, Segmented } from "./ui";
 
-// Who came, for coordinators. Flags point at what a person should look at: outside the
+// Who came, for coordinators. Hours are flexible, so nobody is late: a day shows who
+// clocked in and out, who is still working, and what was left open. Flags point at what a person should look at: outside the
 // area, an unknown location, a missed clock-out. Nothing here decides on its own, because
 // a phone's location can be faked and a photo proves nothing without someone looking.
 
@@ -69,15 +72,20 @@ function RosterItem({ row, canManage, canSeePhotos, reload }: { row: RosterRow; 
         <span className="min-w-0 flex-1 basis-[180px]">
           <span className="block truncate text-[14px] font-medium text-[#0F2F36]">{row.name}</span>
           <span className="block text-[13px] tabular-nums text-[#4F6B73]">
-            {row.shift ? t({ en: `Scheduled ${clockText(row.shift.start_at)} to ${clockText(row.shift.end_at)}`, id: `Jadwal ${clockText(row.shift.start_at)} s.d. ${clockText(row.shift.end_at)}` }) : t({ en: "No schedule", id: "Tanpa jadwal" })}
-            {record ? ` · ${t({ en: "in", id: "masuk" })} ${timeOfDay(record.clock_in)}${record.clock_out ? `, ${t({ en: "out", id: "pulang" })} ${timeOfDay(record.clock_out)}` : ""}` : ""}
-            {row.leave && !record ? ` · ${optionLabel(LEAVE_TYPES.find((o) => o.key === row.leave!.type), lang)}` : ""}
+            {row.records.length > 0
+              ? row.records.map((r) => `${timeOfDay(r.clock_in)}–${r.clock_out ? timeOfDay(r.clock_out) : "…"}`).join(", ")
+              : row.leave
+                ? optionLabel(LEAVE_TYPES.find((o) => o.key === row.leave!.type), lang)
+                : row.shift
+                  ? t({ en: `Planned ${clockText(row.shift.start_at)} to ${clockText(row.shift.end_at)}`, id: `Rencana ${clockText(row.shift.start_at)} s.d. ${clockText(row.shift.end_at)}` })
+                  : ""}
           </span>
         </span>
         <span className={`shrink-0 rounded-md px-2 py-0.5 text-[12.5px] font-medium ${state.className}`}>{optionLabel(state, lang)}</span>
         {expandable && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`${textButton} shrink-0`}>{open ? t({ en: "Close", id: "Tutup" }) : t({ en: "Details", id: "Detail" })}</button>}
       </div>
       {row.flags.length > 0 && <p className="mt-1 text-[13px] font-medium text-[#8A5A07]">{row.flags.join(" · ")}</p>}
+      {open && row.records.length > 1 && <p className="mt-2 text-[13px] text-[#4F6B73]">{t({ en: "Details and correction below are for the latest record of the day.", id: "Detail dan koreksi di bawah untuk catatan terakhir hari itu." })}</p>}
       {open && record && (
         <div className="mt-2 space-y-2">
           {record.note && <p className="text-[13.5px] text-[#36525A]">{record.note}</p>}
@@ -125,6 +133,49 @@ function ManualForm({ people, date, onDone }: { people: { id: string; full_name:
   );
 }
 
+function ClockoutRow({ request, canDecide, reload }: { request: ClockoutRequest; canDecide: boolean; reload: () => Promise<void> }) {
+  const [note, setNote] = useState("");
+  const [rejecting, setRejecting] = useState(false);
+  const action = useAction();
+  const t = useT();
+  const lang = useLang();
+  return (
+    <li className="border-t border-[#EDF2F2] px-4 py-2.5 first:border-0">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <span className="min-w-0 text-[14px]">
+          <span className="font-medium text-[#0F2F36]">{request.full_name} · {formatLongDate(request.work_date, lang)}</span>
+          <span className="block text-[13px] tabular-nums text-[#4F6B73]">{t({ en: "In", id: "Masuk" })} {timeOfDay(request.clock_in)}, {t({ en: "asks to have left at", id: "mengajukan pulang" })} <b className="font-medium text-[#0F2F36]">{timeOfDay(request.requested_out)}</b>{request.reason ? ` · ${request.reason}` : ""}</span>
+        </span>
+        {canDecide && !rejecting && (
+          <span className="flex flex-wrap gap-2">
+            <SecondaryButton disabled={action.busy} onClick={() => void action.run(async () => { await decideClockoutRequest(request.id, true, ""); await reload(); })}>{t({ en: "Approve", id: "Setujui" })}</SecondaryButton>
+            <SecondaryButton disabled={action.busy} onClick={() => setRejecting(true)}>{t({ en: "Reject", id: "Tolak" })}</SecondaryButton>
+          </span>
+        )}
+      </div>
+      {rejecting && (
+        <div className="mt-2 space-y-2">
+          <Field label={t({ en: "Reason for rejecting", id: "Alasan penolakan" })}><input className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} autoFocus /></Field>
+          <div className="flex flex-wrap gap-2">
+            <SecondaryButton disabled={action.busy || !note.trim()} onClick={() => void action.run(async () => { await decideClockoutRequest(request.id, false, note); await reload(); })}>{t({ en: "Yes, reject", id: "Ya, tolak" })}</SecondaryButton>
+            <SecondaryButton onClick={() => setRejecting(false)}>{t({ en: "Cancel", id: "Batal" })}</SecondaryButton>
+          </div>
+        </div>
+      )}
+      <div className="mt-1 empty:hidden"><ActionNote action={{ error: action.error, saved: false }} /></div>
+    </li>
+  );
+}
+
+/** Requests need pf-attendance-flex.sql; before it runs, the board works without them. */
+async function clockoutRequestsOrNone(): Promise<ClockoutRequest[] | null> {
+  try {
+    return await fetchClockoutRequests();
+  } catch {
+    return null;
+  }
+}
+
 function LeaveRow({ leave, reload }: { leave: Leave; reload: () => Promise<void> }) {
   const [note, setNote] = useState("");
   const [rejecting, setRejecting] = useState(false);
@@ -165,12 +216,12 @@ export default function AttendanceBoardPage() {
   const lang = useLang();
   const { canManagePeople, canReadPeople, canSchedule, canReadPrivate, canSweepPhotos } = useErpAccess();
   const state = useLoad(async () => {
-    const [shifts, attendance, leaves, people] = await Promise.all([fetchShifts(), fetchAttendance(), fetchLeaves(), fetchPeople()]);
-    return { shifts, attendance, leaves, people };
+    const [shifts, attendance, leaves, people, requests] = await Promise.all([fetchShifts(), fetchAttendance(), fetchLeaves(), fetchPeople(), clockoutRequestsOrNone()]);
+    return { shifts, attendance, leaves, people, requests };
   });
   const { reload } = state;
   const [date, setDate] = useState(today);
-  const [tab, setTab] = useState<"hadir" | "izin">("hadir");
+  const [tab, setTab] = useState<"hadir" | "izin" | "rekap">("hadir");
   const [swept, setSwept] = useState<string | null>(null);
 
   // The retention promise, kept without a scheduler: Staf SDM opening this page removes what is past it.
@@ -189,16 +240,18 @@ export default function AttendanceBoardPage() {
     <ErpPage eyebrow={t({ en: "Team", id: "Tim" })} title={t({ en: "Attendance", id: "Presensi" })} sub={t({ en: "Location flags and photos help a person check, they do not decide. A phone's location can be faked.", id: "Tanda lokasi dan foto membantu orang memeriksa, bukan memutuskan. Lokasi ponsel bisa dipalsukan." })}>
       {!canReadPeople ? <Note>{t({ en: "This page is for HR staff, Production managers, Admins and Leadership.", id: "Halaman ini untuk Staf SDM, Manajer produksi, Admin, dan Pimpinan." })}</Note> : (
         <DataState state={state}>
-          {({ shifts, attendance, leaves, people }) => {
-            const roster = buildRoster(date, today, new Date(), shifts, attendance, leaves, lang);
+          {({ shifts, attendance, leaves, people, requests }) => {
+            const roster = buildRoster(date, today, shifts, attendance, leaves, lang);
             const pending = leaves.filter((l) => l.status === "diajukan");
             const decided = leaves.filter((l) => l.status !== "diajukan").slice(0, 10);
-            const missed = attendance.filter((a) => a.missed_out);
-            const counts = { hadir: roster.filter((r) => r.state === "hadir" || r.state === "terlambat" || r.state === "tanpa_jadwal").length, kurang: roster.filter((r) => r.state === "tidak_hadir").length };
+            const outWaiting = (requests ?? []).filter((r) => r.status === "diajukan");
+            const asked = new Set(outWaiting.map((r) => r.attendance_id));
+            const missed = attendance.filter((a) => !a.clock_out && (a.missed_out || a.work_date < today));
+            const counts = { hadir: roster.filter((r) => r.records.length > 0).length, working: roster.filter((r) => r.state === "bekerja").length, belum: roster.filter((r) => r.state === "belum_absen").length };
             return (
               <div className="space-y-3">
                 {swept && <Note>{swept}</Note>}
-                <Segmented value={tab} options={[{ key: "hadir" as const, label: t({ en: "Attendance", id: "Presensi" }) }, { key: "izin" as const, label: t({ en: `Leave requests (${pending.length})`, id: `Pengajuan izin (${pending.length})` }) }]} onChange={setTab} />
+                <Segmented value={tab} options={[{ key: "hadir" as const, label: t({ en: "Daily", id: "Harian" }) }, { key: "izin" as const, label: t({ en: `Requests (${pending.length + outWaiting.length})`, id: `Pengajuan (${pending.length + outWaiting.length})` }) }, { key: "rekap" as const, label: t({ en: "Monthly recap", id: "Rekap bulanan" }) }]} onChange={setTab} />
                 {tab === "hadir" ? (
                   <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
                     <div className="min-w-0 space-y-3">
@@ -211,10 +264,10 @@ export default function AttendanceBoardPage() {
                       <Card>
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-3">
                           <h2 className={sectionTitle}>{formatLongDate(date, lang)}</h2>
-                          <p className="text-[13px] tabular-nums text-[#4F6B73]">{counts.hadir} {t({ en: "present", id: "hadir" })}{counts.kurang ? `, ${counts.kurang} ${t({ en: "not clocked in", id: "belum absen" })}` : ""}</p>
+                          <p className="text-[13px] tabular-nums text-[#4F6B73]">{counts.hadir} {t({ en: "came", id: "hadir" })}{counts.working ? `, ${counts.working} ${t({ en: "still working", id: "masih bekerja" })}` : ""}{counts.belum ? `, ${counts.belum} ${t({ en: "planned, not clocked in", id: "dijadwalkan, belum absen" })}` : ""}</p>
                         </div>
                         {roster.length === 0 ? (
-                          <p className="border-t border-[#EDF2F2] px-4 py-6 text-center text-[14px] text-[#4F6B73]">{t({ en: "No schedules or attendance on this date.", id: "Tidak ada jadwal atau presensi di tanggal ini." })}</p>
+                          <p className="border-t border-[#EDF2F2] px-4 py-6 text-center text-[14px] text-[#4F6B73]">{t({ en: "Nobody clocked in on this date.", id: "Tidak ada yang absen di tanggal ini." })}</p>
                         ) : (
                           <ul className="border-t border-[#EDF2F2]">{roster.map((r) => <RosterItem key={r.key} row={r} canManage={canManagePeople} canSeePhotos={canReadPrivate} reload={state.reload} />)}</ul>
                         )}
@@ -228,7 +281,7 @@ export default function AttendanceBoardPage() {
                             {missed.slice(0, 8).map((a) => (
                               <li key={a.id} className="border-t border-[#EDF2F2] px-4 py-2 text-[14px]">
                                 <button type="button" onClick={() => setDate(a.work_date)} className="text-left font-medium text-[#0B6477] hover:underline">{a.full_name}</button>
-                                <span className="block text-[13px] text-[#4F6B73]">{formatLongDate(a.work_date, lang)}</span>
+                                <span className="block text-[13px] text-[#4F6B73]">{formatLongDate(a.work_date, lang)}{asked.has(a.id) ? ` · ${t({ en: "time requested", id: "jam diajukan" })}` : ""}</span>
                               </li>
                             ))}
                           </ul>
@@ -237,10 +290,25 @@ export default function AttendanceBoardPage() {
                       {canManagePeople && <Disclosure title={t({ en: "Record attendance by hand", id: "Catat presensi manual" })}><ManualForm key={date} people={people} date={date} onDone={state.reload} /></Disclosure>}
                     </div>
                   </div>
+                ) : tab === "rekap" ? (
+                  <AttendanceRecap people={people} />
                 ) : (
                   <div className="space-y-4">
                     <Card>
-                      <h2 className={`${sectionTitle} px-4 py-3`}>{t({ en: "Waiting for a decision", id: "Menunggu keputusan" })}</h2>
+                      <h2 className={`${sectionTitle} px-4 py-3`}>{t({ en: "Missed clock-out: time requested", id: "Lupa absen pulang: jam diajukan" })}</h2>
+                      {requests === null ? (
+                        <p className="border-t border-[#EDF2F2] px-4 py-3 text-[14px] text-[#4F6B73]">{t({ en: "Not available yet: run supabase/pf-attendance-flex.sql in the Supabase SQL editor.", id: "Belum tersedia: jalankan supabase/pf-attendance-flex.sql di Supabase SQL Editor." })}</p>
+                      ) : outWaiting.length === 0 ? (
+                        <p className="border-t border-[#EDF2F2] px-4 py-5 text-center text-[14px] text-[#4F6B73]">{t({ en: "No requests.", id: "Tidak ada pengajuan." })}</p>
+                      ) : (
+                        <>
+                          <ul className="border-t border-[#EDF2F2]">{outWaiting.map((r) => <ClockoutRow key={r.id} request={r} canDecide={canManagePeople} reload={state.reload} />)}</ul>
+                          {!canManagePeople && <p className="border-t border-[#EDF2F2] px-4 py-3 text-[13px] text-[#4F6B73]">{t({ en: "HR staff or an ERP admin decides these.", id: "Staf SDM atau admin ERP yang memutuskan." })}</p>}
+                        </>
+                      )}
+                    </Card>
+                    <Card>
+                      <h2 className={`${sectionTitle} px-4 py-3`}>{t({ en: "Leave: waiting for a decision", id: "Izin: menunggu keputusan" })}</h2>
                       {pending.length === 0 ? <p className="border-t border-[#EDF2F2] px-4 py-5 text-center text-[14px] text-[#4F6B73]">{t({ en: "No requests.", id: "Tidak ada pengajuan." })}</p> : (
                         canSchedule ? <ul className="border-t border-[#EDF2F2]">{pending.map((l) => <LeaveRow key={l.id} leave={l} reload={state.reload} />)}</ul> : <p className="border-t border-[#EDF2F2] px-4 py-3 text-[14px] text-[#4F6B73]">{t({ en: `${pending.length} requests waiting for HR staff or a Production manager.`, id: `${pending.length} pengajuan menunggu Staf SDM atau Manajer produksi.` })}</p>
                       )}

@@ -7,41 +7,53 @@ const record = (over: Partial<Attendance> = {}): Attendance => ({ id: "a1", pers
 const leave = (over: Partial<Leave> = {}): Leave => ({ id: "l1", person_id: "p1", full_name: "Budi", type: "sakit", start_date: "2026-11-06", end_date: "2026-11-06", reason: "", status: "disetujui", decide_note: "", ...over });
 
 const day = "2026-11-06";
-const at = (hhmm: string) => new Date(`${day}T${hhmm}:00+07:00`);
 
-describe("one day's roster", () => {
-  it("tells on time from late, with a grace period", () => {
-    expect(buildRoster(day, day, at("12:00"), [shift()], [record()], [])[0].state).toBe("hadir");
-    expect(buildRoster(day, day, at("12:00"), [shift()], [record({ clock_in: "2026-11-06T01:10:00Z" })], [])[0].state).toBe("hadir");
-    expect(buildRoster(day, day, at("12:00"), [shift()], [record({ clock_in: "2026-11-06T01:11:00Z" })], [])[0].state).toBe("terlambat");
+describe("one day's roster, with flexible hours", () => {
+  it("never calls anyone late: any clock-in counts", () => {
+    expect(buildRoster(day, day, [shift()], [record({ clock_in: "2026-11-06T05:30:00Z" })], [])[0].state).toBe("bekerja");
+    expect(buildRoster(day, day, [shift()], [record({ clock_out: "2026-11-06T09:00:00Z" })], [])[0].state).toBe("hadir");
   });
 
-  it("does not call someone absent before their time", () => {
-    expect(buildRoster(day, day, at("07:00"), [shift()], [], [])[0].state).toBe("belum_datang");
-    expect(buildRoster(day, day, at("08:10"), [shift()], [], [])[0].state).toBe("belum_datang");
-    expect(buildRoster(day, day, at("08:11"), [shift()], [], [])[0].state).toBe("tidak_hadir");
-    expect(buildRoster("2026-11-07", day, at("23:00"), [shift({ work_date: "2026-11-07" })], [], [])[0].state).toBe("belum_datang");
-    expect(buildRoster("2026-11-05", day, at("00:01"), [shift({ work_date: "2026-11-05" })], [], [])[0].state).toBe("tidak_hadir");
+  it("shows a planned person who has not come without judging them", () => {
+    expect(buildRoster(day, day, [shift()], [], [])[0].state).toBe("belum_absen");
+    expect(buildRoster("2026-11-05", day, [shift({ work_date: "2026-11-05" })], [], [])[0].state).toBe("belum_absen");
   });
 
-  it("counts only approved leave", () => {
-    expect(buildRoster(day, day, at("12:00"), [shift()], [], [leave()])[0].state).toBe("izin");
-    expect(buildRoster(day, day, at("12:00"), [shift()], [], [leave({ status: "diajukan" })])[0].state).toBe("tidak_hadir");
-    expect(buildRoster(day, day, at("12:00"), [shift()], [], [leave({ start_date: "2026-11-07", end_date: "2026-11-08" })])[0].state).toBe("tidak_hadir");
+  it("calls an open record from an earlier day a missed clock-out, marked or not", () => {
+    expect(buildRoster("2026-11-05", day, [], [record({ work_date: "2026-11-05", shift_id: null })], [])[0].state).toBe("lupa_pulang");
+    expect(buildRoster(day, day, [], [record({ missed_out: true })], [])[0].state).toBe("lupa_pulang");
+  });
+
+  it("counts only approved leave, with or without a schedule", () => {
+    expect(buildRoster(day, day, [shift()], [], [leave()])[0].state).toBe("izin");
+    expect(buildRoster(day, day, [], [], [leave()])[0].state).toBe("izin");
+    expect(buildRoster(day, day, [shift()], [], [leave({ status: "diajukan" })])[0].state).toBe("belum_absen");
+    expect(buildRoster(day, day, [], [], [leave({ start_date: "2026-11-07", end_date: "2026-11-08" })])).toEqual([]);
   });
 
   it("lets a person who came anyway count as present", () => {
-    expect(buildRoster(day, day, at("12:00"), [shift()], [record()], [leave()])[0].state).toBe("hadir");
+    expect(buildRoster(day, day, [shift()], [record()], [leave()])).toHaveLength(1);
+    expect(buildRoster(day, day, [shift()], [record()], [leave()])[0].state).toBe("bekerja");
   });
 
   it("lists who came without a schedule", () => {
-    const rows = buildRoster(day, day, at("12:00"), [], [record({ shift_id: null })], []);
+    const rows = buildRoster(day, day, [], [record({ shift_id: null })], []);
     expect(rows).toHaveLength(1);
-    expect(rows[0].state).toBe("tanpa_jadwal");
+    expect(rows[0].shift).toBeNull();
+  });
+
+  it("puts several records of one person on one row, latest last", () => {
+    const first = record({ id: "a1", clock_in: "2026-11-06T01:00:00Z", clock_out: "2026-11-06T05:00:00Z" });
+    const second = record({ id: "a2", clock_in: "2026-11-06T06:00:00Z", clock_out: null });
+    const rows = buildRoster(day, day, [shift()], [second, first], []);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].records.map((r) => r.id)).toEqual(["a1", "a2"]);
+    expect(rows[0].attendance?.id).toBe("a2");
+    expect(rows[0].state).toBe("bekerja");
   });
 
   it("leaves other days out", () => {
-    expect(buildRoster(day, day, at("12:00"), [shift({ work_date: "2026-11-07" })], [record({ work_date: "2026-11-07" })], [])).toEqual([]);
+    expect(buildRoster(day, day, [shift({ work_date: "2026-11-07" })], [record({ work_date: "2026-11-07" })], [])).toEqual([]);
   });
 });
 
@@ -53,6 +65,13 @@ describe("what to check on a record", () => {
     expect(attendanceFlags(record({ clock_out: "2026-11-06T09:00:00Z", out_within_area: null }))).toEqual(["Clock-out location unknown"]);
     expect(attendanceFlags(record({ out_within_area: false, missed_out: true }))).toEqual(["Clocked out outside the area", "Missed clock-out"]);
     expect(attendanceFlags(record({ source: "manual", in_within_area: null }))).toEqual(["Recorded by hand"]);
+  });
+
+  it("does not ask about the location of a clock-out time HR staff set", () => {
+    const out = { clock_out: "2026-11-06T09:00:00Z", out_within_area: null };
+    expect(attendanceFlags(record({ ...out, note: "Jam pulang diajukan: baterai habis" }))).toEqual([]);
+    expect(attendanceFlags(record({ ...out, note: "rapat · Dikoreksi: lupa tekan" }))).toEqual([]);
+    expect(attendanceFlags(record({ ...out, note: "Dikoreksi itu kata biasa" }))).toEqual(["Clock-out location unknown"]);
   });
 });
 

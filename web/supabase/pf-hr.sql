@@ -2,6 +2,8 @@
 -- and a photo, and hours per batch. Design: docs/erp-plant-factory/RENCANA-ERP-PLANT-FACTORY.md.
 -- Run manually in the Supabase SQL editor after pf-batch.sql. Safe to run again.
 -- Payroll is out of scope.
+-- pf-attendance-flex.sql replaces the clock-in, clock-out and correction functions
+-- (flexible hours, a photo only away from the work site): run it again after this file.
 --
 -- Location and photos are personal data, so this follows three rules. They are taken
 -- only at the moment someone clocks in or out, never tracked. Nobody is asked for them
