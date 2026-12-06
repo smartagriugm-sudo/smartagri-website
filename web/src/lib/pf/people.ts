@@ -127,14 +127,21 @@ export const ROSTER_STATE: Record<RosterState, { label: string; labelId: string;
 
 export type RosterRow = { key: string; personId: string; name: string; state: RosterState; shift: Shift | null; attendance: Attendance | null; records: Attendance[]; leave: Leave | null; flags: string[] };
 
+/**
+ * Whether HR staff set the clock-out time: an approved request or a correction
+ * (pf-attendance-flex.sql writes these words into the note). Such a time has no
+ * location, and that is expected, not something to check.
+ */
+export const outSetByStaff = (a: Pick<Attendance, "note">) => /(^|· )(Jam pulang diajukan|Dikoreksi: )/.test(a.note);
+
 /** What to check about one attendance record. An unknown location is said to be unknown, not called outside. */
-export function attendanceFlags(a: Pick<Attendance, "in_within_area" | "out_within_area" | "missed_out" | "source" | "clock_out">, lang: Lang = "en") {
+export function attendanceFlags(a: Pick<Attendance, "in_within_area" | "out_within_area" | "missed_out" | "source" | "clock_out" | "note">, lang: Lang = "en") {
   const id = lang === "id";
   const flags: string[] = [];
   if (a.in_within_area === false) flags.push(id ? "Absen masuk di luar area" : "Clocked in outside the area");
   if (a.out_within_area === false) flags.push(id ? "Absen pulang di luar area" : "Clocked out outside the area");
   if (a.source === "ponsel" && a.in_within_area === null) flags.push(id ? "Lokasi absen masuk tidak diketahui" : "Clock-in location unknown");
-  if (a.source === "ponsel" && a.clock_out && a.out_within_area === null) flags.push(id ? "Lokasi absen pulang tidak diketahui" : "Clock-out location unknown");
+  if (a.source === "ponsel" && a.clock_out && a.out_within_area === null && !outSetByStaff(a)) flags.push(id ? "Lokasi absen pulang tidak diketahui" : "Clock-out location unknown");
   if (a.missed_out) flags.push(id ? "Lupa absen pulang" : "Missed clock-out");
   if (a.source === "manual") flags.push(id ? "Dicatat manual" : "Recorded by hand");
   return flags;

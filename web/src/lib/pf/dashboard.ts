@@ -74,6 +74,8 @@ export type WorkInput = {
   absentToday?: readonly { id: string; name: string; start: string }[];
   flaggedAttendance?: readonly { id: string; name: string; flag: string }[];
   leavePending?: readonly { id: string; name: string; label: string; from: string }[];
+  /** Missed clock-outs whose time the person asked for, waiting for HR staff. */
+  clockoutPending?: readonly { id: string; name: string; day: string; time: string }[];
   contractsEnding?: readonly { id: string; name: string; until: string }[];
   /** From maintenance, empty where the reader has no access or it is not installed. */
   maintenanceDue?: readonly { id: string; title: string; due: string }[];
@@ -94,7 +96,7 @@ const count = (n: number, word: string, lang: Lang = "en") => (lang === "id" ? `
 const ago = (days: number, lang: Lang = "en") =>
   lang === "id" ? (days === 0 ? "hari ini" : `${days} hari lalu`) : days === 0 ? "today" : days === 1 ? "1 day ago" : `${days} days ago`;
 
-export function buildWork({ today, lang = "en", batches, freeHoles, sanitation, planned, lots, setup, alarms = [], silentDevices = [], calibrationsDue = [], ordersDue = [], invoicesOverdue = [], lotsAging = [], lowStock = [], shortages = [], purchasesLate = [], absentToday = [], flaggedAttendance = [], leavePending = [], contractsEnding = [], maintenanceDue = [] }: WorkInput): WorkItem[] {
+export function buildWork({ today, lang = "en", batches, freeHoles, sanitation, planned, lots, setup, alarms = [], silentDevices = [], calibrationsDue = [], ordersDue = [], invoicesOverdue = [], lotsAging = [], lowStock = [], shortages = [], purchasesLate = [], absentToday = [], flaggedAttendance = [], leavePending = [], clockoutPending = [], contractsEnding = [], maintenanceDue = [] }: WorkInput): WorkItem[] {
   const items: WorkItem[] = [];
   const id = lang === "id";
   const L = (en: string, idText: string) => (id ? idText : en);
@@ -241,6 +243,9 @@ export function buildWork({ today, lang = "en", batches, freeHoles, sanitation, 
   }
   for (const x of leavePending) {
     items.push({ key: `leave-${x.id}`, tone: "due", tag: L("Leave", "Cuti"), title: id ? `${x.name} mengajukan ${x.label}` : `${x.name} asked for ${x.label}`, detail: `${L("Starts", "Mulai")} ${date(x.from)}`, action: L("Decide", "Putuskan"), link: { to: "/erp/attendance" } });
+  }
+  for (const x of clockoutPending) {
+    items.push({ key: `clockout-${x.id}`, tone: "due", tag: L("Clock-out", "Jam pulang"), title: id ? `${x.name} mengajukan jam pulang` : `${x.name} asked for a clock-out time`, detail: `${date(x.day)} · ${x.time}`, action: L("Decide", "Putuskan"), link: { to: "/erp/attendance" } });
   }
   for (const x of contractsEnding) {
     items.push({ key: `contract-${x.id}`, tone: "later", tag: L("Contract", "Kontrak"), title: id ? `Kontrak ${x.name} segera berakhir` : `Contract ${x.name} ending soon`, detail: `${L("Until", "Sampai")} ${date(x.until)}`, action: L("View", "Lihat"), link: { to: "/erp/people" } });

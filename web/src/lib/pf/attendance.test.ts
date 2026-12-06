@@ -133,4 +133,9 @@ describe("the monthly recap", () => {
     expect(lines[1]).toBe("2026-11-05;Budi;09:00;lupa absen pulang;;di area;;");
     expect(lines[2]).toBe('2026-11-06;Budi;08:00;16:00;8,00;di area;tidak diketahui;"Rapat; ""lapangan"""');
   });
+
+  it("says a clock-out time HR staff set was set by them, not that its place is unknown", () => {
+    const line = detailCsv([record({ clock_out: "2026-11-06T09:45:00Z", note: "Jam pulang diajukan" })], "id").split("\r\n")[1];
+    expect(line).toBe("2026-11-06;Budi;08:00;16:45;8,75;di area;diisi Staf SDM;Jam pulang diajukan");
+  });
 });

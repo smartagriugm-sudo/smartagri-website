@@ -66,6 +66,13 @@ describe("what to check on a record", () => {
     expect(attendanceFlags(record({ out_within_area: false, missed_out: true }))).toEqual(["Clocked out outside the area", "Missed clock-out"]);
     expect(attendanceFlags(record({ source: "manual", in_within_area: null }))).toEqual(["Recorded by hand"]);
   });
+
+  it("does not ask about the location of a clock-out time HR staff set", () => {
+    const out = { clock_out: "2026-11-06T09:00:00Z", out_within_area: null };
+    expect(attendanceFlags(record({ ...out, note: "Jam pulang diajukan: baterai habis" }))).toEqual([]);
+    expect(attendanceFlags(record({ ...out, note: "rapat · Dikoreksi: lupa tekan" }))).toEqual([]);
+    expect(attendanceFlags(record({ ...out, note: "Dikoreksi itu kata biasa" }))).toEqual(["Clock-out location unknown"]);
+  });
 });
 
 describe("dates", () => {

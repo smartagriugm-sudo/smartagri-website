@@ -1,7 +1,7 @@
 import type { Lang } from "../i18n-core";
 import { addDays } from "./facility";
 import { ErpDataError, check, db, unwrap } from "./foundation";
-import { LEAVE_TYPES, optionLabel, timeOfDay, workedMinutes, type Attendance, type Fix, type Leave, type LeaveType, type Person, type WorkArea } from "./people";
+import { LEAVE_TYPES, optionLabel, outSetByStaff, timeOfDay, workedMinutes, type Attendance, type Fix, type Leave, type LeaveType, type Person, type WorkArea } from "./people";
 
 // Attendance with flexible hours (supabase/pf-attendance-flex.sql): no start time and
 // nobody is late, only a clock-in and a clock-out each day. The phone's location is
@@ -267,7 +267,7 @@ export function detailCsv(records: readonly Attendance[], lang: Lang = "en") {
     ...sorted.map((a) => {
       const worked = workedMinutes(a);
       const out = a.clock_out ? timeOfDay(a.clock_out) : a.missed_out ? (id ? "lupa absen pulang" : "missed") : "";
-      return [a.work_date, a.full_name, timeOfDay(a.clock_in), out, worked === null ? "" : hours(worked), placeWord(a.in_within_area, a.source, lang), a.clock_out ? placeWord(a.out_within_area, a.source, lang) : "", a.note];
+      return [a.work_date, a.full_name, timeOfDay(a.clock_in), out, worked === null ? "" : hours(worked), placeWord(a.in_within_area, a.source, lang), !a.clock_out ? "" : outSetByStaff(a) ? (id ? "diisi Staf SDM" : "set by HR staff") : placeWord(a.out_within_area, a.source, lang), a.note];
     }),
   ]);
 }
