@@ -3,6 +3,7 @@
 // (docs/setup/SETUP-CCTV.md). Kept free of React so it can be tested.
 
 import { getAccessToken } from "../auth/supabase";
+import { isErpDemo } from "./demo-mode";
 import type { Lang } from "../i18n-core";
 
 export type CctvQuality = "sd" | "hd";
@@ -115,14 +116,19 @@ const CCTV_ERROR_ID: Record<CctvError["kind"], string> = {
   offline: "Kamera tidak dapat dihubungi.",
 };
 
+/** The cameras look into the real facility, so the demo never asks for a pass. */
+export const CCTV_DEMO = "The demo shows no cameras: they look into the real facility.";
+
 /** What to tell the reader about a camera error; English keeps the error's own message. */
 export function cctvErrorText(e: unknown, lang: Lang = "en"): string {
+  if (e instanceof CctvError && e.message === CCTV_DEMO) return lang === "id" ? "Demo tidak menampilkan kamera: kamera menyorot fasilitas yang asli." : CCTV_DEMO;
   if (e instanceof CctvError) return lang === "id" ? CCTV_ERROR_ID[e.kind] : e.message;
   const message = e instanceof Error ? e.message : String(e);
   return lang === "id" ? "Kamera tidak dapat dihubungi." : message;
 }
 
 export async function fetchTicket(): Promise<CctvTicket> {
+  if (isErpDemo()) throw new CctvError(CCTV_DEMO, "not_allowed");
   const token = await getAccessToken();
   let res: Response;
   try {

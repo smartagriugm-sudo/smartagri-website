@@ -45,12 +45,13 @@ describe("what a load leaves behind", () => {
     expect(s.loadError).toBeNull();
   });
 
-  it("falls back to the sample data only where the tables are missing", async () => {
+  it("shows nothing, and says why, where the tables are missing", async () => {
     fetchSnapshot.mockRejectedValue(new ErpDataError("no table", true));
     const s = new ErpStore();
     await s.load();
-    expect(s.mode).toBe("sample");
-    expect(s.hasData).toBe(true);
-    expect(s.loadError).toBeNull();
+    expect(s.mode).toBe("error");
+    expect(s.notInstalled).toBe(true);
+    expect(s.hasData).toBe(false);
+    expect(s.batches.size).toBe(0);
   });
 });

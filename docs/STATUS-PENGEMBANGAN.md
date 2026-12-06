@@ -2,7 +2,7 @@
 
 Ringkasan semua yang sudah dibangun untuk situs Smart Agriculture Research
 Center UGM (**[smart-agri.id](https://www.smart-agri.id)**), per 20 Oktober 2026;
-bagian agrosphere (11) diperbarui 18 November 2026.
+bagian agrosphere (11) diperbarui 6 Desember 2026.
 Dokumen ini bersifat naratif (menjelaskan "apa saja yang sudah ada"); untuk cara
 menjalankan dan men-deploy lihat `README.md`, dan untuk aturan brand/kode lihat
 `CLAUDE.md`.
@@ -111,6 +111,13 @@ setup: `docs/setup/SETUP-AGROSPHERE.md`.
   bacaan terbaru tiap lokasi greenhouse, batch dan alarm plant factory, Indoor ditandai simulasi).
 - **Dashboard**: Plant Factory (ERP, `/plant-factory` = `/erp`, rencana di
   `docs/erp-plant-factory/`), Greenhouse (`/greenhouse`), Indoor (`/indoor`).
+- **Plant Factory demo** (`/plant-factory-demo`, di situs utama `/erp-demo`): layar ERP yang
+  sama, diisi data buatan di browser (`lib/pf/demo/`: batch, sensor, alarm, stok, penjualan,
+  orang, biaya, dengan tanggal relatif ke hari ini). Tidak pernah membaca atau menulis
+  database; setiap simpan ditolak dengan pesan demo. Terbuka untuk semua akun yang
+  disetujui (termasuk mitra) lewat tautan di launcher, ditandai banner Demo dan chip
+  "Data demo". Versi operasional kini hanya menampilkan data asli: angka contoh, status
+  lampu/pompa simulasi, dan seed SQL dummy sudah dihapus.
 - **Izin** (`supabase/agrosphere.sql`, dijaga RLS): hanya admin lab yang otomatis melihat
   semua. Peneliti hanya yang diberikan admin (Plant Factory lewat peran ERP, greenhouse per
   lokasi, Indoor). Mitra tidak pernah mendapat Plant Factory maupun Indoor.

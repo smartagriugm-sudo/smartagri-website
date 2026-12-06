@@ -48,7 +48,8 @@ sengaja tidak dikuantisasi, karena mesin membaca tinggi titik dalam meter untuk 
 
 ## Bucket produksi
 
-1. Jalankan `web/supabase/pf-model-storage.sql` di SQL Editor Supabase.
+1. Jalankan `web/supabase/pf-model-storage.sql` di SQL Editor Supabase. Skrip ini juga memberi semua akun lab yang
+   disetujui (termasuk mitra) izin membaca model, agar Plant Factory demo bisa menampilkannya. Aman dijalankan ulang.
 2. Di Supabase, buka Storage, lalu bucket `pf-model`.
 3. Unggah empat file ini dari `web/public/brand/plant-factory/` (setelah dikemas), langsung di akar bucket:
    - `plant_factory.glb`

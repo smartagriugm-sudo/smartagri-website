@@ -3,7 +3,8 @@ import { isAuthConfigured, supabase } from "../auth/supabase";
 
 // Where the 3D engines load their model from. The model stays out of the public
 // repo, so the deployed site reads it from a private Storage bucket through
-// short-lived links, which only a signed-in lab member can get (RLS in
+// short-lived links, which only a signed-in lab member (or, for the demo, any
+// approved account) can get (RLS in
 // supabase/pf-model-storage.sql). Local development reads the git-ignored copy
 // in public/brand/plant-factory. See docs/setup/SETUP-ERP-MODEL.md.
 

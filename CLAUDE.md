@@ -52,6 +52,13 @@ Ringkasan naratif semua fitur yang sudah dibangun ada di `docs/STATUS-PENGEMBANG
   melihat semua; peneliti hanya yang diberikan; mitra (`lab_role` `mitra`) tidak pernah
   mendapat Plant Factory atau Indoor. Halaman memakai `AgroGate app="..."`; dashboard baru
   didaftarkan di `AGRO_APPS` (`lib/agrosphere.ts`), `agro_my_apps()`, dan peta host.
+- Plant Factory punya dua versi. Operasional (`/plant-factory`) hanya menampilkan data asli
+  Supabase: tanpa angka contoh, dengan keadaan kosong yang jujur bila belum ada sensor atau
+  catatan. Demo (`/plant-factory-demo` di agrosphere, `/erp-demo` di situs utama dan dev)
+  memakai route `/erp` yang sama, tetapi `db()` (`lib/pf/foundation.ts`) mengembalikan klien
+  palsu di memori (`lib/pf/demo/`) yang menolak semua tulisan; terbuka untuk semua akun yang
+  disetujui, termasuk mitra. Data contoh baru masuk ke `lib/pf/demo/`, jangan ke SQL atau
+  ke halaman operasional.
 - Sesi Supabase disimpan di cookie `.smart-agri.id` (`lib/auth/cookie-storage.ts`), satu login
   untuk semua subdomain. Jangan arahkan subdomain smart-agri.id ke layanan pihak ketiga.
 

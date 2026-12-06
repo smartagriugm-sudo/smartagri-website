@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, GripVertical, PanelRightClose, PanelRightOpen } from "lucide-react";
-import { axisTicks, chartGroupLabel, conditionsAt, groupsAt, mergeSeries, metricColor, parseCustomRange, rowState, rowValue, sampleSeries, stateWord, summarize, toDateTimeLocal, type ChartGroup, type ConditionRow, type Conditions } from "../../lib/pf/conditions";
+import { axisTicks, chartGroupLabel, conditionsAt, groupsAt, mergeSeries, metricColor, parseCustomRange, rowState, rowValue, stateWord, summarize, toDateTimeLocal, type ChartGroup, type ConditionRow, type Conditions } from "../../lib/pf/conditions";
 import { fetchRecipeTargets, fetchSeries, formatValue, formatWithUnit, type PlaceCode, type Series } from "../../lib/pf/monitoring";
 import type { ErpStore } from "../../lib/pf/store";
 import FacilityViewer, { useLargeScreen, type Facility } from "./FacilityViewer";
@@ -61,19 +61,19 @@ function useConditions(store: ErpStore, place: PlaceCode) {
   return conditionsAt(place, store.monitoring?.assets ?? [], store.monitoring?.latest ?? [], targetOf, lang);
 }
 
-/** The last day of every metric, for the numbers. Samples are drawn here, sensors are asked. */
+/** The last day of every metric, for the numbers. Without sensors there is nothing to ask. */
 function useDays(store: ErpStore, place: PlaceCode, conditions: Conditions) {
   const placeId = store.locationIds.get(place);
   const metrics = conditions.rows.map((r) => r.metric).join(",");
   const load = useLoad(async () => {
     const entries = await Promise.all(
       conditions.rows.map(async (r): Promise<[string, Series | null]> => {
-        if (conditions.sample) return [r.metric, sampleSeries(r.metric, r.value ?? 0, 24, Date.now())];
+        if (conditions.noSensors) return [r.metric, null];
         return [r.metric, placeId ? await fetchSeries(placeId, r.metric, 24) : null];
       }),
     );
     return new Map(entries);
-  }, [placeId, metrics, conditions.sample]);
+  }, [placeId, metrics, conditions.noSensors]);
   return load;
 }
 
@@ -115,26 +115,26 @@ function MetricRow({ row, day, selected, inChart, onPick }: { row: ConditionRow;
 
 type ChartWindow = { from: number; to: number };
 
-/** The series of the given parameters over a window. Samples are drawn here, sensors are asked. */
-function useWindowSeries(store: ErpStore, place: PlaceCode, rows: readonly ConditionRow[], sample: boolean, window: ChartWindow) {
+/** The series of the given parameters over a window, from the sensors. */
+function useWindowSeries(store: ErpStore, place: PlaceCode, rows: readonly ConditionRow[], noSensors: boolean, window: ChartWindow) {
   const placeId = store.locationIds.get(place);
   const metrics = rows.map((r) => r.metric).join(",");
   const series = useLoad(async () => {
     const hours = Math.max(1, Math.ceil((Date.now() - window.from) / 3_600_000));
     const entries = await Promise.all(
       rows.map(async (r): Promise<[string, Series]> => {
-        const got = sample ? sampleSeries(r.metric, r.value ?? 0, hours, Date.now()) : placeId ? await fetchSeries(placeId, r.metric, hours) : { stepMinutes: 5, points: [] };
+        const got = !noSensors && placeId ? await fetchSeries(placeId, r.metric, hours) : { stepMinutes: 5, points: [] };
         return [r.metric, { ...got, points: got.points.filter((p) => { const t = new Date(p.t).getTime(); return t >= window.from && t <= window.to; }) }];
       }),
     );
     return new Map(entries);
-  }, [placeId, metrics, sample, window.from, window.to]);
+  }, [placeId, metrics, noSensors, window.from, window.to]);
   const reload = series.reload;
   useEffect(() => {
-    if (sample) return;
+    if (noSensors) return;
     const t = globalThis.setInterval(() => void reload(), REFRESH_MS);
     return () => globalThis.clearInterval(t);
-  }, [sample, reload]);
+  }, [noSensors, reload]);
   return series;
 }
 
@@ -201,7 +201,7 @@ function GroupChart({ group, rows, data, window, height, hidden, focus }: { grou
 }
 
 /** The chart with its controls: one parameter, or a set of them on axes of their own. Also used by the Conditions page. */
-export function ChartPane({ store, place, row, rows, sample }: { store: ErpStore; place: PlaceCode; row: ConditionRow; rows: readonly ConditionRow[]; sample: boolean }) {
+export function ChartPane({ store, place, row, rows, noSensors }: { store: ErpStore; place: PlaceCode; row: ConditionRow; rows: readonly ConditionRow[]; noSensors: boolean }) {
   const [hours, setHours] = useState(24);
   const [mode, setMode] = useState("single");
   const [custom, setCustom] = useState<ChartWindow | null>(null);
@@ -221,7 +221,7 @@ export function ChartPane({ store, place, row, rows, sample }: { store: ErpStore
   const members = group ? rows.filter((r) => group.metrics.includes(r.metric)).sort((a, b) => group.metrics.indexOf(a.metric) - group.metrics.indexOf(b.metric)) : [row];
   const window: ChartWindow = hours === CUSTOM_RANGE && custom ? custom : { from: anchor - (hours === CUSTOM_RANGE ? 72 : hours) * 3_600_000, to: anchor };
 
-  const series = useWindowSeries(store, place, members, sample, window);
+  const series = useWindowSeries(store, place, members, noSensors, window);
 
   const box = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
@@ -327,7 +327,7 @@ function ConditionsCard({ store, facility, onFacility, conditions, split, onSpli
         <div className="flex min-w-0 items-baseline gap-2">
           <h2 id="conditions-title" className="whitespace-nowrap text-[16px] font-medium tracking-[-0.02em] text-[#0F2F36]">{t({ en: "Conditions", id: "Kondisi" })}</h2>
           <span className="truncate text-[12.5px] text-[#4F6B73]">{place}</span>
-          {conditions.sample && <span className="whitespace-nowrap rounded-md bg-[#FFF6E5] px-1.5 py-0.5 text-[12px] font-medium text-[#8A5A07]">{t({ en: "Sample", id: "Contoh" })}</span>}
+          {conditions.noSensors && <span className="whitespace-nowrap rounded-md bg-[#EEF3F4] px-1.5 py-0.5 text-[12px] font-medium text-[#4F6B73]">{t({ en: "No sensors yet", id: "Belum ada sensor" })}</span>}
         </div>
         <div className="flex items-center gap-1">
           {(wide || !showModel) && <Segmented value={facility} options={PLACES.map((p) => ({ key: p.key, label: t(p.label) }))} onChange={onFacility} />}
@@ -345,11 +345,11 @@ function ConditionsCard({ store, facility, onFacility, conditions, split, onSpli
             <MetricRow key={r.metric} row={r} day={days.data?.get(r.metric)} selected={r.metric === row?.metric} inChart={wide} onPick={() => pick(r.metric)} />
           ))}
         </ul>
-        {wide && row && <ChartPane key={place} store={store} place={place} row={row} rows={conditions.rows} sample={conditions.sample} />}
+        {wide && row && <ChartPane key={place} store={store} place={place} row={row} rows={conditions.rows} noSensors={conditions.noSensors} />}
       </div>
 
       <div className="flex items-center justify-between gap-2 border-t border-[#EDF2F2] px-4 py-1.5 text-[12.5px]">
-        <span className="truncate text-[#4F6B73]">{conditions.sample ? t({ en: "Sensors not connected yet", id: "Sensor belum terhubung" }) : t({ en: "From sensors", id: "Dari sensor" })}</span>
+        <span className="truncate text-[#4F6B73]">{conditions.noSensors ? t({ en: "Sensors not connected yet", id: "Sensor belum terhubung" }) : t({ en: "From sensors", id: "Dari sensor" })}</span>
         <Link to="/erp/monitoring" className="inline-flex min-h-[28px] shrink-0 items-center gap-1 font-medium text-[#0B6477] hover:underline">{t({ en: "Details", id: "Detail" })} <ArrowRight className="h-3.5 w-3.5" /></Link>
       </div>
     </section>

@@ -1,6 +1,9 @@
--- Removes everything pf-demo-seed.sql added, and only that. Run manually in the
--- Supabase SQL editor, as one script. Rows are found by their d0000000 id or by
--- hanging off a row that has one, so real records stay. Safe to run again.
+-- Removes the dummy Plant Factory records the old seed scripts (pf-demo-seed.sql,
+-- pf-booking-demo.sql, both since removed) put in the database, and only those.
+-- The demo now builds its records in the browser (web/src/lib/pf/demo/), so run this
+-- once, manually in the Supabase SQL editor, as one script. Rows are found by their
+-- d0000000 id or by hanging off a row that has one, so real records stay. Safe to
+-- run again.
 
 begin;
 set local statement_timeout = 0;

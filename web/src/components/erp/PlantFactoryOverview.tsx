@@ -9,22 +9,20 @@ import { CHAMBER_CODE } from "../../lib/pf/chamber";
 import { CctvViewer } from "./Cctv";
 import {
   FACILITY_CODE,
-  GROW_ROOM_READINGS,
   HOLES_PER_RACK,
   HOLES_TOTAL,
   HOLE_STATE_KEYS,
-  RESERVOIR_READINGS,
   countByState,
   holeStateLabel,
   isPlanted,
-  localizeReadings,
   stateColor,
+  type Reading,
 } from "../../lib/pf/facility";
 import { RACK_NUMBERS, TIER_NUMBERS, type PfProvider } from "../../lib/pf/provider";
 import type { ErpStore } from "../../lib/pf/store";
 import { useErpStore } from "./ErpContext";
 import PlantFactoryScene, { type SceneEngine } from "./PlantFactoryScene";
-import { formatValue, formatWithUnit } from "../../lib/pf/monitoring";
+import { formatValue, formatWithUnit, metricInfo, metricLabel } from "../../lib/pf/monitoring";
 import SceneHoverCard, { sceneFacts, useSceneHover, zoomToCursor } from "./SceneHoverCard";
 import { Bar, Card, Kpi, Lifecycle, Note, PanelHeader, Readings, Rows, SceneStatus, Segmented, StateBreakdown, dolly, useEngineActivity, useSceneGate } from "./ui";
 import { FactoryPlan, LayoutSwitch, type LayoutMode } from "./LayoutPlan";
@@ -108,12 +106,40 @@ function objectTitle(o: ObjectRecord, lang: Lang) {
   }
 }
 
-function ObjectPanel({ object: o, provider }: { object: ObjectRecord; provider: PfProvider }) {
+const CLIMATE_METRICS = ["suhu", "rh", "vpd", "co2", "cahaya"];
+const SOLUTION_METRICS = ["ec", "ph", "suhu_larutan", "do"];
+
+/** The latest sensor values of the grow room, for the given parameters. Empty while no sensor sends them. */
+function liveReadings(store: ErpStore, metrics: readonly string[], lang: Lang): Reading[] {
+  return metrics.flatMap((metric) => {
+    const value = store.reading(FACILITY_CODE, metric);
+    if (value === null) return [];
+    const unit = metricInfo(metric).unit;
+    // No recipe band is known for the room as a whole, so nothing is flagged here; the Conditions card does that.
+    return [{ label: metricLabel(metric, lang), value: formatValue(metric, value, lang), unit, ok: true }];
+  });
+}
+
+/** Sensor readings, or a plain note that no sensor reports them yet. */
+function SensorReadings({ store, title, metrics }: { store: ErpStore; title: string; metrics: readonly string[] }) {
+  const t = useT();
+  const lang = useLang();
+  const items = liveReadings(store, metrics, lang);
+  if (items.length) return <Readings title={title} items={items} />;
+  return (
+    <div>
+      <p className="mb-1 text-[13px] font-medium text-[#4F6B73]">{title}</p>
+      <Note>{t({ en: "No sensor reports here yet.", id: "Belum ada sensor yang melapor di sini." })}</Note>
+    </div>
+  );
+}
+
+function ObjectPanel({ object: o, provider, store }: { object: ObjectRecord; provider: PfProvider; store: ErpStore }) {
   const lampOn = provider.lamps.get(o.id);
   const pumpOn = provider.pumps.get(o.id);
   const t = useT();
   const lang = useLang();
-  const sample = t({ en: "Sample readings", id: "Pembacaan contoh" });
+  const fromSensors = t({ en: "From sensors", id: "Dari sensor" });
   return (
     <div className="space-y-4">
       <PanelHeader eyebrow={o.id} title={objectTitle(o, lang)} />
@@ -123,22 +149,18 @@ function ObjectPanel({ object: o, provider }: { object: ObjectRecord; provider: 
           {t({ en: "Whether it exists and where it sits are still assumed, not confirmed.", id: "Keberadaan dan posisinya masih perkiraan, belum dipastikan." })}
         </Note>
       )}
-      {o.type === "lamp" && <Rows rows={[["Status", lampOn ? t({ en: "On", id: "Menyala" }) : t({ en: "Off", id: "Mati" })]]} />}
-      {o.type === "pump" && <Rows rows={[["Status", pumpOn ? t({ en: "In progress", id: "Berjalan" }) : t({ en: "Stopped", id: "Berhenti" })]]} />}
+      {store.demo && o.type === "lamp" && <Rows rows={[["Status", lampOn ? t({ en: "On", id: "Menyala" }) : t({ en: "Off", id: "Mati" })]]} />}
+      {store.demo && o.type === "pump" && <Rows rows={[["Status", pumpOn ? t({ en: "In progress", id: "Berjalan" }) : t({ en: "Stopped", id: "Berhenti" })]]} />}
       {(o.type === "lamp" || o.type === "pump") && (
-        <Note>{t({ en: "Sample status. Control is not available, since commands to a device must go through authentication, permissions and confirmation.", id: "Status contoh. Kontrol belum tersedia, karena perintah ke perangkat harus melalui autentikasi, izin, dan konfirmasi." })}</Note>
+        <Note>
+          {store.demo
+            ? t({ en: "Demo status. Control is not available, since commands to a device must go through authentication, permissions and confirmation.", id: "Status demo. Kontrol belum tersedia, karena perintah ke perangkat harus melalui autentikasi, izin, dan konfirmasi." })
+            : t({ en: "Not connected to the ERP yet, so its status is not known here. Control is not available, since commands to a device must go through authentication, permissions and confirmation.", id: "Belum terhubung ke ERP, jadi statusnya belum diketahui di sini. Kontrol belum tersedia, karena perintah ke perangkat harus melalui autentikasi, izin, dan konfirmasi." })}
+        </Note>
       )}
-      {o.type === "sensor_climate" && <Readings title={sample} items={localizeReadings(GROW_ROOM_READINGS, lang)} />}
-      {o.type === "sensor_nutrient" && <Readings title={sample} items={localizeReadings(RESERVOIR_READINGS, lang)} />}
-      {o.type === "tank" && (
-        <>
-          <Readings title={t({ en: "Nutrient solution (sample)", id: "Larutan nutrisi (contoh)" })} items={localizeReadings(RESERVOIR_READINGS, lang)} />
-          <div>
-            <div className="mb-1 flex justify-between text-[13px]"><span className="text-[#4F6B73]">{t({ en: "Tank level", id: "Level tangki" })}</span><span className="font-medium">74%</span></div>
-            <Bar value={74} max={100} color="#0AD1C8" />
-          </div>
-        </>
-      )}
+      {o.type === "sensor_climate" && <SensorReadings store={store} title={fromSensors} metrics={CLIMATE_METRICS} />}
+      {o.type === "sensor_nutrient" && <SensorReadings store={store} title={fromSensors} metrics={SOLUTION_METRICS} />}
+      {o.type === "tank" && <SensorReadings store={store} title={t({ en: "Nutrient solution", id: "Larutan nutrisi" })} metrics={SOLUTION_METRICS} />}
       {o.type === "cctv" && (cctvFeed(o.id) ? <CctvViewer feed={cctvFeed(o.id)!} /> : <Note>{t({ en: "No camera feed connected yet.", id: "Belum ada siaran kamera yang terhubung." })}</Note>)}
     </div>
   );
@@ -201,7 +223,6 @@ function SeedlingSupply({ store }: { store: ErpStore }) {
 function FacilityPanel({ store, onRack }: { store: ErpStore; onRack: (rack: number) => void }) {
   const provider = store.pf;
   const t = useT();
-  const lang = useLang();
   return (
     <div className="space-y-4">
       <PanelHeader eyebrow={`Plant factory · ${FACILITY_CODE}`} title="Smart Agriculture Research Center" sub={t({ en: "Grow room (2 NFT racks) and control room", id: "Ruang tanam (2 rack NFT) dan ruang kontrol" })} />
@@ -213,7 +234,7 @@ function FacilityPanel({ store, onRack }: { store: ErpStore; onRack: (rack: numb
       {store.monitoring?.latest.some((r) => r.location_code === FACILITY_CODE) ? (
         <Link to="/erp/monitoring" className="block rounded-lg border border-[#E3ECED] px-3 py-2 text-[13.5px] font-medium text-[#0B6477] hover:border-[#14919B]">{t({ en: "View grow room sensor readings", id: "Lihat pembacaan sensor ruang tanam" })}</Link>
       ) : (
-        <Readings title={t({ en: "Grow room (sample)", id: "Ruang tanam (contoh)" })} items={localizeReadings(GROW_ROOM_READINGS, lang)} />
+        <SensorReadings store={store} title={t({ en: "Grow room", id: "Ruang tanam" })} metrics={CLIMATE_METRICS} />
       )}
       <div className="space-y-2">
         {RACK_NUMBERS.map((r) => {
@@ -373,12 +394,12 @@ export default function PlantFactoryOverview({ active, preload, onSceneReady, fo
             {roomTemp !== null ? (
               <Kpi label={t({ en: "Grow room temperature", id: "Suhu ruang tanam" })} value={formatWithUnit("suhu", roomTemp, lang)} sub={roomRh !== null ? `RH ${formatWithUnit("rh", roomRh, lang)}` : t({ en: "from sensors", id: "dari sensor" })} />
             ) : (
-              <Kpi label={t({ en: "Grow room temperature", id: "Suhu ruang tanam" })} value={t({ en: "22.4 °C", id: "22,4 °C" })} sub={t({ en: "sample · RH 68% · CO₂ 812 ppm", id: "contoh · RH 68% · CO₂ 812 ppm" })} />
+              <Kpi label={t({ en: "Grow room temperature", id: "Suhu ruang tanam" })} value="-" sub={t({ en: "no sensor yet", id: "belum ada sensor" })} />
             )}
             {tankEc !== null ? (
               <Kpi label={t({ en: "Tank", id: "Tangki" })} value={`EC ${formatValue("ec", tankEc, lang)}`} sub={tankPh !== null ? `pH ${formatValue("ph", tankPh, lang)}` : t({ en: "from sensors", id: "dari sensor" })} />
             ) : (
-              <Kpi label={t({ en: "Tank", id: "Tangki" })} value={t({ en: "EC 1.62", id: "EC 1,62" })} sub={t({ en: "sample · pH 6.48", id: "contoh · pH 6,48" })} />
+              <Kpi label={t({ en: "Tank", id: "Tangki" })} value="-" sub={t({ en: "no sensor yet", id: "belum ada sensor" })} />
             )}
           </div>
         </div>
@@ -434,7 +455,7 @@ export default function PlantFactoryOverview({ active, preload, onSceneReady, fo
             {selection?.kind === "hole" ? (
               <HolePanel id={selection.id} store={store} />
             ) : selectedObject ? (
-              <ObjectPanel object={selectedObject} provider={provider} />
+              <ObjectPanel object={selectedObject} provider={provider} store={store} />
             ) : filter.rack ? (
               <RackPanel rack={filter.rack} store={store} onTier={(tier) => engine?.setFilter({ tier })} />
             ) : (
