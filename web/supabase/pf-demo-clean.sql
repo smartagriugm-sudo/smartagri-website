@@ -2,14 +2,24 @@
 -- pf-booking-demo.sql, both since removed) put in the database, and only those.
 -- The demo now builds its records in the browser (web/src/lib/pf/demo/), so run this
 -- once, manually in the Supabase SQL editor, as one script. Rows are found by their
--- d0000000 id or by hanging off a row that has one, so real records stay. Safe to
--- run again.
+-- d0000000 id or by hanging off a row that has one, so real records stay. A batch
+-- made in the app from a dummy recipe or seed lot is a trial run and goes too, with
+-- its slots, events and harvests; real cost entries and stock moves that pointed at
+-- it stay, without the batch. Safe to run again.
 
 begin;
 set local statement_timeout = 0;
 
 create or replace function pg_temp.demo(id uuid) returns boolean language sql immutable as $$
   select id::text like 'd0000000-%'
+$$;
+
+-- Batches to remove: the dummy ones, and any batch made later in the app from a dummy
+-- recipe or a dummy seed lot (a trial run on the dummy data: its seed never existed).
+create temp table fake_batch on commit drop as
+  select id from public.pf_batch where pg_temp.demo(id) or pg_temp.demo(recipe_id) or pg_temp.demo(seed_lot_id);
+create or replace function pg_temp.fake(batch uuid) returns boolean language sql stable as $$
+  select exists (select 1 from pg_temp.fake_batch f where f.id = batch)
 $$;
 
 -- An active recipe normally cannot be deleted: that guard rests only for this script.
@@ -29,10 +39,12 @@ $$;
 delete from public.pf_work_order where pg_temp.demo(id);
 delete from public.pf_maintenance_plan where pg_temp.demo(id);
 delete from public.pf_cost_entry where pg_temp.demo(id);
+-- A real cost entry once charged to a trial batch stays, without the batch.
+update public.pf_cost_entry set batch_id = null where pg_temp.fake(batch_id);
 delete from public.pf_labor_rate where pg_temp.demo(id);
 
 /* People. */
-delete from public.pf_labor_log where pg_temp.demo(id);
+delete from public.pf_labor_log where pg_temp.demo(id) or pg_temp.fake(batch_id);
 delete from public.pf_attendance where pg_temp.demo(id);
 delete from public.pf_attendance_consent where pg_temp.demo(person_id);
 delete from public.pf_leave where pg_temp.demo(id);
@@ -45,7 +57,8 @@ delete from public.pf_work_area where pg_temp.demo(id);
 delete from public.pf_payment where pg_temp.demo(id);
 delete from public.pf_invoice_line where pg_temp.demo(id);
 delete from public.pf_invoice where pg_temp.demo(id);
-delete from public.pf_so_allocation where pg_temp.demo(id);
+delete from public.pf_so_allocation where pg_temp.demo(id)
+   or harvest_lot_id in (select id from public.pf_harvest_lot where pg_temp.fake(batch_id));
 delete from public.pf_delivery where pg_temp.demo(id);
 delete from public.pf_so_line where pg_temp.demo(id);
 delete from public.pf_sales_order where pg_temp.demo(id);
@@ -64,15 +77,18 @@ delete from public.pf_calibration where pg_temp.demo(id);
 delete from public.pf_asset where pg_temp.demo(id);
 
 /* Batches and the stock they moved. */
-delete from public.pf_stock_shortage where pg_temp.demo(batch_id);
+delete from public.pf_stock_shortage where pg_temp.fake(batch_id);
 delete from public.pf_stock_count_line where pg_temp.demo(id);
 delete from public.pf_stock_count where pg_temp.demo(id);
-delete from public.pf_harvest_lot where pg_temp.demo(id);
-delete from public.pf_batch_event where pg_temp.demo(batch_id);
-update public.pf_batch_slot set source_slot_id = null where pg_temp.demo(id);
-delete from public.pf_batch_slot where pg_temp.demo(id);
+delete from public.pf_harvest_lot where pg_temp.demo(id) or pg_temp.fake(batch_id);
+delete from public.pf_batch_event where pg_temp.fake(batch_id);
+update public.pf_batch_slot set source_slot_id = null
+ where source_slot_id in (select id from public.pf_batch_slot where pg_temp.demo(id) or pg_temp.fake(batch_id));
+delete from public.pf_batch_slot where pg_temp.demo(id) or pg_temp.fake(batch_id);
 delete from public.pf_stock_move where pg_temp.demo(lot_id) or pg_temp.demo(batch_id);
-delete from public.pf_batch where pg_temp.demo(id);
+-- A real lot's history keeps what a trial batch took from it, without the batch.
+update public.pf_stock_move set batch_id = null where pg_temp.fake(batch_id);
+delete from public.pf_batch where id in (select id from pg_temp.fake_batch);
 
 /* Purchases, lots, items, partners. */
 delete from public.pf_lot_price where pg_temp.demo(id);
@@ -96,6 +112,9 @@ update public.pf_location set slot_status = 'available' where level = 'hole' and
 
 /* The audit trail of all the above, so the audit page is back to real events. */
 delete from public.pf_audit_log
- where row_id like 'd0000000-%' or new_data ->> 'batch_id' like 'd0000000-%' or old_data ->> 'batch_id' like 'd0000000-%' or new_data ->> 'lot_id' like 'd0000000-%' or old_data ->> 'lot_id' like 'd0000000-%';
+ where row_id like 'd0000000-%' or new_data ->> 'batch_id' like 'd0000000-%' or old_data ->> 'batch_id' like 'd0000000-%' or new_data ->> 'lot_id' like 'd0000000-%' or old_data ->> 'lot_id' like 'd0000000-%'
+    or row_id in (select id::text from pg_temp.fake_batch)
+    or new_data ->> 'batch_id' in (select id::text from pg_temp.fake_batch)
+    or old_data ->> 'batch_id' in (select id::text from pg_temp.fake_batch);
 
 commit;
