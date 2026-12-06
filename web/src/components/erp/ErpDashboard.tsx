@@ -10,7 +10,7 @@ import { localeOf, useLang, useT } from "../../lib/i18n";
 import { batchWork } from "../../lib/pf/work";
 import { ago, alarmTitle, formatWithUnit, latestAt } from "../../lib/pf/monitoring";
 import { fetchPlans, fetchWorkOrders } from "../../lib/pf/cost";
-import { LEAVE_TYPES, attendanceFlags, buildRoster, clockText, contractEndingSoon, fetchAllContracts, fetchAttendance, fetchLeaves, fetchPeople, fetchShifts } from "../../lib/pf/people";
+import { LEAVE_TYPES, attendanceFlags, contractEndingSoon, fetchAllContracts, fetchAttendance, fetchLeaves, fetchPeople, fetchShifts } from "../../lib/pf/people";
 import { fetchItems, fetchOpenShortages, fetchPurchaseOrders, fetchStockLots, formatQty, formatShort } from "../../lib/pf/inventory";
 import { fetchAvailableLots, fetchInvoices, fetchOrders, formatKg, formatRupiah, roundKg } from "../../lib/pf/sales";
 import { addDays as addCalendarDays } from "../../lib/pf/facility";
@@ -407,12 +407,10 @@ export default function ErpDashboard() {
   const known = store.hasData && (records.data !== null || recordsMissing);
   const loading = store.mode === "loading" || records.loading;
 
-  const rosterToday = team.data ? buildRoster(store.today, store.today, new Date(), team.data.shifts, team.data.attendance, team.data.leaves, lang) : [];
   const items = known
     ? buildWork({
         lang,
         maintenanceDue: maintenance.data ?? [],
-        absentToday: rosterToday.filter((r) => r.state === "tidak_hadir").map((r) => ({ id: r.key, name: r.name, start: clockText(r.shift!.start_at) })),
         flaggedAttendance: team.data?.attendance.filter((a) => a.work_date === store.today && a.source === "ponsel" && attendanceFlags(a).length > 0).map((a) => ({ id: a.id, name: a.full_name, flag: attendanceFlags(a, lang)[0] })),
         leavePending: team.data?.leaves.filter((l) => l.status === "diajukan").map((l) => ({ id: l.id, name: l.full_name, label: lang === "id" ? (LEAVE_TYPES.find((x) => x.key === l.type)?.labelId.toLowerCase() ?? l.type) : l.type, from: l.start_date })),
         contractsEnding: team.data?.contracts.filter((c) => contractEndingSoon(c, store.today)).map((c) => ({ id: c.id, name: team.data!.people.find((p) => p.id === c.person_id)?.full_name ?? t({ en: "someone", id: "seseorang" }), until: c.end_date! })),

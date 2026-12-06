@@ -590,6 +590,21 @@ const MESSAGES_ID: Record<string, string> = {
   "Your account does not have permission for this.": "Akun Anda tidak punya izin untuk ini.",
   "Something went wrong": "Terjadi kesalahan",
   "Supabase is not configured in this environment.": "Supabase belum dikonfigurasi di lingkungan ini.",
+  // Clocking in and out (pf-hr.sql, pf-attendance-flex.sql): what a person on a phone may see.
+  "Your account is not in the people records yet. Contact HR staff.": "Akun Anda belum ada di data personel. Hubungi Staf SDM.",
+  "Agree to the use of location and photo for clocking in first": "Setujui dulu penggunaan lokasi dan foto untuk absen.",
+  "You have already clocked in. Clock out first.": "Anda sudah absen masuk. Absen pulang dulu.",
+  "No clock-in yet": "Belum ada absen masuk.",
+  "This record already has a clock-out time": "Catatan ini sudah punya jam pulang.",
+  "Clock out with the button for today's record": "Untuk hari ini, absen pulang lewat tombol.",
+  "A request for this day is already waiting": "Pengajuan untuk hari itu masih menunggu.",
+  "The clock-out time must be after the clock-in time": "Jam pulang harus setelah jam masuk.",
+  "The clock-out time cannot be in the future": "Jam pulang tidak boleh di masa depan.",
+  "The clock-out time must be within 24 hours of clocking in": "Jam pulang harus dalam 24 jam setelah absen masuk.",
+  "This request cannot be cancelled": "Pengajuan ini tidak bisa dibatalkan.",
+  "Request not found or already decided": "Pengajuan tidak ditemukan atau sudah diputuskan.",
+  "Your own request must be decided by someone else": "Pengajuan Anda sendiri harus diputuskan orang lain.",
+  "Write the reason for rejecting": "Tulis alasan penolakan.",
 };
 
 /**

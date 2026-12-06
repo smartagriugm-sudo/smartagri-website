@@ -6,7 +6,7 @@ import { formatLongDate } from "../../lib/pf/dashboard";
 import { addDays } from "../../lib/pf/facility";
 import { auditActionLabel, auditSubject, auditTableLabel, fetchActorAudit, fetchMembers, type AuditEntry, type LabMember } from "../../lib/pf/foundation";
 import { useLang, useT, type Bi, type Lang } from "../../lib/i18n";
-import { LEAVE_STATUS, LEAVE_TYPES, attendanceFlags, optionLabel, cameLate, clockText, fetchContracts, fetchPeople, fetchPersonLabor, fetchPersonRecords, formatMinutes, personTypeLabel, savePersonDetails, timeOfDay, workedMinutes, type Attendance, type Contract, type LaborEntry, type Leave, type Person, type Shift } from "../../lib/pf/people";
+import { LEAVE_STATUS, LEAVE_TYPES, attendanceFlags, optionLabel, clockText, fetchContracts, fetchPeople, fetchPersonLabor, fetchPersonRecords, formatMinutes, personTypeLabel, savePersonDetails, timeOfDay, workedMinutes, type Attendance, type Contract, type LaborEntry, type Leave, type Person, type Shift } from "../../lib/pf/people";
 import DataTable, { CellTitle, Chip, type Column } from "./DataTable";
 import { ActionNote, DataState, ErpPage, Field, PrimaryButton, SecondaryButton, formatDateTime, inputClass, useAction, useErpAccess, useLoad } from "./page";
 import { ContractSection, PersonAvatar, PersonEditor } from "./PeoplePage";
@@ -59,9 +59,8 @@ function DetailsEditor({ person, onDone }: { person: Person; onDone: (saved: boo
 function AttendanceChip({ record }: { record: Attendance }) {
   const t = useT();
   if (record.missed_out) return <Chip label={t({ en: "Missed clock-out", id: "Lupa absen pulang" })} className="bg-[#FFF6E5] text-[#8A5A07]" />;
-  if (cameLate(record)) return <Chip label={t({ en: "Late", id: "Terlambat" })} className="bg-[#FFF6E5] text-[#8A5A07]" />;
   if (!record.clock_out) return <Chip label={t({ en: "Still in", id: "Masih di lokasi" })} className="bg-[#E3F4F4] text-[#0B6477]" />;
-  return <Chip label={t({ en: "On time", id: "Tepat waktu" })} className="bg-[#E3F7F0] text-[#0E7A5C]" />;
+  return <Chip label={t({ en: "Present", id: "Hadir" })} className="bg-[#E3F7F0] text-[#0E7A5C]" />;
 }
 
 const attendanceColumns = (t: T, lang: Lang): Column<Attendance>[] => [
@@ -206,7 +205,7 @@ export default function PersonProfilePage({ id }: { id: string }) {
                 {({ attendance, shifts, leaves, labor }) => {
                   const recent = attendance.filter((a) => a.work_date >= from);
                   const days = new Set(recent.map((a) => a.work_date)).size;
-                  const late = recent.filter(cameLate).length;
+                  const missed = recent.filter((a) => a.missed_out).length;
                   const worked = recent.reduce((n, a) => n + (workedMinutes(a) ?? 0), 0);
                   const onBatches = labor.filter((l) => l.work_date >= from).reduce((n, l) => n + l.minutes, 0);
                   const upcoming = shifts.filter((s) => s.work_date >= today).sort((a, b) => a.work_date.localeCompare(b.work_date));
@@ -214,7 +213,7 @@ export default function PersonProfilePage({ id }: { id: string }) {
                     <div className="space-y-4">
                       <div className="grid grid-cols-2 gap-px overflow-clip rounded-2xl border border-[#0B6477]/12 bg-[#0B6477]/12 lg:grid-cols-4">
                         <Stat label={t({ en: "Days present", id: "Hari hadir" })} value={`${days}`} sub={t({ en: `last ${WINDOW_DAYS} days`, id: `${WINDOW_DAYS} hari terakhir` })} />
-                        <Stat label={t({ en: "Late arrivals", id: "Terlambat" })} value={`${late}`} sub={t({ en: `last ${WINDOW_DAYS} days`, id: `${WINDOW_DAYS} hari terakhir` })} />
+                        <Stat label={t({ en: "Missed clock-outs", id: "Lupa absen pulang" })} value={`${missed}`} sub={t({ en: `last ${WINDOW_DAYS} days`, id: `${WINDOW_DAYS} hari terakhir` })} />
                         <Stat label={t({ en: "Hours worked", id: "Jam kerja" })} value={hoursText(worked, lang)} sub={t({ en: "from clock-in and clock-out", id: "dari absen masuk dan pulang" })} />
                         <Stat label={t({ en: "Hours on batches", id: "Jam di batch" })} value={hoursText(onBatches, lang)} sub={t({ en: "logged against a batch", id: "dicatat pada batch" })} />
                       </div>
@@ -260,7 +259,7 @@ export default function PersonProfilePage({ id }: { id: string }) {
                         </div>
                       )}
 
-                      {tab === "attendance" && <DataTable rows={attendance} rowKey={(a) => a.id} noun={t({ en: "records", id: "catatan" })} columns={attendanceColumns(t, lang)} empty={t({ en: "No attendance recorded yet.", id: "Belum ada presensi tercatat." })} pills={[{ key: "late", label: t({ en: "Late", id: "Terlambat" }), dot: "#E0A100", match: cameLate }, { key: "missed", label: t({ en: "Missed clock-out", id: "Lupa absen pulang" }), dot: "#E0A100", match: (a) => a.missed_out }]} />}
+                      {tab === "attendance" && <DataTable rows={attendance} rowKey={(a) => a.id} noun={t({ en: "records", id: "catatan" })} columns={attendanceColumns(t, lang)} empty={t({ en: "No attendance recorded yet.", id: "Belum ada presensi tercatat." })} pills={[{ key: "missed", label: t({ en: "Missed clock-out", id: "Lupa absen pulang" }), dot: "#E0A100", match: (a) => a.missed_out }]} />}
 
                       {tab === "schedule" && (
                         <div className="space-y-4">
