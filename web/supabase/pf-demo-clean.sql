@@ -16,10 +16,16 @@ $$;
 
 -- Batches to remove: the dummy ones, and any batch made later in the app from a dummy
 -- recipe or a dummy seed lot (a trial run on the dummy data: its seed never existed).
-create temp table fake_batch on commit drop as
-  select id from public.pf_batch where pg_temp.demo(id) or pg_temp.demo(recipe_id) or pg_temp.demo(seed_lot_id);
+-- Their ids are kept in a setting for this transaction only (no temporary table, which
+-- the Supabase SQL editor does not keep visible to the functions below).
+select set_config('pf_clean.fake_batch',
+  coalesce((select string_agg(id::text, ',') from public.pf_batch
+             where pg_temp.demo(id) or pg_temp.demo(recipe_id) or pg_temp.demo(seed_lot_id)), ''), true);
+create or replace function pg_temp.fake_ids() returns text[] language sql stable as $$
+  select string_to_array(coalesce(current_setting('pf_clean.fake_batch', true), ''), ',')
+$$;
 create or replace function pg_temp.fake(batch uuid) returns boolean language sql stable as $$
-  select exists (select 1 from pg_temp.fake_batch f where f.id = batch)
+  select batch::text = any (pg_temp.fake_ids())
 $$;
 
 -- An active recipe normally cannot be deleted: that guard rests only for this script.
@@ -88,7 +94,7 @@ delete from public.pf_batch_slot where pg_temp.demo(id) or pg_temp.fake(batch_id
 delete from public.pf_stock_move where pg_temp.demo(lot_id) or pg_temp.demo(batch_id);
 -- A real lot's history keeps what a trial batch took from it, without the batch.
 update public.pf_stock_move set batch_id = null where pg_temp.fake(batch_id);
-delete from public.pf_batch where id in (select id from pg_temp.fake_batch);
+delete from public.pf_batch where pg_temp.fake(id);
 
 /* Purchases, lots, items, partners. */
 delete from public.pf_lot_price where pg_temp.demo(id);
@@ -113,8 +119,8 @@ update public.pf_location set slot_status = 'available' where level = 'hole' and
 /* The audit trail of all the above, so the audit page is back to real events. */
 delete from public.pf_audit_log
  where row_id like 'd0000000-%' or new_data ->> 'batch_id' like 'd0000000-%' or old_data ->> 'batch_id' like 'd0000000-%' or new_data ->> 'lot_id' like 'd0000000-%' or old_data ->> 'lot_id' like 'd0000000-%'
-    or row_id in (select id::text from pg_temp.fake_batch)
-    or new_data ->> 'batch_id' in (select id::text from pg_temp.fake_batch)
-    or old_data ->> 'batch_id' in (select id::text from pg_temp.fake_batch);
+    or row_id = any (pg_temp.fake_ids())
+    or new_data ->> 'batch_id' = any (pg_temp.fake_ids())
+    or old_data ->> 'batch_id' = any (pg_temp.fake_ids());
 
 commit;
