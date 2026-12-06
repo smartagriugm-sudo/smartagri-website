@@ -96,7 +96,7 @@ function SanitationRow({ rack, tier, code, canOperate }: { rack: number; tier: n
 function SanitationCard({ canOperate }: { canOperate: boolean }) {
   const store = useErpStore();
   const t = useT();
-  const tiers = store.mode === "sample" ? [] : store.tiersInSanitation();
+  const tiers = store.tiersInSanitation();
   if (tiers.length === 0) return null;
   return (
     <Card className="p-4">

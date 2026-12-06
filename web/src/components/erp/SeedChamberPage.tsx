@@ -42,31 +42,33 @@ const lux = (n: number, lang: Lang = "en") => Math.round(n).toLocaleString(lang 
 /* ------------------------------------------------------------ monitoring */
 
 function ClimateReadout({ store }: { store: ErpStore }) {
-  const { climate, reference } = store.chamber;
+  const { reference } = store.chamber;
   const t = useT();
   const lang = useLang();
-  const sample = t({ en: " (sample)", id: " (contoh)" });
+  const c = store.chamber;
+  const temp = c.known("temp");
+  const rh = c.known("rh");
+  const co2 = c.known("co2");
+  const light = c.known("lux");
   const rows: [string, string, string][] = [
-    [t({ en: "Temperature", id: "Suhu" }), `${climate.temp.toFixed(1)} °C`, `${reference.temp} °C`],
-    [t({ en: "Humidity", id: "Kelembapan" }), `${climate.rh.toFixed(0)}% RH`, `${reference.rh}%`],
-    ["VPD", `${store.chamber.vpd().toFixed(2)} kPa`, `${store.chamber.referenceVpd().toFixed(2)} kPa`],
-    [store.chamber.liveClimate && !store.chamber.liveKeys.has("co2") ? `CO2${sample}` : "CO2", `${Math.round(climate.co2)} ppm`, `${reference.co2} ppm`],
-    [`${t({ en: "Light", id: "Cahaya" })}${store.chamber.liveClimate && !store.chamber.liveKeys.has("lux") ? sample : ""}`, `${lux(climate.lux, lang)} lux`, `${lux(store.chamber.referenceLux(), lang)} lux`],
+    [t({ en: "Temperature", id: "Suhu" }), temp === null ? "-" : `${temp.toFixed(1)} °C`, `${reference.temp} °C`],
+    [t({ en: "Humidity", id: "Kelembapan" }), rh === null ? "-" : `${rh.toFixed(0)}% RH`, `${reference.rh}%`],
+    ["VPD", temp === null || rh === null ? "-" : `${c.vpd().toFixed(2)} kPa`, `${c.referenceVpd().toFixed(2)} kPa`],
+    ["CO2", co2 === null ? "-" : `${Math.round(co2)} ppm`, `${reference.co2} ppm`],
+    [t({ en: "Light", id: "Cahaya" }), light === null ? "-" : `${lux(light, lang)} lux`, `${lux(reference.lux, lang)} lux`],
   ];
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <p className="text-[13px] font-medium text-[#4F6B73]">{t({ en: "Climate inside the chamber", id: "Iklim di dalam chamber" })}{store.chamber.liveClimate ? "" : sample}</p>
-        <span className={`${store.chamber.liveClimate ? "hidden " : ""}rounded-md px-2 py-0.5 text-[12px] font-medium ${store.chamber.climateSettled() ? "bg-[#E3F7F0] text-[#0E7A5C]" : "bg-[#FFF6E5] text-[#8A5A07]"}`}>
-          {store.chamber.climateSettled() ? t({ en: "On reference", id: "Sesuai acuan" }) : t({ en: "Off reference", id: "Di luar acuan" })}
-        </span>
+        <p className="text-[13px] font-medium text-[#4F6B73]">{t({ en: "Climate inside the chamber", id: "Iklim di dalam chamber" })}</p>
+        {!c.liveClimate && <span className="rounded-md bg-[#EEF3F4] px-2 py-0.5 text-[12px] font-medium text-[#4F6B73]">{t({ en: "No sensor yet", id: "Belum ada sensor" })}</span>}
       </div>
       {rows.map(([k, v, ref]) => (
         <div key={k} className="flex items-baseline justify-between gap-3 rounded-lg bg-[#F3F7F7] px-3 py-2">
           <span className="text-[13px] text-[#4F6B73]">{k}</span>
           <span className="text-right">
             <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#0F2F36]">{v}</span>
-            {!store.chamber.liveClimate && <span className="ml-2 text-[12px] text-[#4F6B73]">{t({ en: "reference", id: "acuan" })} {ref}</span>}
+            <span className="ml-2 text-[12px] text-[#4F6B73]">{t({ en: "reference", id: "acuan" })} {ref}</span>
           </span>
         </div>
       ))}
@@ -74,11 +76,20 @@ function ClimateReadout({ store }: { store: ErpStore }) {
   );
 }
 
+/** The lamps are not wired to the ERP yet, so only the demo shows a status for them. */
 function LampStatus({ store }: { store: ErpStore }) {
   const t = useT();
+  if (!store.demo) {
+    return (
+      <div className="space-y-1.5">
+        <p className="mb-2 text-[13px] font-medium text-[#4F6B73]">{t({ en: "Lamps", id: "Lampu" })}</p>
+        <p className="text-[13.5px] leading-[1.5] text-[#4F6B73]">{t({ en: "Not connected to the ERP yet, so their status is not known here.", id: "Belum terhubung ke ERP, jadi statusnya belum diketahui di sini." })}</p>
+      </div>
+    );
+  }
   return (
     <div className="space-y-1.5">
-      <p className="mb-2 text-[13px] font-medium text-[#4F6B73]">{t({ en: "Lamps (sample)", id: "Lampu (contoh)" })}</p>
+      <p className="mb-2 text-[13px] font-medium text-[#4F6B73]">{t({ en: "Lamps", id: "Lampu" })}</p>
       {CHAMBER_LAMPS.map((l) => {
         const on = !!store.chamber.lamps.get(l.id);
         return (
@@ -288,16 +299,10 @@ export default function SeedChamberPage({ active, preload, onSceneReady, focusSl
     setFailed(true);
   }, []);
 
-  // The simulated climate moves while this screen is open, on the panel and on the model's own screen.
+  // New sensor readings reach the model's own screen.
   useEffect(() => {
-    if (!active) return;
-    const t = setInterval(() => {
-      store.chamber.stepClimate();
-      engine?.refresh();
-      store.emit();
-    }, 2000);
-    return () => clearInterval(t);
-  }, [store, engine, active]);
+    if (active) engine?.refresh();
+  }, [engine, active, store.monitoring]);
 
   useEngineActivity(engine, active);
 
@@ -328,7 +333,11 @@ export default function SeedChamberPage({ active, preload, onSceneReady, focusSl
   const ready = store.readyToMove();
   const seedlings = ready.reduce((n, r) => n + r.seedlings, 0);
   const counts = store.countSlots();
-  const { climate } = store.chamber;
+  const temp = store.chamber.known("temp");
+  const rh = store.chamber.known("rh");
+  const light = store.chamber.known("lux");
+  const noSensor = (ref: string) => t({ en: `no sensor yet · reference ${ref}`, id: `belum ada sensor · acuan ${ref}` });
+  const fromSensor = t({ en: "from sensors", id: "dari sensor" });
 
   const inChamber = store.batchesInChamber();
   const focusBatch = store.batch(selectedSlot?.batch) ?? ready[0]?.batch ?? inChamber[0];
@@ -374,9 +383,9 @@ export default function SeedChamberPage({ active, preload, onSceneReady, focusSl
       <div className="flex gap-3 overflow-x-auto px-3 py-3 lg:pointer-events-none lg:absolute lg:left-4 lg:right-[460px] lg:top-4 lg:p-0 lg:pb-3">
         <div className="flex gap-3 lg:pointer-events-auto">
           <Kpi label={t({ en: "Seedlings ready to transplant", id: "Bibit siap pindah tanam" })} value={store.hasData ? `${seedlings}` : "-"} sub={t({ en: `${counts.siap_pindah} trays · ${store.freeCapacity()} holes ready to receive`, id: `${counts.siap_pindah} tray · ${store.freeCapacity()} lubang siap menerima` })} />
-          <Kpi label={t({ en: "Temperature", id: "Suhu" })} value={`${climate.temp.toFixed(1)} °C`} sub={store.chamber.liveClimate ? t({ en: "from sensors", id: "dari sensor" }) : t({ en: `sample · reference ${store.chamber.reference.temp} °C`, id: `contoh · acuan ${store.chamber.reference.temp} °C` })} />
-          <Kpi label={t({ en: "Humidity", id: "Kelembapan" })} value={`${climate.rh.toFixed(0)}%`} sub={store.chamber.liveClimate ? t({ en: "from sensors", id: "dari sensor" }) : t({ en: `sample · reference ${store.chamber.reference.rh}% RH`, id: `contoh · acuan ${store.chamber.reference.rh}% RH` })} />
-          <Kpi label={t({ en: "Light", id: "Cahaya" })} value={lux(climate.lux, lang)} sub={t({ en: `sample · ${store.chamber.lampsOn()}/${CHAMBER_LAMPS.length} lamps`, id: `contoh · ${store.chamber.lampsOn()}/${CHAMBER_LAMPS.length} lampu` })} />
+          <Kpi label={t({ en: "Temperature", id: "Suhu" })} value={temp === null ? "-" : `${temp.toFixed(1)} °C`} sub={temp === null ? noSensor(`${store.chamber.reference.temp} °C`) : fromSensor} />
+          <Kpi label={t({ en: "Humidity", id: "Kelembapan" })} value={rh === null ? "-" : `${rh.toFixed(0)}%`} sub={rh === null ? noSensor(`${store.chamber.reference.rh}% RH`) : fromSensor} />
+          <Kpi label={t({ en: "Light", id: "Cahaya" })} value={light === null ? "-" : `${lux(light, lang)} lux`} sub={light === null ? noSensor(`${lux(store.chamber.reference.lux, lang)} lux`) : fromSensor} />
         </div>
       </div>
 

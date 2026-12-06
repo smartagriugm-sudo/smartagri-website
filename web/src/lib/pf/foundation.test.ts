@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { seedSlots } from "./chamber";
-import { HOLES_TOTAL, seedHoles } from "./facility";
+import { blankSlots } from "./chamber";
+import { HOLES_TOTAL, blankHoles } from "./facility";
 import {
   accessOf,
   auditChanges,
@@ -54,7 +54,7 @@ describe("location tree", () => {
 
 describe("slot coverage", () => {
   it("expects exactly the ids the 3D data uses", () => {
-    const fromModels = [...seedHoles().map((h) => h.id), ...seedSlots().map((s) => s.id)];
+    const fromModels = [...blankHoles().map((h) => h.id), ...blankSlots().map((s) => s.id)];
     expect(expectedSlotCodes().sort()).toEqual(fromModels.sort());
     expect(expectedSlotCodes()).toHaveLength(HOLES_TOTAL + 22);
   });

@@ -1,6 +1,6 @@
 import { createRouter as createTanStackRouter } from '@tanstack/react-router'
 import { routeTree } from './routeTree.gen'
-import { rewriteInput, rewriteOutput } from './lib/agrosphere-host'
+import { isErpDemoAddress, rewriteInput, rewriteOutput } from './lib/agrosphere-host'
 
 // agrosphere's own host (lib/agrosphere-host.ts). Off until DNS and Vercel are set
 // up for agrosphere.smart-agri.id (docs/setup/SETUP-AGROSPHERE.md): until then the
@@ -24,6 +24,10 @@ if (typeof window !== 'undefined') {
 }
 
 export function getRouter() {
+  // The demo Plant Factory is the /erp routes under another address. While the
+  // address in the bar is the demo's, links to /erp stay in the demo; leaving for
+  // any other page leaves it. One router per request on the server, one per tab.
+  let inDemo = false
   const router = createTanStackRouter({
     routeTree,
     scrollRestoration: true,
@@ -32,8 +36,11 @@ export function getRouter() {
     // The router's origin is the request's host on the server and the page's in the
     // browser, so both sides map agrosphere's short addresses the same way.
     rewrite: {
-      input: ({ url }) => rewriteInput(url),
-      output: ({ url }) => rewriteOutput(url, AGROSPHERE_SUBDOMAIN_LIVE),
+      input: ({ url }) => {
+        inDemo = isErpDemoAddress(url.pathname)
+        return rewriteInput(url)
+      },
+      output: ({ url }) => rewriteOutput(url, AGROSPHERE_SUBDOMAIN_LIVE, inDemo),
     },
   })
 

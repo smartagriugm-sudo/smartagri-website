@@ -1,74 +1,40 @@
-import { METRICS, formatValue, latestAt, metricInfo, metricLabel, metricsAt, rangeState, type Asset, type LatestReading, type PlaceCode, type RangeState, type RecipeTarget, type Series, type SeriesPoint } from "./monitoring";
+import { METRICS, formatValue, latestAt, metricInfo, metricLabel, metricsAt, rangeState, type Asset, type LatestReading, type PlaceCode, type RangeState, type RecipeTarget, type SeriesPoint } from "./monitoring";
 import type { Lang } from "../i18n-core";
 
 // What the front page reads about the air and the water at one facility. A place
 // with devices shows their readings, and only theirs. A place with none shows the
-// same sample values the facility screens already show, and the card says so:
-// the sensors arrive last, and an empty card would hide what it will look like.
+// parameters it will have, empty, and says the sensors are not connected yet.
 
 export type ConditionRow = {
   metric: string;
   label: string;
   unit: string;
-  /** Null while a device exists but has not reported. */
+  /** Null while no device reports it. */
   value: number | null;
   band: Pick<RecipeTarget, "low" | "high"> | null;
 };
 
-export type Conditions = { rows: ConditionRow[]; sample: boolean };
+/** `noSensors`: no device at this place yet, so every value is empty. */
+export type Conditions = { rows: ConditionRow[]; noSensors: boolean };
 
-const SAMPLE_VALUES: Record<PlaceCode, Record<string, number>> = {
-  PF01: { suhu: 22.4, rh: 68, vpd: 0.87, co2: 812, ph: 6.48, ec: 1.62, do: 7.8, suhu_larutan: 21.6 },
-  CH1: { suhu: 23.8, rh: 73, vpd: 0.79, co2: 790, cahaya: 12000 },
-};
-
-const SAMPLE_BANDS: Record<PlaceCode, Record<string, Pick<RecipeTarget, "low" | "high">>> = {
-  PF01: { suhu: { low: 20, high: 25 }, rh: { low: 60, high: 75 }, vpd: { low: 0.5, high: 1.3 }, co2: { low: 700, high: 1000 }, ph: { low: 5.8, high: 6.4 }, ec: { low: 1.2, high: 1.8 }, do: { low: 6.5, high: 9 }, suhu_larutan: { low: 19, high: 24 } },
-  CH1: { suhu: { low: 22, high: 26 }, rh: { low: 65, high: 80 }, vpd: { low: 0.5, high: 1.3 }, co2: { low: 600, high: 1000 }, cahaya: { low: 8000, high: 16000 } },
+/** What each place is meant to measure, shown empty until its sensors arrive. */
+const EXPECTED: Record<PlaceCode, readonly string[]> = {
+  PF01: ["suhu", "rh", "vpd", "co2", "ph", "ec", "do", "suhu_larutan"],
+  CH1: ["suhu", "rh", "vpd", "co2", "cahaya"],
 };
 
 export function conditionsAt(place: PlaceCode, assets: readonly Asset[], latest: readonly LatestReading[], targetOf: (metric: string) => Pick<RecipeTarget, "low" | "high"> | null = () => null, lang: Lang = "en"): Conditions {
   const sent = metricsAt(assets, place);
-  if (sent.length > 0) {
-    return {
-      sample: false,
-      rows: sent.map((metric) => {
-        const info = metricInfo(metric);
-        return { metric, label: lang === "id" ? metricLabel(metric, lang) : info.label, unit: info.unit, value: latestAt(latest, place, metric)?.value ?? null, band: targetOf(metric) };
-      }),
-    };
-  }
-  return {
-    sample: true,
-    rows: METRICS.filter((m) => m.key in SAMPLE_VALUES[place]).map(({ key: metric, label, unit }) => ({ metric, label: lang === "id" ? metricLabel(metric, lang) : label, unit, value: SAMPLE_VALUES[place][metric], band: SAMPLE_BANDS[place][metric] ?? null })),
+  const row = (metric: string, value: number | null): ConditionRow => {
+    const info = metricInfo(metric);
+    return { metric, label: lang === "id" ? metricLabel(metric, lang) : info.label, unit: info.unit, value, band: targetOf(metric) };
   };
+  if (sent.length > 0) return { noSensors: false, rows: sent.map((metric) => row(metric, latestAt(latest, place, metric)?.value ?? null)) };
+  return { noSensors: true, rows: METRICS.filter((m) => EXPECTED[place].includes(m.key)).map((m) => row(m.key, null)) };
 }
 
 /** Minutes between points for a span, so a chart holds about the same number of them. */
 export const stepFor = (hours: number) => (hours <= 6 ? 5 : hours <= 24 ? 15 : hours <= 168 ? 60 : 240);
-
-/**
- * A believable day for a sample metric, ending on its sample value: the same wave
- * each time for the same inputs, so a reload does not redraw a different past.
- */
-export function sampleSeries(metric: string, value: number, hours: number, now: number): Series {
-  const stepMinutes = stepFor(hours);
-  const count = Math.round((hours * 60) / stepMinutes);
-  const seed = [...metric].reduce((n, c) => n + c.charCodeAt(0), 0);
-  const swing = Math.abs(value) * 0.035;
-  const wave = (i: number) => {
-    const t = (i * stepMinutes) / 60;
-    return swing * Math.sin((t / 24) * 2 * Math.PI + seed) + swing * 0.35 * Math.sin(t * 1.7 + seed * 2);
-  };
-  const end = wave(count);
-  const points: SeriesPoint[] = [];
-  for (let i = 0; i <= count; i++) {
-    const v = Number((value + wave(i) - end).toFixed(3));
-    const spread = swing * 0.12;
-    points.push({ t: new Date(now - (count - i) * stepMinutes * 60_000).toISOString(), v, lo: Number((v - spread).toFixed(3)), hi: Number((v + spread).toFixed(3)) });
-  }
-  return { stepMinutes, points };
-}
 
 export function summarize(points: readonly Pick<SeriesPoint, "v">[]) {
   if (points.length === 0) return null;

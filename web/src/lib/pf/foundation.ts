@@ -1,4 +1,7 @@
 import { supabase } from "../auth/supabase";
+import { isErpDemo } from "./demo-mode";
+import { demoClient } from "./demo";
+import { DEMO_READ_ONLY } from "./demo/client";
 import { RACK_SPEC, holeId } from "./facility";
 import { SHELVES, slotId } from "./chamber";
 import type { Lang } from "../i18n-core";
@@ -605,6 +608,7 @@ const MESSAGES_ID: Record<string, string> = {
   "Request not found or already decided": "Pengajuan tidak ditemukan atau sudah diputuskan.",
   "Your own request must be decided by someone else": "Pengajuan Anda sendiri harus diputuskan orang lain.",
   "Write the reason for rejecting": "Tulis alasan penolakan.",
+  [DEMO_READ_ONLY]: "Ini versi demo: tidak ada yang disimpan. Buka Plant Factory yang asli untuk mencatat data sungguhan.",
 };
 
 /**
@@ -615,7 +619,9 @@ export function erpMessage(message: string, lang: Lang = "en"): string {
   return (lang === "id" ? MESSAGES_ID[message] : undefined) ?? message;
 }
 
+/** The database, or in the demo its made-up stand-in, which never writes (lib/pf/demo). */
 export function db() {
+  if (isErpDemo()) return demoClient();
   if (!supabase) throw new ErpDataError("Supabase is not configured in this environment.", true);
   return supabase;
 }

@@ -421,7 +421,7 @@ export default function ErpDashboard() {
         today: store.today,
         batches: batchWork(store),
         freeHoles: store.freeCapacity(),
-        sanitation: store.mode === "sample" ? [] : store.tiersInSanitation(),
+        sanitation: store.tiersInSanitation(),
         planned: records.data?.planned.map((b) => ({ id: b.id, code: b.code, crop: batchLabel(b) })) ?? null,
         lots: records.data ? [...records.data.lots, ...(stock.data?.lots.map((l) => ({ id: l.id, lot_no: l.lot_no, qty_on_hand: l.qty_on_hand, unit: l.unit as never, expiry_date: l.expiry_date, itemName: l.item_name })) ?? [])] : null,
         lowStock: stock.data?.items.filter((i) => i.active && i.below_reorder).map((i) => ({ id: i.id, name: i.name, left: formatQty(i.usable_qty, i.unit, lang), minimum: formatQty(i.reorder_point ?? 0, i.unit, lang) })),
