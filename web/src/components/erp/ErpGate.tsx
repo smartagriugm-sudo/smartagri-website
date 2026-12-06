@@ -4,12 +4,16 @@ import { body, display } from "../../lib/fonts";
 import AgroGate from "../agrosphere/AgroGate";
 import SiteHeader from "../SiteHeader";
 import { useT } from "../../lib/i18n";
+import { isErpDemo } from "../../lib/pf/demo-mode";
 
 // The ERP's door: signed in, onboarded and approved, and given the Plant Factory
 // (an ERP role, see supabase/agrosphere.sql), or no entry. Unlike the rest
 // of the site it stays shut on a deployment with no Supabase settings, since an
 // open gate there would show the ERP to anyone. Only `npm run dev` may run
 // without them. RLS still protects the data behind this.
+//
+// The demo (made-up records, lib/pf/demo) opens to any signed-in, approved account,
+// partners included: it never reaches the database.
 export default function ErpGate({ children }: { children: ReactNode }) {
   const { isConfigured } = useAuth();
   const t = useT();
@@ -26,5 +30,5 @@ export default function ErpGate({ children }: { children: ReactNode }) {
       </main>
     );
   }
-  return <AgroGate app="plant-factory">{children}</AgroGate>;
+  return isErpDemo() ? <AgroGate>{children}</AgroGate> : <AgroGate app="plant-factory">{children}</AgroGate>;
 }

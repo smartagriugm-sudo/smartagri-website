@@ -3,7 +3,8 @@ import { Loader2 } from "lucide-react";
 import { useAuth } from "../../lib/auth/auth";
 import { isAuthConfigured, supabase } from "../../lib/auth/supabase";
 import { body, display } from "../../lib/fonts";
-import { ErpDataError, accessOf, erpMessage, toErpError, type ErpAccess } from "../../lib/pf/foundation";
+import { ERP_ROLES, ErpDataError, accessOf, erpMessage, toErpError, type ErpAccess } from "../../lib/pf/foundation";
+import { isErpDemo } from "../../lib/pf/demo-mode";
 import { localeOf, useLang, useT, type Lang } from "../../lib/i18n";
 import { Card, Note } from "./ui";
 
@@ -40,14 +41,18 @@ export function useLoad<T>(load: () => Promise<T>, deps: readonly unknown[] = []
   return { ...state, reload };
 }
 
+/** Every role, so the demo shows every screen; its client refuses every write. */
+const DEMO_ACCESS = accessOf(ERP_ROLES.map((r) => r.key), true);
+
 /** What the signed-in person may do. RLS has the last word; this only decides what is offered. */
 export function useErpAccess(): ErpAccess {
   const { user, account } = useAuth();
   const userId = user?.id ?? null;
   const [roles, setRoles] = useState<string[]>([]);
+  const demo = isErpDemo();
 
   useEffect(() => {
-    if (!supabase || !userId) return;
+    if (demo || !supabase || !userId) return;
     let live = true;
     void supabase
       .from("pf_user_role")
@@ -59,10 +64,10 @@ export function useErpAccess(): ErpAccess {
     return () => {
       live = false;
     };
-  }, [userId]);
+  }, [userId, demo]);
 
   const isAdmin = !!account?.isAdmin;
-  return useMemo(() => accessOf(roles, isAdmin), [roles, isAdmin]);
+  return useMemo(() => (demo ? DEMO_ACCESS : accessOf(roles, isAdmin)), [roles, isAdmin, demo]);
 }
 
 export function ErpPage({ eyebrow, title, sub, actions, children }: { eyebrow: string; title: string; sub?: string; actions?: ReactNode; children: ReactNode }) {

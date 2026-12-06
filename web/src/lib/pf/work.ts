@@ -38,7 +38,7 @@ export function notifications(store: ErpStore, lang: Lang = "en"): WorkItem[] {
     lang,
     batches: batchWork(store),
     freeHoles: store.freeCapacity(),
-    sanitation: store.mode === "sample" ? [] : store.tiersInSanitation(),
+    sanitation: store.tiersInSanitation(),
     planned: null,
     lots: null,
     setup: null,

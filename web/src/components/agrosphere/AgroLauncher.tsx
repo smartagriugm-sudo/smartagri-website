@@ -24,6 +24,7 @@ import {
 import { localeOf, useLang, useT, type Lang } from "../../lib/i18n";
 import AgrosphereMark from "../AgrosphereMark";
 import AgroHeader from "./AgroHeader";
+import { demoHref } from "../../lib/agrosphere-host";
 import {
   readingLabel,
   useLauncherData,
@@ -371,6 +372,8 @@ export default function AgroLauncher() {
             </ul>
           )}
         </section>
+
+        {(access.state === "ready" || access.state === "open") && <DemoStrip />}
       </div>
 
       <footer className="mx-auto w-full max-w-[1200px] px-4 pb-6 text-[13px] text-neutral-500 sm:px-6">
@@ -387,6 +390,40 @@ export default function AgroLauncher() {
 }
 
 /* ------------------------------------------------------------------ cards */
+
+/**
+ * The demo Plant Factory, open to every account (partners included): made-up
+ * records for presentations, served without touching the database. A plain link,
+ * so the page loads fresh and the app knows it is in the demo.
+ */
+function DemoStrip() {
+  const t = useT();
+  const [href, setHref] = useState("/erp-demo");
+  useEffect(() => setHref(demoHref(window.location.hostname)), []);
+  return (
+    <a
+      href={href}
+      className="group mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[22px] border border-dashed border-[#0B6477]/25 bg-white/60 px-6 py-4 outline-none transition-colors hover:border-[#14919B]/60 hover:bg-white focus-visible:ring-4 focus-visible:ring-[#45DFB1]/40"
+    >
+      <span className="rounded-md bg-[#08313A] px-2 py-0.5 text-[13px] font-medium text-[#45DFB1]">Demo</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-medium tracking-[-0.01em] text-neutral-900" style={display}>
+          {t({ en: "Plant Factory demo", id: "Demo Plant Factory" })}
+        </span>
+        <span className="block text-[14px] leading-[1.5] text-neutral-600">
+          {t({
+            en: "Every screen filled with made-up records, for presentations and partners. Nothing is real and nothing is saved.",
+            id: "Semua layar terisi data karangan, untuk presentasi dan mitra. Tidak ada yang nyata dan tidak ada yang disimpan.",
+          })}
+        </span>
+      </span>
+      <span className="inline-flex items-center gap-1 text-[14px] font-medium text-[#0B6477] group-hover:underline">
+        {t({ en: "Open the demo", id: "Buka demo" })}
+        <ArrowRight className="h-4 w-4" />
+      </span>
+    </a>
+  );
+}
 
 // A card is a head, a body and a foot. On its own in the last row (`row`) it lays
 // them side by side as one strip instead of stretching a tall card across the page.

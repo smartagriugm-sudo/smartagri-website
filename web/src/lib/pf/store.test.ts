@@ -1,12 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHAMBER_LAMPS, CHAMBER_LIMITS, ChamberProvider, seedSlots, vpdOf } from "./chamber";
+import { CHAMBER_LAMPS, CHAMBER_LIMITS, ChamberProvider, blankSlots, vpdOf } from "./chamber";
+import { demoSnapshot } from "./demo";
 import type { BatchOverview, ErpSnapshot, OpenSlot } from "./batch";
 import { ErpStore } from "./store";
 
-const sample = () => {
+/** A store filled with the demo's records, as of a fixed day. */
+const demo = () => {
   const s = new ErpStore();
-  s.useSample();
+  s.applySnapshot(demoSnapshot(Date.UTC(2026, 11, 6, 3, 0, 0)));
   return s;
 };
 
@@ -22,7 +24,7 @@ describe.runIf(existsSync(manifestPath))("growth chamber data against the 3D mod
   };
 
   it("uses exactly the tray positions of the 3D model", () => {
-    const ours = seedSlots().map(({ id, shelf, position, row, column }) => ({ id, shelf, position, row, column }));
+    const ours = blankSlots().map(({ id, shelf, position, row, column }) => ({ id, shelf, position, row, column }));
     const theirs = manifest.slots.map(({ id, shelf, position, row, column }) => ({ id, shelf, position, row, column }));
     expect(ours).toEqual(theirs);
   });
@@ -40,29 +42,29 @@ describe.runIf(existsSync(manifestPath))("growth chamber data against the 3D mod
   });
 });
 
-describe("sample data", () => {
+describe("the demo's records", () => {
   it("gives no batch a place in both facilities at the start", () => {
-    const s = sample();
+    const s = demo();
     for (const b of s.batches.values()) {
       expect(s.holesOfBatch(b.code).length > 0 && s.traysOfBatch(b.code).length > 0, b.code).toBe(false);
     }
   });
 
   it("offers only tiers that can take the batch", () => {
-    const tiers = sample().tiersFor("B-121");
+    const tiers = demo().tiersFor("B-249");
     expect(tiers).toHaveLength(6);
-    expect(tiers.find((t) => t.rack === 1 && t.tier === 3)).toMatchObject({ code: "R1-T3", free: 80, blocked: null });
+    expect(tiers.find((t) => t.rack === 2 && t.tier === 3)).toMatchObject({ code: "R2-T3", free: 80, blocked: null });
     expect(tiers.find((t) => t.rack === 2 && t.tier === 1)?.blocked).toBe("Still in sanitation");
-    expect(tiers.find((t) => t.rack === 1 && t.tier === 1)?.blocked).toMatch(/B-112/);
+    expect(tiers.find((t) => t.rack === 1 && t.tier === 1)?.blocked).toMatch(/B-245/);
   });
 
   it("follows a batch through the lifecycle by where it is", () => {
-    const s = sample();
-    expect(s.phaseOf(s.batch("B-124")!)).toBe(0);
-    expect(s.phaseOf(s.batch("B-123")!)).toBe(1);
-    expect(s.phaseOf(s.batch("B-121")!)).toBe(2);
-    expect(s.phaseOf(s.batch("B-118")!)).toBe(3);
-    expect(s.phaseOf(s.batch("B-112")!)).toBe(4);
+    const s = demo();
+    expect(s.phaseOf(s.batch("B-251")!)).toBe(0);
+    expect(s.phaseOf(s.batch("B-250")!)).toBe(1);
+    expect(s.phaseOf(s.batch("B-249")!)).toBe(2);
+    expect(s.phaseOf(s.batch("B-247")!)).toBe(3);
+    expect(s.phaseOf(s.batch("B-245")!)).toBe(4);
   });
 });
 
@@ -137,11 +139,9 @@ describe("records from the database", () => {
     expect(s.phaseOf(s.batch("B-001")!)).toBe(4);
   });
 
-  it("drops the sample data once records arrive", () => {
-    const s = new ErpStore();
-    s.useSample();
-    expect(s.mode).toBe("sample");
-    expect(s.batches.size).toBeGreaterThan(0);
+  it("replaces earlier records entirely on the next load", () => {
+    const s = demo();
+    expect(s.batches.size).toBeGreaterThan(1);
     s.applySnapshot(snapshot);
     expect(s.batches.size).toBe(1);
     expect(s.pf.getHole("R1-T3-G1-H05")?.state).toBe("kosong");
@@ -154,14 +154,15 @@ describe("chamber monitoring", () => {
     expect(vpdOf(24, 100)).toBe(0);
   });
 
-  it("keeps the simulated climate near the reference and scales light with the lamps on", () => {
+  it("shows only what the sensors report, and invents nothing in between", () => {
     const c = new ChamberProvider();
-    c.lamps.set("LAMP-CH1-L1", false);
-    expect(c.climateSettled()).toBe(false);
-    for (let i = 0; i < 60; i++) c.stepClimate();
-    expect(c.climate.temp).toBeCloseTo(c.reference.temp, 0);
-    expect(c.climate.lux).toBeCloseTo(9000, 0);
-    expect(c.climateSettled()).toBe(true);
+    expect(c.liveClimate).toBe(false);
+    expect(c.known("temp")).toBeNull();
+    expect(c.readings()).toEqual({});
+    c.setLiveClimate({ temp: 24.6, rh: null, co2: null, lux: 11800 });
+    expect(c.known("temp")).toBe(24.6);
+    expect(c.known("rh")).toBeNull();
+    expect(Object.keys(c.readings())).toEqual(["suhu", "lux"]);
   });
 
   it("offers the ERP no way to command the device", () => {

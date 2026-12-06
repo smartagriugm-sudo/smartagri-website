@@ -22,7 +22,6 @@ import { useLang, useT, type Bi } from "../../lib/i18n";
 const MODE_CHIP: Record<StoreMode, { label: Bi; dot: string }> = {
   loading: { label: { en: "Loading data", id: "Memuat data" }, dot: "bg-[#8D9398]" },
   live: { label: { en: "Real data", id: "Data nyata" }, dot: "bg-[#0E9F6E]" },
-  sample: { label: { en: "Sample data", id: "Data contoh" }, dot: "bg-[#E0A526]" },
   error: { label: { en: "Could not load data", id: "Data tidak bisa dimuat" }, dot: "bg-[#D9433B]" },
 };
 
@@ -326,8 +325,12 @@ export function ProfileRow({ access }: { access: ErpAccess }) {
 function DataChip() {
   const store = useErpStore();
   const t = useT();
-  const live = store.mode === "live" && !store.monitoring?.latest.length;
-  const chip = live ? { ...MODE_CHIP.live, label: { en: "Real batches, sample climate", id: "Batch nyata, iklim contoh" } } : MODE_CHIP[store.mode];
+  const noSensors = store.mode === "live" && !store.monitoring?.latest.length;
+  const chip = store.demo
+    ? { label: { en: "Demo data", id: "Data demo" }, dot: "bg-[#E0A526]" }
+    : noSensors
+      ? { ...MODE_CHIP.live, label: { en: "Real data, no sensors yet", id: "Data nyata, belum ada sensor" } }
+      : MODE_CHIP[store.mode];
   return (
     <span role="status" className="hidden items-center gap-1.5 whitespace-nowrap rounded-md border border-[#0B6477]/12 px-2 py-1 text-[12.5px] text-[#36525A] 2xl:flex">
       <span className={`h-1.5 w-1.5 rounded-full ${chip.dot}`} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHART_GROUPS, METRIC_SCALE, axisTicks, conditionsAt, groupsAt, mergeSeries, metricColor, parseCustomRange, rowState, rowValue, sampleSeries, stepFor, summarize } from "./conditions";
+import { CHART_GROUPS, METRIC_SCALE, axisTicks, conditionsAt, groupsAt, mergeSeries, metricColor, parseCustomRange, rowState, rowValue, stepFor, summarize } from "./conditions";
 import type { Asset, LatestReading } from "./monitoring";
 
 const NOW = Date.UTC(2026, 10, 6, 6, 0, 0);
@@ -7,22 +7,23 @@ const asset = { id: "a", location_code: "PF01", status: "aktif", metrics: ["suhu
 const reading = { metric: "suhu", location_code: "PF01", value: 24.5, ts: "2026-11-06T06:00:00Z" } as LatestReading;
 
 describe("conditionsAt", () => {
-  it("shows sample values, marked as such, where no device is registered", () => {
+  it("shows the expected parameters empty, and says so, where no device is registered", () => {
     const c = conditionsAt("PF01", [], []);
-    expect(c.sample).toBe(true);
+    expect(c.noSensors).toBe(true);
+    expect(c.rows.every((r) => r.value === null)).toBe(true);
     expect(c.rows.map((r) => r.metric)).toEqual(["suhu", "rh", "vpd", "co2", "ph", "ec", "do", "suhu_larutan"]);
   });
 
   it("shows only what the devices send, and a blank for what has not arrived", () => {
     const c = conditionsAt("PF01", [asset], [reading]);
-    expect(c.sample).toBe(false);
+    expect(c.noSensors).toBe(false);
     expect(c.rows.map((r) => [r.metric, r.value])).toEqual([["suhu", 24.5], ["rh", null]]);
     expect(rowValue(c.rows[1])).toBe("-");
     expect(rowState(c.rows[1])).toBeNull();
   });
 
   it("does not borrow a device from the other place", () => {
-    expect(conditionsAt("CH1", [asset], [reading]).sample).toBe(true);
+    expect(conditionsAt("CH1", [asset], [reading]).noSensors).toBe(true);
   });
 
   it("reads a live value against the recipe's band", () => {
@@ -31,29 +32,16 @@ describe("conditionsAt", () => {
     expect(rowState(c.rows[1])).toBeNull();
   });
 
-  it("marks the sample pH above its band, as the facility screen's sample does", () => {
+  it("judges nothing it has no reading for", () => {
     const ph = conditionsAt("PF01", [], []).rows.find((r) => r.metric === "ph")!;
-    expect(rowState(ph)).toBe("tinggi");
+    expect(rowState(ph)).toBeNull();
+    expect(rowValue(ph)).toBe("-");
   });
 });
 
-describe("sampleSeries", () => {
-  it("ends on the sample value and spans the hours asked for", () => {
-    const { points, stepMinutes } = sampleSeries("suhu", 22.4, 24, NOW);
-    expect(stepMinutes).toBe(15);
-    expect(points).toHaveLength(97);
-    expect(points[points.length - 1].v).toBeCloseTo(22.4, 3);
-    expect(new Date(points[points.length - 1].t).getTime()).toBe(NOW);
-    expect(new Date(points[0].t).getTime()).toBe(NOW - 24 * 3_600_000);
-  });
-
-  it("gives the same past for the same inputs", () => {
-    expect(sampleSeries("rh", 68, 6, NOW)).toEqual(sampleSeries("rh", 68, 6, NOW));
-  });
-
+describe("stepFor", () => {
   it("keeps about the same number of points across spans", () => {
     expect([6, 24, 168, 720].map(stepFor)).toEqual([5, 15, 60, 240]);
-    for (const h of [6, 24, 168, 720]) expect(sampleSeries("co2", 800, h, NOW).points.length).toBeLessThan(200);
   });
 });
 

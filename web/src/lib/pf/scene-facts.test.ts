@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { chamberObjectFacts, factoryObjectFacts, holeFacts, slotFacts } from "./scene-facts";
+import { demoSnapshot } from "./demo";
+import { forceErpDemo } from "./demo-mode";
 import { ErpStore } from "./store";
 
 const store = () => {
   const s = new ErpStore();
-  s.useSample();
+  s.applySnapshot(demoSnapshot(Date.UTC(2026, 11, 6, 3, 0, 0)));
   return s;
 };
 
@@ -40,11 +42,23 @@ describe("scene facts", () => {
     expect(facts.rows).toContainEqual(["Already moved", "2 seedlings"]);
   });
 
-  it("marks a lamp's state as an example until devices report", () => {
+  it("claims no lamp state while the lamps are not connected", () => {
     const s = store();
     const facts = factoryObjectFacts(s, { id: "LAMP-R1-T1", type: "lamp", rack: 1, tier: 1 });
     expect(facts.title).toBe("Lamp, Rack 1 · Tier 1");
-    expect(facts.note).toContain("Sample");
+    expect(facts.state).toBeNull();
+    expect(facts.note).toContain("Not connected");
+  });
+
+  it("shows a lamp state in the demo", () => {
+    forceErpDemo(true);
+    try {
+      const s = store();
+      expect(s.demo).toBe(true);
+      expect(factoryObjectFacts(s, { id: "LAMP-R1-T1", type: "lamp", rack: 1, tier: 1 }).state?.label).toBeTruthy();
+    } finally {
+      forceErpDemo(null);
+    }
   });
 
   it("names the chamber's equipment", () => {

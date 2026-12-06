@@ -1,9 +1,10 @@
-import { blankSlots, ChamberProvider, seedSlots, type Slot, type SlotState } from "./chamber";
-import { BATCHES, DUMMY_TODAY, addDays, blankHoles, daysBetween, isPlanted, seedHoles, type Batch } from "./facility";
-import { ageOn, batchLabel, fetchErpSnapshot, holeStateOn, jakartaDate, phaseAt, trayState, transplantDay, type ErpSnapshot } from "./batch";
+import { blankSlots, ChamberProvider, type Slot, type SlotState } from "./chamber";
+import { addDays, blankHoles, daysBetween, isPlanted, type Batch } from "./facility";
+import { ageOn, batchLabel, fetchErpSnapshot, holeStateOn, jakartaDate, jakartaToday, phaseAt, trayState, transplantDay, type ErpSnapshot } from "./batch";
 import { fetchMonitoringIfInstalled, latestAt, type MonitoringSummary } from "./monitoring";
 import { ErpDataError, toErpError } from "./foundation";
 import { PfProvider, RACK_NUMBERS, TIER_NUMBERS } from "./provider";
+import { isErpDemo } from "./demo-mode";
 import type { Lang } from "../i18n-core";
 
 // The ERP's shared view of both facilities, for the dashboard and the 3D screens.
@@ -12,8 +13,10 @@ import type { Lang } from "../i18n-core";
 // fills both from the same snapshot. Writes happen on the batch pages, through
 // the database's functions, and reach here on the next load().
 //
-// Where the pf_* tables are not installed yet it shows the sample data instead,
-// and says so through `mode`.
+// In the demo (lib/pf/demo-mode.ts) the same loading reads the demo's made-up
+// records instead, so this class never needs to know which one it shows; `demo`
+// is there for the labels. Where the pf_* tables are not installed yet it shows
+// nothing and says so, rather than inventing numbers.
 
 export const LIFECYCLE_PHASES = [
   { label: "Sow", place: "CH1", labelId: "Semai", placeId: "CH1" },
@@ -38,7 +41,7 @@ export function blockedLabel(blocked: string, lang: Lang = "en") {
   return blocked;
 }
 
-export type StoreMode = "loading" | "live" | "sample" | "error";
+export type StoreMode = "loading" | "live" | "error";
 
 export type TierCapacity = {
   rack: number;
@@ -57,6 +60,10 @@ export class ErpStore {
   /** Location ids by code, for the writes that name a tier or a tray position. */
   locationIds = new Map<string, string>();
   mode: StoreMode = "loading";
+  /** The demo Plant Factory: made-up records, nothing is saved. */
+  readonly demo = isErpDemo();
+  /** The pf_* tables are not there yet (mode is "error"). */
+  notInstalled = false;
   /** False until a load has filled the caches. Their blanks are not real zeros. */
   hasData = false;
   /** Why the last load failed, while mode is "error". */
@@ -66,7 +73,7 @@ export class ErpStore {
   monitoringError: string | null = null;
   /** When the records on screen were read. */
   loadedAt: Date | null = null;
-  today = DUMMY_TODAY;
+  today = jakartaToday();
   revision = 0;
   /** Moves when the records change, not when the simulated climate ticks. */
   dataVersion = 0;
@@ -121,27 +128,12 @@ export class ErpStore {
       if (request === this.latestLoad) this.applySnapshot(snapshot);
     } catch (e) {
       if (request !== this.latestLoad) return;
-      if (e instanceof ErpDataError && e.notInstalled) {
-        this.useSample();
-      } else {
-        this.mode = "error";
-        this.loadError = toErpError(e).message;
-        this.dataVersion++;
-        this.emit();
-      }
+      this.mode = "error";
+      this.notInstalled = e instanceof ErpDataError && e.notInstalled;
+      this.loadError = toErpError(e).message;
+      this.dataVersion++;
+      this.emit();
     }
-  }
-
-  useSample() {
-    this.today = DUMMY_TODAY;
-    this.batches = new Map(BATCHES.map((b) => [b.code, { ...b, archived: { ...b.archived } }]));
-    this.pf.setHoles(seedHoles());
-    this.chamber.slots = new Map(seedSlots().map((s) => [s.id, s]));
-    this.mode = "sample";
-    this.hasData = true;
-    this.loadError = null;
-    this.dataVersion++;
-    this.emit();
   }
 
   applySnapshot({ today, batches, slots, phases, locations }: ErpSnapshot) {
@@ -221,6 +213,7 @@ export class ErpStore {
     this.chamber.slots = new Map(trays.map((s) => [s.id, s]));
 
     this.mode = "live";
+    this.notInstalled = false;
     this.hasData = true;
     this.loadError = null;
     this.loadedAt = new Date();

@@ -61,7 +61,7 @@ export default function MonitoringPage() {
     setRefreshing(false);
   };
 
-  if (store.mode === "sample" || (store.hasData && !summary && !store.monitoringError)) {
+  if (store.notInstalled || (store.hasData && !summary && !store.monitoringError)) {
     return (
       <ErpPage eyebrow={t({ en: "Monitoring", id: "Pemantauan" })} title={t({ en: "Conditions", id: "Kondisi" })}>
         <div className={`${panel} p-5`}>
@@ -171,7 +171,7 @@ export default function MonitoringPage() {
                 )}
                 {row && (
                   <div className="-mx-4 -mb-2 flex h-[420px] flex-col sm:h-[460px]">
-                    <ChartPane key={`${place}:${round}`} store={store} place={place} row={row} rows={rows} sample={false} />
+                    <ChartPane key={`${place}:${round}`} store={store} place={place} row={row} rows={rows} noSensors={false} />
                   </div>
                 )}
               </section>

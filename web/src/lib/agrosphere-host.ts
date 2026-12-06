@@ -28,6 +28,31 @@ const MAP: [publicPrefix: string, internalPrefix: string][] = [
   ['/plant-factory', '/erp'],
 ]
 
+/**
+ * The demo Plant Factory (made-up records, lib/pf/demo). Its pages are the /erp
+ * routes; only the address differs, and the address is what tells the app which
+ * one it is (lib/pf/demo-mode.ts). On agrosphere's host it is /plant-factory-demo,
+ * on the main site (and in development) /erp-demo.
+ */
+export const DEMO_PUBLIC_PATH = '/plant-factory-demo'
+export const DEMO_MAIN_PATH = '/erp-demo'
+const DEMO_INTERNAL_PATH = '/erp'
+
+/** Where the operational Plant Factory is, as a plain link from the demo (a full page load, so the app leaves demo mode). */
+export function operationalHref(hostname: string): string {
+  return isAgrosphereHost(hostname) ? '/plant-factory' : '/erp'
+}
+
+/** Where the demo is, as a plain link from anywhere on the same host. */
+export function demoHref(hostname: string): string {
+  return isAgrosphereHost(hostname) ? DEMO_PUBLIC_PATH : DEMO_MAIN_PATH
+}
+
+/** Whether an address (either host's) is the demo's. */
+export function isErpDemoAddress(path: string): boolean {
+  return under(path, DEMO_PUBLIC_PATH) || under(path, DEMO_MAIN_PATH)
+}
+
 /** `path` is `prefix` or below it, on a segment boundary (/indoor is not /indoor-farming). */
 export function under(path: string, prefix: string): boolean {
   return path === prefix || path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`)
@@ -63,7 +88,7 @@ export function toPublicPath(path: string): string | null {
 
 /** Whether an address on the agrosphere host is one of its pages (else it belongs on the main host). */
 export function isAgrosphereAddress(path: string): boolean {
-  if (isSharedPath(path)) return true
+  if (isSharedPath(path) || under(path, DEMO_PUBLIC_PATH)) return true
   if (MAP.some(([pub]) => under(path, pub))) return true
   const first = path.split('/')[1] ?? ''
   return AGROSPHERE_PAGES.includes(first)
@@ -91,6 +116,9 @@ const withPath = (url: URL, path: string, origin = url.origin) => new URL(path +
 
 /** Router input: the address in the bar -> the route to render. */
 export function rewriteInput(url: URL): URL | undefined {
+  for (const prefix of [DEMO_PUBLIC_PATH, DEMO_MAIN_PATH]) {
+    if (under(url.pathname, prefix)) return withPath(url, DEMO_INTERNAL_PATH + url.pathname.slice(prefix.length))
+  }
   if (!isAgrosphereHost(url.hostname)) return undefined
   const internal = toInternalPath(url.pathname)
   return internal === url.pathname ? undefined : withPath(url, internal)
@@ -101,7 +129,13 @@ export function rewriteInput(url: URL): URL | undefined {
  * agrosphere routes on the main site point at the agrosphere host; before then
  * they stay where they are, so nothing breaks while the domain is not set up.
  */
-export function rewriteOutput(url: URL, subdomainLive: boolean): URL | undefined {
+export function rewriteOutput(url: URL, subdomainLive: boolean, demo = false): URL | undefined {
+  if (demo && under(url.pathname, DEMO_INTERNAL_PATH)) {
+    const rest = url.pathname.slice(DEMO_INTERNAL_PATH.length)
+    if (isAgrosphereHost(url.hostname)) return withPath(url, DEMO_PUBLIC_PATH + rest)
+    const origin = subdomainLive ? agrosphereOrigin(url) : null
+    return origin ? withPath(url, DEMO_PUBLIC_PATH + rest, origin) : withPath(url, DEMO_MAIN_PATH + rest)
+  }
   if (isAgrosphereHost(url.hostname)) {
     const pub = toPublicPath(url.pathname)
     if (pub === null) return withPath(url, url.pathname, mainOrigin(url))
@@ -122,6 +156,17 @@ export function rewriteOutput(url: URL, subdomainLive: boolean): URL | undefined
  */
 export function redirectFor(url: URL, subdomainLive: boolean): string | null {
   const path = url.pathname
+  if (under(path, DEMO_MAIN_PATH)) {
+    const rest = path.slice(DEMO_MAIN_PATH.length)
+    if (isAgrosphereHost(url.hostname)) return withPath(url, DEMO_PUBLIC_PATH + rest).href
+    const origin = subdomainLive ? agrosphereOrigin(url) : null
+    return origin ? withPath(url, DEMO_PUBLIC_PATH + rest, origin).href : null
+  }
+  if (under(path, DEMO_PUBLIC_PATH) && !isAgrosphereHost(url.hostname)) {
+    const rest = path.slice(DEMO_PUBLIC_PATH.length)
+    const origin = subdomainLive ? agrosphereOrigin(url) : null
+    return (origin ? withPath(url, path, origin) : withPath(url, DEMO_MAIN_PATH + rest)).href
+  }
   if (isAgrosphereHost(url.hostname)) {
     if (isAgrospherePath(path)) return withPath(url, toPublicPath(path) ?? '/').href
     if (!isAgrosphereAddress(path)) return withPath(url, path, mainOrigin(url)).href

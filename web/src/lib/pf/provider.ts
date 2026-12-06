@@ -3,12 +3,13 @@ import { RACK_SPEC, blankHoles, type Hole } from "./facility";
 
 // The cache the 3D engine reads from. The engine only reads synchronously and
 // never calls an API, so ERP data is loaded outside it, stored here, and shown
-// by calling scene.refresh(). ErpStore fills it from the pf_* tables, or with the
-// sample data from facility.ts where those are not installed yet.
+// by calling scene.refresh(). ErpStore fills it from the pf_* tables (or, in the
+// demo, from its made-up records).
 //
-// Lamp and pump states are read-only on purpose. They stand for real devices,
-// so commands have to go through auth, permissions and confirmation on the
-// server, and these maps change only after the server confirms.
+// Lamps and pumps are not wired to the ERP yet: these maps only light the model,
+// and no screen presents them as a device's status outside the demo. Once they
+// are wired they stay read-only here, since commands have to go through auth,
+// permissions and confirmation on the server.
 export class PfProvider implements PlantFactoryProvider {
   holes = new Map<string, Hole>();
   lamps = new Map<string, boolean>();

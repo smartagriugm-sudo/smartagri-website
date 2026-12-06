@@ -105,15 +105,16 @@ export function factoryObjectFacts(store: ErpStore, o: ObjectLike, lang: Lang = 
     tank: say(lang, "Nutrient tank", "Tangki nutrisi"),
   };
   const on = o.type === "lamp" ? store.pf.lamps.get(o.id) : o.type === "pump" ? store.pf.pumps.get(o.id) : undefined;
-  const sample = o.type === "lamp" || o.type === "pump";
+  // Lamps and pumps are not wired to the ERP yet: only the demo shows them on or off.
+  const device = o.type === "lamp" || o.type === "pump";
   const label = o.type === "lamp" ? onOff(on, lang) : on ? say(lang, "In progress", "Berjalan") : say(lang, "Stopped", "Berhenti");
   return {
     title: titles[o.type] ?? o.id,
     sub: o.id,
-    state: sample ? { label, color: on ? "#0E9B7A" : "#8D9398" } : null,
+    state: device && store.demo ? { label, color: on ? "#0E9B7A" : "#8D9398" } : null,
     rows: [],
     progress: null,
-    note: o.assumed ? assumed(lang) : sample ? say(lang, "Sample status, not from the device yet.", "Status contoh, belum dari perangkat.") : "",
+    note: o.assumed ? assumed(lang) : device && !store.demo ? say(lang, "Not connected to the ERP yet, so its status is not known here.", "Belum terhubung ke ERP, jadi statusnya belum diketahui di sini.") : "",
   };
 }
 
@@ -127,9 +128,9 @@ export function chamberObjectFacts(store: ErpStore, o: ObjectLike, lang: Lang = 
         ? say(lang, "Microclimate sensor", "Sensor iklim mikro")
         : say(lang, "Growth chamber", "Growth chamber"),
     sub: o.id,
-    state: lamp ? { label: onOff(on, lang), color: on ? "#0E9B7A" : "#8D9398" } : null,
+    state: lamp && store.demo ? { label: onOff(on, lang), color: on ? "#0E9B7A" : "#8D9398" } : null,
     rows: [],
     progress: null,
-    note: o.assumed ? assumed(lang) : "",
+    note: o.assumed ? assumed(lang) : lamp && !store.demo ? say(lang, "Not connected to the ERP yet, so its status is not known here.", "Belum terhubung ke ERP, jadi statusnya belum diketahui di sini.") : "",
   };
 }
