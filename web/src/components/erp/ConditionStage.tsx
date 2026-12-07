@@ -64,11 +64,11 @@ function useConditions(store: ErpStore, place: PlaceCode) {
 /** The last day of every metric, for the numbers. Without sensors there is nothing to ask. */
 function useDays(store: ErpStore, place: PlaceCode, conditions: Conditions) {
   const placeId = store.locationIds.get(place);
-  const metrics = conditions.rows.map((r) => r.metric).join(",");
+  const metrics = conditions.rows.map((r) => (r.reported ? r.metric : `-${r.metric}`)).join(",");
   const load = useLoad(async () => {
     const entries = await Promise.all(
       conditions.rows.map(async (r): Promise<[string, Series | null]> => {
-        if (conditions.noSensors) return [r.metric, null];
+        if (!r.reported) return [r.metric, null];
         return [r.metric, placeId ? await fetchSeries(placeId, r.metric, 24) : null];
       }),
     );
@@ -104,7 +104,7 @@ function MetricRow({ row, day, selected, inChart, onPick }: { row: ConditionRow;
           {row.unit && <span className="ml-1 text-[13px] text-[#4F6B73]">{row.unit}</span>}
         </span>
         <span className="block truncate text-[12px] tabular-nums text-[#4F6B73]">
-          {range ? `${t({ en: "24 h", id: "24 jam" })}: ${formatValue(row.metric, range.min, lang)}–${formatValue(row.metric, range.max, lang)}` : t({ en: "24 h: no readings yet", id: "24 jam: belum ada data" })}
+          {!row.reported ? t({ en: "No sensor yet", id: "Belum ada sensor" }) : range ? `${t({ en: "24 h", id: "24 jam" })}: ${formatValue(row.metric, range.min, lang)}–${formatValue(row.metric, range.max, lang)}` : t({ en: "24 h: no readings yet", id: "24 jam: belum ada data" })}
         </span>
       </button>
     </li>
@@ -118,12 +118,12 @@ type ChartWindow = { from: number; to: number };
 /** The series of the given parameters over a window, from the sensors. */
 function useWindowSeries(store: ErpStore, place: PlaceCode, rows: readonly ConditionRow[], noSensors: boolean, window: ChartWindow) {
   const placeId = store.locationIds.get(place);
-  const metrics = rows.map((r) => r.metric).join(",");
+  const metrics = rows.map((r) => (r.reported ? r.metric : `-${r.metric}`)).join(",");
   const series = useLoad(async () => {
     const hours = Math.max(1, Math.ceil((Date.now() - window.from) / 3_600_000));
     const entries = await Promise.all(
       rows.map(async (r): Promise<[string, Series]> => {
-        const got = !noSensors && placeId ? await fetchSeries(placeId, r.metric, hours) : { stepMinutes: 5, points: [] };
+        const got = !noSensors && r.reported && placeId ? await fetchSeries(placeId, r.metric, hours) : { stepMinutes: 5, points: [] };
         return [r.metric, { ...got, points: got.points.filter((p) => { const t = new Date(p.t).getTime(); return t >= window.from && t <= window.to; }) }];
       }),
     );

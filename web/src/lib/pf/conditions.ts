@@ -1,9 +1,10 @@
 import { METRICS, formatValue, latestAt, metricInfo, metricLabel, metricsAt, rangeState, type Asset, type LatestReading, type PlaceCode, type RangeState, type RecipeTarget, type SeriesPoint } from "./monitoring";
 import type { Lang } from "../i18n-core";
 
-// What the front page reads about the air and the water at one facility. A place
-// with devices shows their readings, and only theirs. A place with none shows the
-// parameters it will have, empty, and says the sensors are not connected yet.
+// What the front page reads about the air and the water at one facility. The
+// microclimate and nutrient parameters a place is meant to measure always come first,
+// empty until a device reports them; anything else its devices send (a camera's
+// people count) follows. A place with no device says the sensors are not connected yet.
 
 export type ConditionRow = {
   metric: string;
@@ -11,6 +12,8 @@ export type ConditionRow = {
   unit: string;
   /** Null while no device reports it. */
   value: number | null;
+  /** A device at this place is registered to send this metric. */
+  reported: boolean;
   band: Pick<RecipeTarget, "low" | "high"> | null;
 };
 
@@ -25,12 +28,15 @@ const EXPECTED: Record<PlaceCode, readonly string[]> = {
 
 export function conditionsAt(place: PlaceCode, assets: readonly Asset[], latest: readonly LatestReading[], targetOf: (metric: string) => Pick<RecipeTarget, "low" | "high"> | null = () => null, lang: Lang = "en"): Conditions {
   const sent = metricsAt(assets, place);
-  const row = (metric: string, value: number | null): ConditionRow => {
+  const row = (metric: string): ConditionRow => {
     const info = metricInfo(metric);
-    return { metric, label: lang === "id" ? metricLabel(metric, lang) : info.label, unit: info.unit, value, band: targetOf(metric) };
+    const reported = sent.includes(metric);
+    const value = reported ? (latestAt(latest, place, metric)?.value ?? null) : null;
+    return { metric, label: lang === "id" ? metricLabel(metric, lang) : info.label, unit: info.unit, value, reported, band: targetOf(metric) };
   };
-  if (sent.length > 0) return { noSensors: false, rows: sent.map((metric) => row(metric, latestAt(latest, place, metric)?.value ?? null)) };
-  return { noSensors: true, rows: METRICS.filter((m) => EXPECTED[place].includes(m.key)).map((m) => row(m.key, null)) };
+  const expected = METRICS.map((m) => m.key as string).filter((k) => EXPECTED[place].includes(k));
+  const extra = sent.filter((k) => !EXPECTED[place].includes(k));
+  return { noSensors: sent.length === 0, rows: [...expected, ...extra].map(row) };
 }
 
 /** Minutes between points for a span, so a chart holds about the same number of them. */

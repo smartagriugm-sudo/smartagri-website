@@ -14,12 +14,25 @@ describe("conditionsAt", () => {
     expect(c.rows.map((r) => r.metric)).toEqual(["suhu", "rh", "vpd", "co2", "ph", "ec", "do", "suhu_larutan"]);
   });
 
-  it("shows only what the devices send, and a blank for what has not arrived", () => {
+  it("keeps the climate and nutrient parameters first, blank until a device reports them", () => {
     const c = conditionsAt("PF01", [asset], [reading]);
     expect(c.noSensors).toBe(false);
-    expect(c.rows.map((r) => [r.metric, r.value])).toEqual([["suhu", 24.5], ["rh", null]]);
+    expect(c.rows.map((r) => [r.metric, r.value, r.reported])).toEqual([
+      ["suhu", 24.5, true], ["rh", null, true], ["vpd", null, false], ["co2", null, false],
+      ["ph", null, false], ["ec", null, false], ["do", null, false], ["suhu_larutan", null, false],
+    ]);
     expect(rowValue(c.rows[1])).toBe("-");
     expect(rowState(c.rows[1])).toBeNull();
+  });
+
+  it("puts a camera's people count after the climate and nutrients, not in their place", () => {
+    const camera = { id: "cam", location_code: "PF01", status: "aktif", metrics: ["orang"] } as unknown as Asset;
+    const people = { metric: "orang", location_code: "PF01", value: 0, ts: "2026-11-06T06:00:00Z" } as LatestReading;
+    const c = conditionsAt("PF01", [camera], [people]);
+    expect(c.noSensors).toBe(false);
+    expect(c.rows[0].metric).toBe("suhu");
+    expect(c.rows.at(-1)).toMatchObject({ metric: "orang", value: 0, reported: true });
+    expect(c.rows.filter((r) => r.reported).map((r) => r.metric)).toEqual(["orang"]);
   });
 
   it("does not borrow a device from the other place", () => {

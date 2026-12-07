@@ -270,7 +270,7 @@ export default function FacilityViewer({ store, facility, onFacility, conditions
   const cards = [
     ...air.map((r) => {
       const state = rowState(r);
-      return { key: r.metric, label: r.label, value: rowValue(r, lang), unit: r.unit.replace(" RH", ""), sub: conditions.noSensors ? t({ en: "No sensor yet", id: "Belum ada sensor" }) : state ? stateWord(state, lang) : t({ en: "No reference", id: "Tanpa acuan" }), warn: state === "rendah" || state === "tinggi" };
+      return { key: r.metric, label: r.label, value: rowValue(r, lang), unit: r.unit.replace(" RH", ""), sub: !r.reported ? t({ en: "No sensor yet", id: "Belum ada sensor" }) : state ? stateWord(state, lang) : t({ en: "No reference", id: "Tanpa acuan" }), warn: state === "rendah" || state === "tinggi" };
     }),
     { key: "isi", label: isFactory ? t({ en: "Holes filled", id: "Lubang terisi" }) : t({ en: "Trays filled", id: "Tray terisi" }), value: store.hasData ? `${filled}` : "-", unit: `/${capacity}`, sub: isFactory ? "Plant factory" : t({ en: "Seedlings", id: "Persemaian" }), warn: false },
   ].slice(0, shownCards);
