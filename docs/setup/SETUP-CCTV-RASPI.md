@@ -208,6 +208,11 @@ Pi. Password Pi diminta dua kali (sekali bila login SSH sudah memakai kunci). Fi
 rahasia yang sudah terpasang tetap dipakai. Dari luar jaringan Pi, lewat Tailscale
 (bagian berikut), tambahkan `-Pi cctv-bridge`.
 
+> **Urutan saat format tiket berubah** (mis. tiket bercakupan `view`/`ptz`,
+> Desember 2026): perbarui **Pi dulu**, baru deploy situs. Gerbang baru masih
+> menerima tiket lama (hanya untuk menonton), tetapi gerbang lama menolak tiket
+> baru, sehingga deploy situs lebih dulu membuat semua kamera Offline.
+
 ## Akses dari jauh (Tailscale)
 
 Router, Pi, dan kamera ditaruh di plant factory (basement), sedangkan PC perawat di
@@ -407,6 +412,35 @@ itu, atau biarkan alarmnya lalu tekan **Saya tangani**.
   "Area ini dipantau CCTV dan penghitung orang otomatis".
 - Mematikan deteksi tanpa mematikan video: `sudo systemctl disable --now cctv-deteksi`.
 
+## Status kamera dan alarm offline
+
+Gerbang memeriksa setiap kamera setiap 60 detik: apakah kamera menjawab di port
+RTSP, dan apakah go2rtc mendapat gambar darinya. Pemeriksaan ini terpisah dari
+deteksi orang, jadi tetap jalan walau `cctv-deteksi` mati. Hasilnya dipakai di dua
+tempat:
+
+- **Panel kamera di ERP.** Saat video Offline, panel bertanya ke gerbang
+  (`/api/status`) lalu menjelaskan penyebabnya: Pi tidak menjawab (mati atau tanpa
+  internet), atau Pi menyala tetapi kamera tertentu tidak memberi gambar sejak jam
+  berapa dan kenapa.
+- **Alarm di ERP.** Untuk kamera yang punya token di `ingest-tokens` (token yang
+  sama dengan riwayat jumlah orang, `sudo cctv-kamera token <nama>`), gerbang
+  mengirim bacaan `kamera_online` (1 atau 0) tiap menit lewat `POST /api/pf/ingest`.
+
+Pengaturannya ada di `supabase/pf-presence.sql` (jalankan setelah
+`pf-monitoring.sql`, aman diulang): bacaan **Camera online** ditambahkan ke perangkat
+`CCTV-GROW` dan `CCTV-CONTROL`, dan aturan alarm **kritis bila di bawah 1 selama 3
+menit** dibuat untuk PF01 dan CR01. Aturan bisa diubah di halaman Alarm.
+
+| Kejadian | Yang tampil di ERP |
+|---|---|
+| Kamera mati, IP berubah, atau password salah, lebih dari 3 menit | Alarm kritis "Camera offline at PF01" untuk kamera itu, tertutup sendiri saat kamera kembali |
+| Pi mati, gerbang berhenti, atau internet plant factory putus | Perangkat kamera **Stopped sending** di dashboard dan halaman Perangkat (setelah 3 menit) |
+
+Cek apakah laporan sampai: `journalctl -u cctv-gateway -n 30`. Gerbang hanya
+mencatat perubahan, mis. `camera control_room: offline, ...` atau
+`report plant_factory: 401 ...` (token salah atau sudah diganti).
+
 ## Keamanan
 
 - File rahasia hanya ada di `/etc/cctv-bridge/` (pemilik `root`, grup `cctv`,
@@ -433,11 +467,13 @@ itu, atau biarkan alarmnya lalu tekan **Saya tangani**.
 | ERP: kamera ruang kontrol "Offline", grow room jalan | Kamera kedua belum didaftarkan, atau gerbang di Pi masih versi lama | `sudo cctv-kamera daftar`; perbarui Pi dengan `kirim-ke-pi.ps1` |
 | Tunnel tidak menjawab | Token salah, atau tunnel dihapus | `journalctl -u cctv-tunnel -n 30`; ganti token: `sudo nano /etc/cctv-bridge/tunnel-token`, restart |
 | Semua OK, ERP "Camera offline" | Domain ERP tidak ada di `CCTV_ORIGINS` | Tambahkan domainnya (lihat Pemakaian sehari-hari) |
-| Semua OK, gerbang menolak tiket | `CCTV_SECRET` di Vercel beda dengan Pi | Samakan isi `/etc/cctv-bridge/cctv-secret.txt` dengan Vercel |
+| Semua OK, gerbang menolak tiket | `CCTV_SECRET` di Vercel beda dengan Pi, atau gerbang di Pi lebih lama dari situs (belum mengenal tiket bercakupan) | Samakan isi `/etc/cctv-bridge/cctv-secret.txt` dengan Vercel |
 | Deteksi orang tidak menjawab | Model belum terunduh, atau OpenCV belum terpasang | `journalctl -u cctv-deteksi -n 30`; jalankan `kirim-ke-pi.ps1` lagi |
 | ERP tidak menampilkan jumlah orang, video jalan | Gerbang di Pi masih versi lama, atau `cctv-deteksi` mati | Perbarui Pi dengan `kirim-ke-pi.ps1`, lalu `sudo cctv-cek` |
 | `cctv-cek`: riwayat "token DITOLAK ERP" | Token diganti di ERP, atau perangkat dipensiunkan | Buat token baru di Perangkat, lalu `sudo cctv-kamera token <nama>` |
 | Benda terhitung sebagai orang | Ambang terlalu rendah | Naikkan `DETEKSI_SKOR` (lihat Deteksi orang) |
 | Orang di kamera langit-langit jarang terdeteksi | Gambar terbalik | Flip Screen di aplikasi Tuya, atau `DETEKSI_PUTAR` (lihat Deteksi orang) |
 | Pi restart sendiri | Daya kurang | Pakai adaptor resmi 27 W |
+| Log gerbang: `report <kamera>: refused: metrik kamera_online tidak terdaftar` | `pf-presence.sql` versi terbaru belum dijalankan | Jalankan `pf-monitoring.sql` lalu `pf-presence.sql` di Supabase |
+| Alarm kamera tidak pernah muncul, perangkat "Not sending yet" | Token belum disimpan di Pi | `sudo cctv-kamera token <nama>` (token dari halaman Perangkat) |
 | `cctv-bridge.local` tidak ditemukan | Windows belum mengenali nama `.local` | Pakai IP Pi dari halaman admin router |

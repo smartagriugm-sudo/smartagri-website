@@ -6,6 +6,7 @@
 #   sudo cctv-kamera ganti-ip <nama> <IP baru>  setelah IP kamera berubah
 #   sudo cctv-kamera hapus <nama>
 #   sudo cctv-kamera token <nama>               token perangkat ERP untuk riwayat jumlah orang
+#                                               dan status online kamera (alarm kamera offline)
 #                                               (dibuat di /erp/perangkat > Buat token; diketik tersembunyi)
 #
 # <nama> harus sama dengan "stream" kamera itu di web/src/lib/pf/cctv.ts:

@@ -32,7 +32,7 @@ import { ActionNote, DataState, ErpPage, Field, PrimaryButton, ReadOnlyNote, Sec
 import { Card, Note, Segmented } from "./ui";
 import { useLang, useT } from "../../lib/i18n";
 import { MATERIAL_BASES, fetchItems, fetchRecipeMaterials, formatQty, parseMaterialRows, saveRecipeMaterials, type MaterialBasis } from "../../lib/pf/inventory";
-import { METRICS, fetchRecipeTargets, formatBand, metricInfo, metricLabel, parseTargetRows, saveRecipeTargets, type RecipeTarget, type TargetRow } from "../../lib/pf/monitoring";
+import { METRICS, isStatusMetric, fetchRecipeTargets, formatBand, metricInfo, metricLabel, parseTargetRows, saveRecipeTargets, type RecipeTarget, type TargetRow } from "../../lib/pf/monitoring";
 
 // Versioned recipes. Only a draft can be edited: once active, a change means a
 // new version, so a batch can always say exactly which recipe it grew under.
@@ -182,7 +182,7 @@ function TargetsSection({ recipe, phases, canEdit }: { recipe: PfRecipe; phases:
 
 function TargetRows({ recipe, phase, list, editable, onSaved }: { recipe: PfRecipe; phase: string; list: RecipeTarget[]; editable: boolean; onSaved: () => Promise<void> }) {
   const text = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v));
-  const [rows, setRows] = useState<TargetRow[]>(METRICS.map((m) => {
+  const [rows, setRows] = useState<TargetRow[]>(METRICS.filter((m) => !isStatusMetric(m.key)).map((m) => {
     const found = list.find((x) => x.metric === m.key);
     return { metric: m.key, low: text(found?.low), target: text(found?.target), high: text(found?.high) };
   }));

@@ -72,6 +72,8 @@ export interface CctvTicket {
   base: string;
   ticket: string;
   expiresAt: number;
+  /** Whether this pass may turn the cameras (ERP roles that operate production). */
+  ptz: boolean;
 }
 
 /** Codecs go2rtc may send over MSE, in its own spelling; the browser keeps the ones it plays. */
@@ -139,16 +141,86 @@ export async function fetchTicket(): Promise<CctvTicket> {
   const body = (await res.json().catch(() => ({}))) as Partial<CctvTicket> & { error?: string };
   if (res.status === 503) throw new CctvError(body.error ?? "The camera is not set up yet.", "not_set_up");
   if (!res.ok || !body.base || !body.ticket || !body.expiresAt) throw new CctvError(body.error ?? "The camera pass was refused.", "not_allowed");
-  return { base: body.base, ticket: body.ticket, expiresAt: body.expiresAt };
+  return { base: body.base, ticket: body.ticket, expiresAt: body.expiresAt, ptz: body.ptz === true };
 }
 
+/** Said when a pass may watch but not turn; the panel puts it in the reader's language. */
+export const PTZ_REFUSED = "This account may watch the camera but not turn it.";
+
 export async function movePtz(t: CctvTicket, feed: CctvFeed, dir: PtzDir): Promise<void> {
+  if (!t.ptz) throw new CctvError(PTZ_REFUSED, "not_allowed");
   const res = await fetch(`${t.base}/api/ptz?cam=${encodeURIComponent(feed.stream ?? "")}&t=${encodeURIComponent(t.ticket)}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ dir }),
   });
+  if (res.status === 403) throw new CctvError(PTZ_REFUSED, "not_allowed");
   if (!res.ok) throw new CctvError("The camera did not answer.", "offline");
+}
+
+/* ---------------------------------------------------------------- bridge status */
+
+/** One camera as the gateway's own check last saw it (GET /api/status on the gateway). */
+export interface CameraCheck {
+  name: string;
+  online: boolean | null;
+  since: string | null;
+  checkedAt: string | null;
+  reason: string;
+}
+
+export interface BridgeStatus {
+  cameras: CameraCheck[];
+  bridge: { uptimeS: number; cpuTempC: number | null; load1: number; checkEveryS: number; reporting: string[] };
+}
+
+/** "down": the bridge did not answer; "unknown": it answered but is too old to have /api/status. */
+export type BridgeAnswer = { kind: "down" } | { kind: "unknown" } | { kind: "ok"; status: BridgeStatus };
+
+export async function fetchBridgeStatus(t: CctvTicket): Promise<BridgeAnswer> {
+  try {
+    const res = await fetch(`${t.base}/api/status?t=${encodeURIComponent(t.ticket)}`, { signal: AbortSignal.timeout(8000) });
+    if (res.status === 404) return { kind: "unknown" };
+    if (!res.ok) return { kind: "down" };
+    return { kind: "ok", status: (await res.json()) as BridgeStatus };
+  } catch {
+    return { kind: "down" };
+  }
+}
+
+const sinceText = (iso: string, lang: Lang) =>
+  new Date(iso).toLocaleString(lang === "id" ? "id-ID" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+
+const REASON_ID: Record<string, string> = {
+  "the camera does not answer on its video port (off, or its IP changed)": "kamera tidak menjawab di port video (mati, atau IP-nya berubah)",
+  "the camera answers but gives no picture (password, or go2rtc)": "kamera menjawab tetapi tidak memberi gambar (password, atau go2rtc)",
+};
+
+/**
+ * Why a camera's video stopped, from what the bridge says, in both languages;
+ * null when the bridge cannot tell, and the panel keeps its general words.
+ */
+export function offlineText(answer: BridgeAnswer, feed: CctvFeed): { en: string; id: string } | null {
+  if (answer.kind === "down") {
+    return {
+      en: "The bridge in the plant factory is not answering: it may be off or without internet. Trying again…",
+      id: "Bridge di plant factory tidak merespons: mungkin mati atau tanpa internet. Mencoba lagi…",
+    };
+  }
+  if (answer.kind === "unknown") return null;
+  const cam = answer.status.cameras.find((c) => c.name === feed.stream);
+  if (!cam) {
+    return {
+      en: "The bridge is on, but this camera is not registered on it (sudo cctv-kamera daftar). Trying again…",
+      id: "Bridge menyala, tetapi kamera ini tidak terdaftar di sana (sudo cctv-kamera daftar). Mencoba lagi…",
+    };
+  }
+  if (cam.online !== false) return null;
+  const reason = cam.reason || "no answer";
+  return {
+    en: `The bridge is on, but this camera has given no picture${cam.since ? ` since ${sinceText(cam.since, "en")}` : ""}: ${reason}. Trying again…`,
+    id: `Bridge menyala, tetapi kamera ini tidak memberi gambar${cam.since ? ` sejak ${sinceText(cam.since, "id")}` : ""}: ${REASON_ID[reason] ?? reason}. Mencoba lagi…`,
+  };
 }
 
 /* ------------------------------------------------------------- people seen */
