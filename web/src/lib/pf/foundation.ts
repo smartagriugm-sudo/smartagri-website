@@ -608,6 +608,7 @@ const MESSAGES_ID: Record<string, string> = {
   "Request not found or already decided": "Pengajuan tidak ditemukan atau sudah diputuskan.",
   "Your own request must be decided by someone else": "Pengajuan Anda sendiri harus diputuskan orang lain.",
   "Write the reason for rejecting": "Tulis alasan penolakan.",
+  "The demo has no stored files.": "Versi demo tidak menyimpan berkas.",
   [DEMO_READ_ONLY]: "Ini versi demo: tidak ada yang disimpan. Buka Plant Factory yang asli untuk mencatat data sungguhan.",
 };
 

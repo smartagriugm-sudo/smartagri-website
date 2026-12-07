@@ -128,7 +128,7 @@ export function LanguageSwitch({ className = "" }: { className?: string }) {
             aria-pressed={active}
             onClick={() => !active && setLang(code)}
             className={`rounded px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-[0.06em] transition-colors ${
-              active ? "bg-white/12 text-white" : "text-white/45 hover:text-white/80"
+              active ? "bg-white/12 text-white" : "text-white/60 hover:text-white/80"
             }`}
           >
             {code}

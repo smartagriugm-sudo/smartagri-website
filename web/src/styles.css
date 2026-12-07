@@ -12,8 +12,18 @@ body,
   min-height: 100%;
 }
 
-html {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* The brand stops at weight 600, so bold text uses it too (Inter 700 is not loaded). */
+@layer base {
+  b,
+  strong {
+    font-weight: 600;
+  }
 }
 
 /* Linear-style display tracking baseline; explicit tracking-[...] utilities

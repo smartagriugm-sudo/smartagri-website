@@ -1,3 +1,7 @@
+-- NOTE: this file's policies are the first, open version. accounts.sql and
+-- security-hardening.sql tighten them to active lab members. If you ever run this
+-- file again, run accounts.sql and security-hardening.sql again right after it.
+
 -- RAG knowledge base for the AI Assistant. Run once in the Supabase SQL editor
 -- (safe to re-run). Embeddings are 1024-dim (bge-m3).
 

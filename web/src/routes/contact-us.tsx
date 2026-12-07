@@ -172,7 +172,7 @@ function ChannelCard({ c, index }: { c: Channel; index: number }) {
             <ArrowUpRight className="h-4 w-4 text-[#0B6477] transition-[rotate,color] duration-300 group-hover:rotate-45 group-hover:text-[#45DFB1]" />
           )}
         </span>
-        <span className={`text-neutral-400 transition-colors duration-300 group-hover:text-[#45DFB1] ${META}`} style={body}>
+        <span className={`text-neutral-500 transition-colors duration-300 group-hover:text-[#45DFB1] ${META}`} style={body}>
           {label}
         </span>
         <span className="text-[15px] leading-relaxed text-neutral-800 transition-colors duration-300 group-hover:text-white" style={body}>
@@ -201,7 +201,7 @@ function ChannelCard({ c, index }: { c: Channel; index: number }) {
 }
 
 const inputClass =
-  "w-full rounded-xl border border-[#0B6477]/20 bg-white px-4 py-3 text-base text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-[#14919B] focus:ring-2 focus:ring-[#14919B]/30 transition-colors";
+  "w-full rounded-xl border border-[#0B6477]/20 bg-white px-4 py-3 text-base text-neutral-900 placeholder:text-neutral-500 outline-none focus:border-[#14919B] focus:ring-2 focus:ring-[#14919B]/30 transition-colors";
 
 const labelClass = "text-sm font-medium text-neutral-700";
 
@@ -624,7 +624,7 @@ function InquiryForm() {
               key={row.label}
               className="grid grid-cols-[120px_1fr] sm:grid-cols-[140px_1fr] gap-3 py-2.5 border-b border-neutral-100"
             >
-              <dt className="text-sm font-normal text-neutral-400" style={body}>
+              <dt className="text-sm font-normal text-neutral-500" style={body}>
                 {row.label}
               </dt>
               <dd
@@ -727,6 +727,7 @@ function InquiryForm() {
         </span>
         <input
           required
+          autoComplete="name"
           value={data.name}
           onChange={(e) => set({ name: e.target.value })}
           placeholder={t({ en: "Full name", id: "Nama lengkap" })}
@@ -742,6 +743,7 @@ function InquiryForm() {
         <input
           type="email"
           required
+          autoComplete="email"
           value={data.email}
           onChange={(e) => set({ email: e.target.value })}
           placeholder={t({ en: "you@example.com", id: "anda@contoh.com" })}
@@ -755,6 +757,7 @@ function InquiryForm() {
           {t({ en: "Organization", id: "Organisasi" })}
         </span>
         <input
+          autoComplete="organization"
           value={data.organization}
           onChange={(e) => set({ organization: e.target.value })}
           placeholder={t({
@@ -769,7 +772,7 @@ function InquiryForm() {
       <label className="flex flex-col gap-1.5">
         <span className={labelClass} style={body}>
           {t({ en: "Which research area fits your question?", id: "Bidang riset mana yang sesuai dengan pertanyaan Anda?" })}{" "}
-          <span className="font-normal text-neutral-400">{t({ en: "(optional)", id: "(opsional)" })}</span>
+          <span className="font-normal text-neutral-500">{t({ en: "(optional)", id: "(opsional)" })}</span>
         </span>
         <select
           value={data.area}
@@ -790,7 +793,7 @@ function InquiryForm() {
         <label key={field.key} className="flex flex-col gap-1.5">
           <span className={labelClass} style={body}>
             {t(field.label)}{" "}
-            <span className="font-normal text-neutral-400">{t({ en: "(optional)", id: "(opsional)" })}</span>
+            <span className="font-normal text-neutral-500">{t({ en: "(optional)", id: "(opsional)" })}</span>
           </span>
           {field.type === "select" ? (
             <select
@@ -825,13 +828,14 @@ function InquiryForm() {
       <div className="flex flex-col gap-1.5">
         <span className={labelClass} style={body}>
           {t({ en: "Technologies you're curious about", id: "Teknologi yang ingin Anda ketahui" })}{" "}
-          <span className="font-normal text-neutral-400">{t({ en: "(optional)", id: "(opsional)" })}</span>
+          <span className="font-normal text-neutral-500">{t({ en: "(optional)", id: "(opsional)" })}</span>
         </span>
         <div className="flex flex-wrap gap-2">
           {TECHNOLOGIES.map((tech) => {
             const selected = data.techs.includes(tech.label);
             return (
               <button
+                aria-pressed={selected}
                 type="button"
                 key={tech.id}
                 onClick={() => toggleTech(tech.label)}
@@ -870,7 +874,7 @@ function InquiryForm() {
           className={`${inputClass} resize-none overflow-hidden min-h-[140px]`}
           style={body}
         />
-        <span className="text-xs font-normal text-neutral-400" style={body}>
+        <span className="text-xs font-normal text-neutral-500" style={body}>
           {t({
             en: "The box grows as you type, and you can use line breaks to organize your question into paragraphs.",
             id: "Kotak ini membesar saat Anda mengetik, dan Anda dapat menekan Enter untuk membagi pertanyaan menjadi beberapa paragraf.",

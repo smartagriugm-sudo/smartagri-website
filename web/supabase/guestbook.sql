@@ -1,3 +1,7 @@
+-- NOTE: this file's policies are the first, open version. accounts.sql and
+-- security-hardening.sql tighten them to active lab members. If you ever run this
+-- file again, run accounts.sql and security-hardening.sql again right after it.
+
 -- Exhibition guest book. Visitors sign at the booth on /guestbook; the entries
 -- are read only by signed-in team members on /guestbook/admin. Run once in the
 -- Supabase SQL editor. RLS lets anyone (anonymous booth visitors) INSERT an

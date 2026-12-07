@@ -1,6 +1,7 @@
+import { AI_ASSISTANT_ENABLED } from '../../../src/lib/features'
 import { defineEventHandler, getRequestHeader, readBody } from 'h3'
 import { jsonResponse } from '../../../src/lib/ai/ollama'
-import { isAuthorized } from '../../../src/lib/ai/auth-guard'
+import { authorizeAi } from '../../../src/lib/ai/auth-guard'
 import { embedText } from '../../../src/lib/ai/embed'
 
 // POST /api/ai/ingest: add a team document to the RAG knowledge base. The
@@ -9,6 +10,8 @@ import { embedText } from '../../../src/lib/ai/embed'
 // own JWT (RLS, no service_role).
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL
 const ANON = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY
+
+const MAX_TEXT = 300_000
 
 function chunk(text: string, size = 1200, overlap = 150): string[] {
   const clean = text.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim()
@@ -21,26 +24,34 @@ function chunk(text: string, size = 1200, overlap = 150): string[] {
 }
 
 export default defineEventHandler(async (event) => {
-  const auth = getRequestHeader(event, 'authorization')
-  if (!(await isAuthorized(auth))) {
+  // Switched off with the AI pages (lib/features.ts), so nothing reaches Ollama meanwhile.
+  if (!AI_ASSISTANT_ENABLED) {
+    return jsonResponse({ error: 'Not found' }, 404)
+  }
+  // Only an active lab member gets this far, before any embedding work is spent.
+  const caller = await authorizeAi(getRequestHeader(event, 'authorization'))
+  if (!caller.ok) {
     return jsonResponse({ error: 'Unauthorized' }, 401)
   }
-  const token = auth?.startsWith('Bearer ') ? auth.slice(7) : ''
+  const token = caller.token
 
   const body = (await readBody(event).catch(() => null)) as {
     title?: unknown
     text?: unknown
     ref?: unknown
-    userId?: unknown
   } | null
 
   const title = typeof body?.title === 'string' ? body.title.trim().slice(0, 200) : ''
   const text = typeof body?.text === 'string' ? body.text : ''
   const ref = typeof body?.ref === 'string' ? body.ref : ''
-  const userId = typeof body?.userId === 'string' ? body.userId : null
+  // The uploader is the caller, never a name from the request.
+  const userId = caller.userId
 
   if (!title || !text.trim()) {
     return jsonResponse({ error: 'title and text are required' }, 400)
+  }
+  if (text.length > MAX_TEXT) {
+    return jsonResponse({ error: 'This document is too long. Split it into parts under 300,000 characters.' }, 413)
   }
   if (!SUPABASE_URL || !ANON || !token) {
     return jsonResponse({ error: 'Not configured' }, 500)

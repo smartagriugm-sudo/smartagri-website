@@ -159,7 +159,7 @@ export function AuthInput({ icon: Icon, label, ...rest }: { icon: LucideIcon; la
         <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" aria-hidden="true" />
         <input
           {...rest}
-          className="w-full rounded-xl border border-[#0B6477]/15 bg-white py-3 pl-10 pr-3.5 text-[15px] text-neutral-800 outline-none transition-[border-color,box-shadow] placeholder:text-neutral-400 focus:border-[#14919B] focus:shadow-[0_0_0_4px_rgba(69,223,177,0.18)]"
+          className="w-full rounded-xl border border-[#0B6477]/15 bg-white py-3 pl-10 pr-3.5 text-[16px] text-neutral-800 outline-none transition-[border-color,box-shadow] placeholder:text-neutral-500 focus:border-[#14919B] focus:shadow-[0_0_0_3px_rgba(20,145,155,0.35)]"
         />
       </span>
     </label>

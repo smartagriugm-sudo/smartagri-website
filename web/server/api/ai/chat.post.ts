@@ -1,14 +1,27 @@
+import { AI_ASSISTANT_ENABLED } from '../../../src/lib/features'
 import { defineEventHandler, getRequestHeader, readBody } from 'h3'
 import { CHAT_SYSTEM_PROMPT } from '../../../src/lib/ai/prompts'
 import { jsonResponse, streamChatCompletion } from '../../../src/lib/ai/ollama'
-import { isAuthorized } from '../../../src/lib/ai/auth-guard'
+import { authorizeAi } from '../../../src/lib/ai/auth-guard'
+import { AI_MODELS } from '../../../src/lib/ai/models'
 import { embedText } from '../../../src/lib/ai/embed'
 import { retrieveChunks } from '../../../src/lib/ai/retrieve'
 
 // POST /api/ai/chat: proxy for the chat assistant. The browser only ever
 // talks to this route, never to Ollama directly.
+// One on-prem GPU serves the whole lab, so a request is bounded: the models in the
+// picker only, and a conversation of at most 60 messages and 120,000 characters.
+const MAX_MESSAGES = 60
+const MAX_CHARS = 120_000
+const MODEL_IDS = new Set(AI_MODELS.map((m) => m.id))
+
 export default defineEventHandler(async (event) => {
-  if (!(await isAuthorized(getRequestHeader(event, 'authorization')))) {
+  // Switched off with the AI pages (lib/features.ts), so nothing reaches Ollama meanwhile.
+  if (!AI_ASSISTANT_ENABLED) {
+    return jsonResponse({ error: 'Not found' }, 404)
+  }
+  const caller = await authorizeAi(getRequestHeader(event, 'authorization'))
+  if (!caller.ok) {
     return jsonResponse({ error: 'Unauthorized' }, 401)
   }
 
@@ -27,9 +40,16 @@ export default defineEventHandler(async (event) => {
   if (!Array.isArray(messages) || messages.length === 0) {
     return jsonResponse({ error: 'messages array is required' }, 400)
   }
+  const chars = messages.reduce((n: number, m) => n + (typeof m?.content === 'string' ? m.content.length : 0), 0)
+  if (messages.length > MAX_MESSAGES || chars > MAX_CHARS) {
+    return jsonResponse({ error: 'This conversation is too long. Start a new chat.' }, 413)
+  }
+  if (!messages.every((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')) {
+    return jsonResponse({ error: 'Each message needs a user or assistant role and text' }, 400)
+  }
 
   // Optional model override (the client model picker). Falls back to AI_MODEL.
-  const model = typeof body?.model === 'string' ? body.model : undefined
+  const model = typeof body?.model === 'string' && MODEL_IDS.has(body.model) ? body.model : undefined
 
   // Optional per-user personalization (from the profile page) appended to the
   // prompt. Each field is trimmed and length-capped to bound prompt size.
@@ -66,7 +86,7 @@ export default defineEventHandler(async (event) => {
   if (query) {
     const embedding = await embedText(query)
     if (embedding) {
-      const chunks = await retrieveChunks(embedding, 5)
+      const chunks = await retrieveChunks(embedding, 5, caller.token)
       if (chunks.length > 0) {
         const sources = chunks
           .map((c, i) => `[${i + 1}] ${c.title ?? 'Source'}\n${c.content}`)

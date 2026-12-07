@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Expand } from "lucide-react";
+import { fullPhotoFallback, galleryThumb } from "../lib/assets";
 import { body } from "../lib/fonts";
 import { useT } from "../lib/i18n";
 import PhotoLightbox from "./PhotoLightbox";
@@ -66,7 +67,8 @@ export default function BentoGallery({
             className={`group relative flex items-end overflow-hidden rounded-2xl border border-[#0B6477]/10 bg-[#0B6477] p-4 text-left shadow-[0_14px_40px_-28px_rgba(8,49,58,0.45)] transition-shadow duration-500 hover:shadow-[0_24px_50px_-24px_rgba(8,49,58,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14919B] focus-visible:ring-offset-2 ${SPANS[i % SPANS.length]}`}
           >
             <img
-              src={src}
+              src={galleryThumb(src)}
+              onError={fullPhotoFallback(src)}
               alt=""
               loading={i < 7 ? "eager" : "lazy"}
               decoding="async"

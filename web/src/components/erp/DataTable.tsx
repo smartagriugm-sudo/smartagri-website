@@ -66,6 +66,7 @@ export default function DataTable<T>({
   onOpen,
   selected,
   searchText,
+  rowLabel,
   searchLabel: searchLabelProp,
   pills,
   filters,
@@ -85,6 +86,8 @@ export default function DataTable<T>({
   onOpen?: (row: T) => void;
   selected?: string | null;
   searchText?: (row: T) => string;
+  /** What a row's link is called for a screen reader. Defaults to its search text. */
+  rowLabel?: (row: T) => string;
   searchLabel?: string;
   pills?: Pill<T>[];
   filters?: Filter<T>[];
@@ -167,10 +170,10 @@ export default function DataTable<T>({
                 {[{ key: "all", label: t({ en: "All", id: "Semua" }), match: () => true } as Pill<T>, ...pills].map((p) => {
                   const on = pill === p.key;
                   return (
-                    <button key={p.key} type="button" aria-pressed={on} onClick={() => setPill(p.key)} className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${on ? "border-transparent bg-[#08313A] text-white" : "border-[#0B6477]/15 bg-white text-[#36525A] hover:border-[#0B6477]/40"}`}>
+                    <button key={p.key} type="button" aria-pressed={on} onClick={() => setPill(p.key)} className={`inline-flex shrink-0 items-center gap-2 min-h-[44px] rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors lg:min-h-0 ${on ? "border-transparent bg-[#08313A] text-white" : "border-[#0B6477]/15 bg-white text-[#36525A] hover:border-[#0B6477]/40"}`}>
                       {p.dot && <span className="h-1.5 w-1.5 rounded-full" style={{ background: p.dot }} />}
                       {p.label}
-                      <span className={on ? "text-white/60" : "text-[#8FA3A8]"}>{base.filter(p.match).length}</span>
+                      <span className={on ? "text-white/70" : "text-[#4F6B73]"}>{base.filter(p.match).length}</span>
                     </button>
                   );
                 })}
@@ -206,9 +209,9 @@ export default function DataTable<T>({
               </div>
             )}
             <div className="flex min-h-[20px] items-center justify-between gap-3">
-              <p className={`${META} text-[#6B8187]`}>{shown.length === rows.length ? `${rows.length} ${noun}` : t({ en: `${shown.length} of ${rows.length} ${noun}`, id: `${shown.length} dari ${rows.length} ${noun}` })}</p>
+              <p className={`${META} text-[#4F6B73]`}>{shown.length === rows.length ? `${rows.length} ${noun}` : t({ en: `${shown.length} of ${rows.length} ${noun}`, id: `${shown.length} dari ${rows.length} ${noun}` })}</p>
               {filtersOn && (
-                <button type="button" onClick={reset} className={`group inline-flex items-center gap-1.5 text-[#0B6477] ${META}`}>
+                <button type="button" onClick={reset} className={`group inline-flex min-h-[44px] items-center gap-1.5 text-[#0B6477] lg:min-h-0 ${META}`}>
                   <RotateCcw className="h-3.5 w-3.5 transition-transform duration-500 group-hover:-rotate-180" />
                   {t({ en: "Reset filters", id: "Reset filter" })}
                 </button>
@@ -237,14 +240,14 @@ export default function DataTable<T>({
             <div className="hidden items-center gap-4 border-b border-[#0B6477]/10 bg-[#F3F7F6]/70 px-4 py-2.5 md:grid" style={{ gridTemplateColumns: template }}>
               {columns.map((c) => {
                 const active = sort?.key === c.key;
-                const cls = `inline-flex min-w-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] ${c.align === "right" ? "justify-self-end" : ""}`;
+                const cls = `inline-flex min-w-0 items-center gap-1.5 text-[12px] font-medium ${c.align === "right" ? "justify-self-end" : ""}`;
                 return c.sort ? (
-                  <button key={c.key} type="button" onClick={() => toggleSort(c.key)} className={`${cls} transition-colors ${active ? "text-[#0B6477]" : "text-[#6B8187] hover:text-[#36525A]"}`}>
+                  <button key={c.key} type="button" onClick={() => toggleSort(c.key)} aria-label={active ? t({ en: `${c.label}, sorted ${sort?.dir === "desc" ? "descending" : "ascending"}`, id: `${c.label}, diurutkan ${sort?.dir === "desc" ? "menurun" : "menaik"}` }) : undefined} className={`${cls} transition-colors ${active ? "text-[#0B6477]" : "text-[#4F6B73] hover:text-[#0F2F36]"}`}>
                     <span className="truncate">{c.label}</span>
                     <SortIcon active={!!active} dir={sort?.dir ?? "asc"} />
                   </button>
                 ) : (
-                  <span key={c.key} className={`${cls} text-[#6B8187]`}><span className="truncate">{c.label}</span></span>
+                  <span key={c.key} className={`${cls} text-[#4F6B73]`}><span className="truncate">{c.label}</span></span>
                 );
               })}
               {opens && <span />}
@@ -256,10 +259,12 @@ export default function DataTable<T>({
                 const link = rowLink?.(r);
                 const cover = "absolute inset-0 z-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#14919B]";
                 const title = columns.find((c) => c.phone === "title");
+                // Each row's link names its row, so a screen reader hears more than "Open" fifty times.
+                const named = `${t({ en: "Open", id: "Buka" })} ${(rowLabel?.(r) ?? searchText?.(r) ?? "").trim().slice(0, 80)}`.trim();
                 return (
                   <li key={key} className={`group relative border-b border-[#0B6477]/8 transition-colors last:border-b-0 ${on ? "bg-[#EEF5F5]" : opens ? "hover:bg-[#F3F7F6]" : ""}`}>
                     {opens && <span className={`absolute inset-y-0 left-0 w-[3px] bg-[#14919B] transition-opacity ${on ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`} />}
-                    {link ? <Link to={link} className={cover} aria-label={t({ en: "Open", id: "Buka" })} /> : onOpen ? <button type="button" onClick={() => onOpen(r)} aria-pressed={on} className={cover} aria-label={t({ en: "Open", id: "Buka" })} /> : null}
+                    {link ? <Link to={link} className={cover} aria-label={named} /> : onOpen ? <button type="button" onClick={() => onOpen(r)} aria-pressed={on} className={cover} aria-label={named} /> : null}
                     {/* Desktop */}
                     <div className="pointer-events-none relative hidden items-center gap-4 px-4 py-3 md:grid" style={{ gridTemplateColumns: template }}>
                       {columns.map((c) => (
@@ -275,7 +280,7 @@ export default function DataTable<T>({
                     <div className="pointer-events-none relative space-y-2 px-4 py-3 md:hidden">
                       {title && <div className="min-w-0">{title.cell(r)}</div>}
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-[#36525A]">
-                        {columns.filter((c) => c !== title && c.phone !== "hidden").map((c) => <div key={c.key} className={`min-w-0 ${c.interactive ? "pointer-events-auto" : ""}`}>{c.cell(r)}</div>)}
+                        {columns.filter((c) => c !== title && c.phone !== "hidden").map((c) => <div key={c.key} className={`flex min-w-0 items-center gap-1 ${c.interactive ? "pointer-events-auto" : ""}`}>{c.label && !c.interactive && <span className="text-[#4F6B73]">{c.label}:</span>}{c.cell(r)}</div>)}
                       </div>
                     </div>
                   </li>
@@ -286,7 +291,7 @@ export default function DataTable<T>({
         )}
         {shown.length > limit && (
           <div className="border-t border-[#0B6477]/10 p-3 text-center">
-            <button type="button" onClick={() => setLimit(limit + PAGE)} className="min-h-[44px] text-[14px] font-medium text-[#0B6477] hover:underline sm:min-h-[24px]">{t({ en: `Show ${Math.min(PAGE, shown.length - limit)} more`, id: `Tampilkan ${Math.min(PAGE, shown.length - limit)} lagi` })}</button>
+            <button type="button" onClick={() => setLimit(limit + PAGE)} className="min-h-[44px] text-[14px] font-medium text-[#0B6477] hover:underline lg:min-h-[24px]">{t({ en: `Show ${Math.min(PAGE, shown.length - limit)} more`, id: `Tampilkan ${Math.min(PAGE, shown.length - limit)} lagi` })}</button>
           </div>
         )}
       </div>

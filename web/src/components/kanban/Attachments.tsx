@@ -259,9 +259,13 @@ const SMALL =
   "inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#F3F7F6] px-3 text-sm text-neutral-700 transition-colors hover:bg-[#E6EFED]";
 const MENU_ITEM = "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm text-neutral-700 hover:bg-[#F3F7F6]";
 
-// Files open through a fresh signed URL; links open as they are.
+// Files open through a fresh signed URL; links open as they are, but only web links:
+// a row written straight to the database could hold a javascript: address.
 export async function openAttachment(a: KanbanAttachment) {
-  if (a.url) return void window.open(a.url, "_blank", "noopener,noreferrer");
+  if (a.url) {
+    if (/^https?:/i.test(a.url.trim())) window.open(a.url, "_blank", "noopener,noreferrer");
+    return;
+  }
   if (!a.storage_path) return;
   const urls = await signedUrls([a.storage_path], 60 * 10);
   const href = urls[a.storage_path];

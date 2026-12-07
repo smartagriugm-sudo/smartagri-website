@@ -1,5 +1,6 @@
 // Server-only: similarity search over doc_chunks via the Supabase match_chunks
-// RPC (anon key; the function is SECURITY DEFINER). Returns [] on any failure,
+// RPC, as the signed-in caller, so the database's own lab-member check applies
+// (security-hardening.sql). Returns [] on any failure,
 // so the chat keeps working before the knowledge base is set up.
 const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL
 const anonKey =
@@ -16,15 +17,16 @@ export interface RetrievedChunk {
 export async function retrieveChunks(
   embedding: number[],
   matchCount = 5,
+  token = '',
 ): Promise<RetrievedChunk[]> {
-  if (!url || !anonKey || !embedding.length) return []
+  if (!url || !anonKey || !token || !embedding.length) return []
   try {
     const res = await fetch(`${url}/rest/v1/rpc/match_chunks`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         apikey: anonKey,
-        Authorization: `Bearer ${anonKey}`,
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
         query_embedding: embedding,

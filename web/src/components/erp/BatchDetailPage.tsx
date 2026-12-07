@@ -50,7 +50,7 @@ import BatchPicker3D, { MARK_LEGEND } from "./BatchPicker3D";
 import { fetchMembers, memberName } from "../../lib/pf/foundation";
 import { useErpStore } from "./ErpContext";
 import { blockedLabel } from "../../lib/pf/store";
-import { ActionNote, DataState, ErpPage, Field, PrimaryButton, ReadOnlyNote, SecondaryButton, formatDateTime, inputClass, useAction, useErpAccess, useLoad } from "./page";
+import { ActionNote, ConfirmDelete, DataState, ErpPage, Field, PrimaryButton, ReadOnlyNote, SecondaryButton, formatDateTime, inputClass, useAction, useErpAccess, useLoad } from "./page";
 import { Bar, Card, Disclosure, Note, Rows, Segmented, StepStrip } from "./ui";
 import { localeOf, useLang, useT, type Lang } from "../../lib/i18n";
 
@@ -699,7 +699,7 @@ function LaborCard({ batch, open }: { batch: BatchOverview; open: boolean }) {
                         <span className="tabular-nums text-[#0F2F36]"> · {formatMinutes(r.minutes, lang)}</span>
                         <span className="block text-[13px] text-[#4F6B73]">{formatLongDate(r.work_date, lang)}{r.activity ? ` · ${r.activity}` : ""}</span>
                       </span>
-                      <button type="button" onClick={() => void action.run(async () => { await removeLabor(r.id); await entries.reload(); })} className="min-h-[44px] shrink-0 text-[13px] font-medium text-[#4F6B73] hover:text-[#B3362C] sm:min-h-[24px]">{t({ en: "Delete", id: "Hapus" })}</button>
+                      <ConfirmDelete className="shrink-0" busy={action.busy} label={t({ en: "Delete", id: "Hapus" })} confirm={t({ en: "Yes, delete", id: "Ya, hapus" })} onConfirm={() => void action.run(async () => { await removeLabor(r.id); await entries.reload(); })} />
                     </li>
                   ))}
                 </ul>

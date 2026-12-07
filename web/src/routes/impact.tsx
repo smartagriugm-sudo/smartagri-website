@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { Sprout, FlaskConical, Landmark } from "lucide-react";
-import { accent, body, display, serif } from "../lib/fonts";
+import { accent, body, display } from "../lib/fonts";
 import { stats } from "../components/Impact";
 import PageHero from "../components/PageHero";
 import SiteHeader from "../components/SiteHeader";
@@ -131,7 +131,7 @@ function ImpactPage() {
               ),
             })}
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {outcomes.map((outcome, i) => (
               <motion.div
                 key={outcome.title.en}
@@ -160,37 +160,6 @@ function ImpactPage() {
             ))}
           </div>
 
-          <motion.blockquote
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            className="max-w-[820px] mx-auto text-center"
-          >
-            <p
-              className="text-2xl md:text-3xl text-neutral-900 leading-snug"
-              style={serif}
-            >
-              {t({
-                en: "“Instead of guessing when to irrigate or treat crops, we now act on real data, like having an agronomist watching every plot, day and night.”",
-                id: "“Dulu kami menebak kapan harus mengairi atau merawat tanaman, sekarang kami bertindak berdasarkan data nyata, seperti punya ahli agronomi yang mengawasi setiap petak siang dan malam.”",
-              })}
-            </p>
-            <footer className="mt-6">
-              <span
-                className="text-lg text-black"
-                style={{ ...serif, fontStyle: "italic", fontWeight: 500 }}
-              >
-                Bayu Pratama,
-              </span>{" "}
-              <span
-                className="text-base font-normal text-black/50"
-                style={body}
-              >
-                {t({ en: "Farm Cooperative Lead, Sleman", id: "Ketua Koperasi Tani, Sleman" })}
-              </span>
-            </footer>
-          </motion.blockquote>
         </div>
       </section>
       <Footer />

@@ -19,8 +19,8 @@ const COPY = {
     title: { en: 'Join the', id: 'Bergabung dengan' },
     accentWord: { en: 'lab', id: 'lab' },
     subtitle: {
-      en: 'Create a SmartAgri account. A lab admin approves new accounts before the internal tools open.',
-      id: 'Buat akun SmartAgri. Admin lab menyetujui setiap akun baru sebelum fitur internal dapat dibuka.',
+      en: 'Create a smartagri account. A lab admin approves new accounts before the internal tools open.',
+      id: 'Buat akun smartagri. Admin lab menyetujui setiap akun baru sebelum fitur internal dapat dibuka.',
     },
     namePlaceholder: { en: 'As on your student or staff card', id: 'Sesuai kartu mahasiswa atau kartu pegawai' },
     emailPlaceholder: { en: 'you@ugm.ac.id', id: 'anda@ugm.ac.id' },
@@ -142,8 +142,8 @@ export default function SignUpView({ brand, redirect }: { brand: AuthBrand; redi
       {!isAuthConfigured ? (
         <p className="rounded-xl bg-[#F3F7F6] px-4 py-3 text-sm text-neutral-500">
           {t({
-            en: 'Sign-up is not configured yet. Please contact the SmartAgri team.',
-            id: 'Fitur pendaftaran belum dikonfigurasi. Silakan hubungi tim SmartAgri.',
+            en: 'Sign-up is not configured yet. Please contact the smartagri team.',
+            id: 'Fitur pendaftaran belum dikonfigurasi. Silakan hubungi tim smartagri.',
           })}
         </p>
       ) : sentTo ? (
@@ -224,9 +224,11 @@ export default function SignUpView({ brand, redirect }: { brand: AuthBrand; redi
               type="password"
               required
               autoComplete="new-password"
+              minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={t({ en: '8+ characters', id: 'Minimal 8 karakter' })}
+              title={t({ en: 'At least 8 characters', id: 'Minimal 8 karakter' })}
             />
             <AuthInput
               icon={KeyRound}

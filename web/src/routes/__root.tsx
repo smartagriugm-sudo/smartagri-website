@@ -1,4 +1,5 @@
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { MotionConfig } from 'framer-motion'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
@@ -67,7 +68,7 @@ export const Route = createRootRoute({
       },
       {
         rel: 'stylesheet',
-        href: 'https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap',
+        href: 'https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap',
       },
       {
         rel: 'stylesheet',
@@ -87,7 +88,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <LangProvider initial={lang}>
-          <AuthProvider>{children}</AuthProvider>
+          {/* Every framer-motion animation follows the visitor's reduced-motion setting. */}
+          <MotionConfig reducedMotion="user">
+            <AuthProvider>{children}</AuthProvider>
+          </MotionConfig>
         </LangProvider>
         <PageCurtain />
         <TanStackDevtools

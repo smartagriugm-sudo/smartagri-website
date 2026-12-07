@@ -19,6 +19,7 @@ import { Route as DemoRouteImport } from './routes/demo'
 import { Route as ErpRouteImport } from './routes/erp'
 import { Route as ExhibitionRouteImport } from './routes/exhibition'
 import { Route as FieldNotesRouteImport } from './routes/field-notes'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as GuestbookRouteImport } from './routes/guestbook'
 import { Route as ImpactRouteImport } from './routes/impact'
@@ -29,6 +30,7 @@ import { Route as LinksRouteImport } from './routes/links'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as PublicationsRouteImport } from './routes/publications'
 import { Route as ResearchRouteImport } from './routes/research'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as TeamRouteImport } from './routes/team'
@@ -162,6 +164,11 @@ const FieldNotesRoute = FieldNotesRouteImport.update({
   path: '/field-notes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GalleryRoute = GalleryRouteImport.update({
   id: '/gallery',
   path: '/gallery',
@@ -210,6 +217,11 @@ const PublicationsRoute = PublicationsRouteImport.update({
 const ResearchRoute = ResearchRouteImport.update({
   id: '/research',
   path: '/research',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -650,6 +662,7 @@ export interface FileRoutesByFullPath {
   '/erp': typeof ErpRouteWithChildren
   '/exhibition': typeof ExhibitionRoute
   '/field-notes': typeof FieldNotesRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/gallery': typeof GalleryRoute
   '/guestbook': typeof GuestbookRoute
   '/impact': typeof ImpactRoute
@@ -660,6 +673,7 @@ export interface FileRoutesByFullPath {
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/publications': typeof PublicationsRoute
   '/research': typeof ResearchRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/team': typeof TeamRoute
@@ -751,6 +765,7 @@ export interface FileRoutesByTo {
   '/demo': typeof DemoRoute
   '/exhibition': typeof ExhibitionRoute
   '/field-notes': typeof FieldNotesRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/gallery': typeof GalleryRoute
   '/guestbook': typeof GuestbookRoute
   '/impact': typeof ImpactRoute
@@ -761,6 +776,7 @@ export interface FileRoutesByTo {
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/publications': typeof PublicationsRoute
   '/research': typeof ResearchRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/team': typeof TeamRoute
@@ -854,6 +870,7 @@ export interface FileRoutesById {
   '/erp': typeof ErpRouteWithChildren
   '/exhibition': typeof ExhibitionRoute
   '/field-notes': typeof FieldNotesRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/gallery': typeof GalleryRoute
   '/guestbook': typeof GuestbookRoute
   '/impact': typeof ImpactRoute
@@ -864,6 +881,7 @@ export interface FileRoutesById {
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/publications': typeof PublicationsRoute
   '/research': typeof ResearchRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/team': typeof TeamRoute
@@ -960,6 +978,7 @@ export interface FileRouteTypes {
     | '/erp'
     | '/exhibition'
     | '/field-notes'
+    | '/forgot-password'
     | '/gallery'
     | '/guestbook'
     | '/impact'
@@ -970,6 +989,7 @@ export interface FileRouteTypes {
     | '/privacy-policy'
     | '/publications'
     | '/research'
+    | '/reset-password'
     | '/sign-in'
     | '/sign-up'
     | '/team'
@@ -1061,6 +1081,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/exhibition'
     | '/field-notes'
+    | '/forgot-password'
     | '/gallery'
     | '/guestbook'
     | '/impact'
@@ -1071,6 +1092,7 @@ export interface FileRouteTypes {
     | '/privacy-policy'
     | '/publications'
     | '/research'
+    | '/reset-password'
     | '/sign-in'
     | '/sign-up'
     | '/team'
@@ -1163,6 +1185,7 @@ export interface FileRouteTypes {
     | '/erp'
     | '/exhibition'
     | '/field-notes'
+    | '/forgot-password'
     | '/gallery'
     | '/guestbook'
     | '/impact'
@@ -1173,6 +1196,7 @@ export interface FileRouteTypes {
     | '/privacy-policy'
     | '/publications'
     | '/research'
+    | '/reset-password'
     | '/sign-in'
     | '/sign-up'
     | '/team'
@@ -1268,6 +1292,7 @@ export interface RootRouteChildren {
   ErpRoute: typeof ErpRouteWithChildren
   ExhibitionRoute: typeof ExhibitionRoute
   FieldNotesRoute: typeof FieldNotesRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   GalleryRoute: typeof GalleryRoute
   GuestbookRoute: typeof GuestbookRoute
   ImpactRoute: typeof ImpactRoute
@@ -1278,6 +1303,7 @@ export interface RootRouteChildren {
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   PublicationsRoute: typeof PublicationsRoute
   ResearchRoute: typeof ResearchRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   TeamRoute: typeof TeamRoute
@@ -1376,6 +1402,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FieldNotesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gallery': {
       id: '/gallery'
       path: '/gallery'
@@ -1444,6 +1477,13 @@ declare module '@tanstack/react-router' {
       path: '/research'
       fullPath: '/research'
       preLoaderRoute: typeof ResearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -2218,6 +2258,7 @@ const rootRouteChildren: RootRouteChildren = {
   ErpRoute: ErpRouteWithChildren,
   ExhibitionRoute: ExhibitionRoute,
   FieldNotesRoute: FieldNotesRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   GalleryRoute: GalleryRoute,
   GuestbookRoute: GuestbookRoute,
   ImpactRoute: ImpactRoute,
@@ -2228,6 +2269,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   PublicationsRoute: PublicationsRoute,
   ResearchRoute: ResearchRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   TeamRoute: TeamRoute,

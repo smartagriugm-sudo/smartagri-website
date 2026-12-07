@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { safeRedirect } from '../lib/auth/redirects'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, Ban, Check, Clock, Loader2, LogOut, RefreshCw, Sprout } from 'lucide-react'
@@ -22,10 +23,7 @@ import AuthGate from '../components/AuthGate'
 
 export const Route = createFileRoute('/welcome')({
   validateSearch: (search: Record<string, unknown>) => ({
-    redirect:
-      typeof search.redirect === 'string' && search.redirect.startsWith('/') && !search.redirect.startsWith('//')
-        ? search.redirect
-        : undefined,
+    redirect: safeRedirect(search.redirect),
   }),
   component: WelcomePage,
   head: ({ matches }) => {
@@ -36,7 +34,7 @@ export const Route = createFileRoute('/welcome')({
         { name: 'robots', content: 'noindex, nofollow' },
         {
           name: 'description',
-          content: l === 'id' ? 'Siapkan akun lab SmartAgri Anda.' : 'Set up your SmartAgri lab account.',
+          content: l === 'id' ? 'Siapkan akun lab smartagri Anda.' : 'Set up your smartagri lab account.',
         },
       ],
     }
@@ -116,8 +114,8 @@ function WelcomeContent() {
         <p className="text-center text-[15px] leading-relaxed text-neutral-600" style={body}>
           {rejected
             ? t({
-                en: 'A lab admin did not approve this account. If you think this is a mistake, contact the SmartAgri team.',
-                id: 'Admin lab tidak menyetujui akun ini. Jika menurut Anda ini keliru, silakan hubungi tim SmartAgri.',
+                en: 'A lab admin did not approve this account. If you think this is a mistake, contact the smartagri team.',
+                id: 'Admin lab tidak menyetujui akun ini. Jika menurut Anda ini keliru, silakan hubungi tim smartagri.',
               })
             : t({
                 en: 'This account is no longer active. Your earlier work stays in place; contact a lab admin to reactivate it.',

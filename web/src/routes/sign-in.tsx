@@ -14,7 +14,7 @@ export const Route = createFileRoute('/sign-in')({
         { name: 'robots', content: 'noindex, nofollow' },
         {
           name: 'description',
-          content: l === 'id' ? 'Masuk ke fitur internal SmartAgri untuk asisten peneliti.' : 'Sign in to the SmartAgri internal tools for research assistants.',
+          content: l === 'id' ? 'Masuk ke fitur internal smartagri untuk asisten peneliti.' : 'Sign in to the smartagri internal tools for research assistants.',
         },
       ],
     }

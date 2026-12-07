@@ -103,7 +103,7 @@ export function Readings({ title, items }: { title: string; items: Reading[] }) 
             <p className="text-[16px] font-semibold tracking-[-0.01em] text-[#0F2F36]">
               {r.value} <span className="text-[12px] font-normal text-[#4F6B73]">{r.unit}</span>
             </p>
-            {!r.ok && <p className="text-[12px] font-medium text-[#B26205]">{t({ en: "Out of range", id: "Di luar batas" })}</p>}
+            {!r.ok && <p className="text-[12px] font-medium text-[#8A5A07]">{t({ en: "Out of range", id: "Di luar batas" })}</p>}
           </div>
         ))}
       </div>
@@ -187,7 +187,8 @@ export function Rows({ rows }: { rows: [string, string][] }) {
 
 export function Note({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "warn" }) {
   const cls = tone === "warn" ? "bg-[#FFF6E5] text-[#8A5A07]" : "bg-[#F3F7F7] text-[#4F6B73]";
-  return <p role={tone === "warn" ? "alert" : undefined} className={`rounded-lg px-3 py-2 text-[12.5px] ${cls}`}>{children}</p>;
+  // Not an alert: a note is there from the start, and errors that arrive later use ActionNote.
+  return <p className={`rounded-lg px-3 py-2 text-[14px] leading-[1.45] ${cls}`}>{children}</p>;
 }
 
 export function PanelHeader({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: string }) {

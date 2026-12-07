@@ -19,7 +19,8 @@ Ringkasan naratif semua fitur yang sudah dibangun ada di `docs/STATUS-PENGEMBANG
   - Situs publik: `index` (landing), `research`, `technology`, `impact`, `publications`, `field-notes`,
     `gallery`, `team`, `exhibition`, `demo`, `about-us`, `contact-us` (peta + form yang membuka
     draf email via `mailto:`), `privacy-policy`, `terms-of-use`.
-  - Aplikasi: `ai/*`, `sign-in`, `sign-up`, `indoor-farming*` (termasuk dashboard operator),
+  - Aplikasi: `ai/*` (disembunyikan lewat `AI_ASSISTANT_ENABLED` di `lib/features.ts`), `sign-in`, `sign-up`,
+    `forgot-password`/`reset-password`, `indoor-farming*` (termasuk dashboard operator),
     `inventory*`, `guestbook*`, `links*`, `kanban*`, `erp*` (ERP Plant Factory).
   - agrosphere: `agrosphere` (launcher), `agrosphere.settings.access`, `agrosphere_.sign-in`,
     `agrosphere_.sign-up` (lihat bagian agrosphere di bawah).

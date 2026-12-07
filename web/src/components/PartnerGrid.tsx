@@ -139,7 +139,7 @@ function Cell({ partner, number }: { partner: Partner; number: number }) {
         }}
       />
       <span
-        className="relative text-[10px] font-medium uppercase tracking-[0.14em] text-neutral-400 transition-colors duration-300 md:text-[11px] group-hover:text-[var(--c)] group-focus-visible:text-[var(--c)] group-data-[active]:text-[var(--c)]"
+        className="relative text-[10px] font-medium uppercase tracking-[0.14em] text-neutral-500 transition-colors duration-300 md:text-[11px] group-hover:text-[var(--c)] group-focus-visible:text-[var(--c)] group-data-[active]:text-[var(--c)]"
         style={{ ...body, ["--c" as string]: text }}
       >
         {String(number).padStart(2, "0")} // {groupLabel(partner.group, lang)}
@@ -155,7 +155,7 @@ function Cell({ partner, number }: { partner: Partner; number: number }) {
             className="h-12 w-auto max-w-[78%] object-contain opacity-55 grayscale transition-[filter,opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0 group-data-[active]:scale-105 group-data-[active]:opacity-100 group-data-[active]:grayscale-0 md:h-14"
           />
         ) : (
-          <span className="text-lg font-semibold text-neutral-400" style={body}>
+          <span className="text-lg font-semibold text-neutral-500" style={body}>
             {partner.name}
           </span>
         )}
@@ -251,7 +251,7 @@ export default function PartnerGrid() {
           style={body}
         >
           {String(first).padStart(2, "0")}–{String(last).padStart(2, "0")}{" "}
-          <span className="text-neutral-400">
+          <span className="text-neutral-500">
             {t({
               en: `of ${ACTIVE_PARTNERS.length} partners`,
               id: `dari ${ACTIVE_PARTNERS.length} mitra`,

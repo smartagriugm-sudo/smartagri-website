@@ -1,3 +1,7 @@
+-- NOTE: this file's policies are the first, open version. accounts.sql and
+-- security-hardening.sql tighten them to active lab members. If you ever run this
+-- file again, run accounts.sql and security-hardening.sql again right after it.
+
 -- Link-in-bio analytics for the /links page. Run once in the Supabase SQL
 -- editor. Records one row per page view and per button click. Row Level
 -- Security lets anyone (anonymous visitors) INSERT an event, but only

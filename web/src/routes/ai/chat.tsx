@@ -14,8 +14,8 @@ export const Route = createFileRoute('/ai/chat')({
           name: 'description',
           content:
             l === 'id'
-              ? 'Asisten riset AI SmartAgri UGM untuk pertanyaan seputar pertanian presisi, penulisan akademik, dan analisis data.'
-              : 'SmartAgri UGM AI research assistant for questions on precision agriculture, academic writing, and data analysis.',
+              ? 'Asisten riset AI smartagri UGM untuk pertanyaan seputar pertanian presisi, penulisan akademik, dan analisis data.'
+              : 'smartagri UGM AI research assistant for questions on precision agriculture, academic writing, and data analysis.',
         },
       ],
     }

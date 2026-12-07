@@ -22,3 +22,6 @@ ds-bundle/
 .design-sync/ui-kit/dist/
 .design-sync/ui-kit/node_modules/
 .design-sync/ui-kit/ds.css
+
+# Gallery thumbnails, made by scripts/gallery-thumbs.mjs before dev and build
+public/brand/uploads/gallery/**/*.thumb.webp

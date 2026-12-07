@@ -161,8 +161,19 @@ function KnowledgePage() {
 
   const handleDelete = async (ref: string) => {
     if (!supabase) return
+    setMsg(null)
     setDocs((prev) => prev.filter((d) => d.ref !== ref))
-    await supabase.from('doc_chunks').delete().eq('ref', ref)
+    // Members remove their own uploads; an admin removes any (security-hardening.sql).
+    const { error, count } = await supabase.from('doc_chunks').delete({ count: 'exact' }).eq('ref', ref)
+    if (error || !count) {
+      setMsg({
+        kind: 'err',
+        text: t({
+          en: 'Only the person who uploaded this document, or a lab admin, can remove it.',
+          id: 'Hanya pengunggah dokumen ini, atau admin lab, yang bisa menghapusnya.',
+        }),
+      })
+    }
     void loadDocs()
   }
 
@@ -197,8 +208,8 @@ function KnowledgePage() {
             </h1>
             <p className="mt-2 text-sm text-neutral-500" style={body}>
               {t({
-                en: 'Add documents and notes for the AI Assistant to ground its answers on. Indexed privately to your SmartAgri knowledge base.',
-                id: 'Tambahkan dokumen dan catatan sebagai dasar jawaban Asisten AI. Diindeks secara privat ke basis pengetahuan SmartAgri Anda.',
+                en: 'Add documents and notes for the AI Assistant to ground its answers on. Only active lab members can read them.',
+                id: 'Tambahkan dokumen dan catatan sebagai dasar jawaban Asisten AI. Hanya anggota lab aktif yang bisa membacanya.',
               })}
             </p>
           </div>

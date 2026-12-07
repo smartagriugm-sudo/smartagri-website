@@ -37,6 +37,8 @@ describe('paths', () => {
       ['/indoor/rooms', '/indoor-farming/dashboard/rooms'],
       ['/account', '/account'],
       ['/auth/confirm', '/auth/confirm'],
+      ['/reset-password', '/reset-password'],
+      ['/forgot-password', '/forgot-password'],
     ]
     for (const [pub, internal] of pairs) {
       expect(toInternalPath(pub)).toBe(internal)
