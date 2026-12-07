@@ -9,7 +9,7 @@
 -- again. pf-monitoring.sql already carries the same two changes in section 1, so
 -- running it again later keeps them.
 
--- 1. A camera is a kind of device, and 'orang' a kind of reading ----------------
+-- 1. A camera is a kind of device, and 'orang' and 'kamera_online' kinds of reading
 
 alter table public.pf_asset drop constraint if exists pf_asset_kind_check;
 alter table public.pf_asset add constraint pf_asset_kind_check check (kind in ('iklim', 'nutrisi', 'kamera'));
@@ -30,6 +30,7 @@ as $$
     when 'do' then reading between 0 and 30
     when 'suhu_larutan' then reading between 0 and 60
     when 'orang' then reading between 0 and 50 and reading = trunc(reading)
+    when 'kamera_online' then reading in (0, 1)
     else false
   end;
 $$;
@@ -54,3 +55,18 @@ insert into public.pf_asset (code, name, kind, model, location_id, metrics, inte
 select 'CCTV-CONTROL', 'Control room camera', 'kamera', 'Bardi IDR-IPC-PTZ', l.id, array['orang'], 60, 'Stream control_room on the CCTV bridge'
   from public.pf_location l where l.code = 'CR01'
 on conflict (code) do nothing;
+
+-- 4. Whether each camera gives a picture, and an alarm when it does not ---------
+-- The CCTV gateway on the Pi checks every camera each minute and sends
+-- 'kamera_online' (1 or 0) with the same token as the people count. A camera that
+-- gives no picture for three minutes raises a critical alarm, which closes when the
+-- picture is back. A bridge that sends nothing shows as "Stopped sending".
+
+update public.pf_asset
+   set metrics = array_append(metrics, 'kamera_online')
+ where code in ('CCTV-GROW', 'CCTV-CONTROL') and not ('kamera_online' = any (metrics));
+
+insert into public.pf_alarm_rule (location_id, metric, crit_low, delay_s)
+select l.id, 'kamera_online', 1, 180
+  from public.pf_location l where l.code in ('PF01', 'CR01')
+on conflict (location_id, metric) do nothing;

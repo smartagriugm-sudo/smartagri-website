@@ -14,7 +14,7 @@ Kamera Bardi ──WiFi 2,4 GHz──▶ PC penjembatan (di plant factory, menya
                                  └─ cloudflared    koneksi keluar ke Cloudflare (tanpa buka port)
                                           │
                                           ▼
-              https://cctv.smartagri.id  (Cloudflare Tunnel)
+              https://cctv.smart-agri.id  (Cloudflare Tunnel)
                                           ▲
 Browser pengguna ERP ──────────────────────┘  video + tombol PTZ, memakai tiket
         │
@@ -153,7 +153,7 @@ Cek: <http://localhost:1985/health> tetap `{"ok":true}` setelah PC di-restart.
 ## Langkah 4: Cloudflare Tunnel (alamat HTTPS tetap)
 
 Caranya sama dengan server AI (`SETUP-AI-SERVER.md`), dengan nama dan alamat
-berbeda. Contoh di bawah memakai `cctv.smartagri.id`; pakai domain yang DNS-nya
+berbeda. Contoh di bawah memakai `cctv.smart-agri.id`; pakai domain yang DNS-nya
 ada di Cloudflare.
 
 1. Cloudflare → **Zero Trust → Networks → Tunnels → Create a tunnel →
@@ -165,10 +165,10 @@ ada di Cloudflare.
    ```
    (Kalau `cloudflared` belum ada: `winget install --id Cloudflare.cloudflared`.)
 3. Lanjut ke **Public Hostname**:
-   - Subdomain `cctv`, Domain `smartagri.id`
+   - Subdomain `cctv`, Domain `smart-agri.id`
    - Service: **HTTP**, URL **`localhost:1985`** (gerbang, **bukan** 1984)
    - Save.
-4. Cek dari HP (pakai data seluler): `https://cctv.smartagri.id/health` harus
+4. Cek dari HP (pakai data seluler): `https://cctv.smart-agri.id/health` harus
    menampilkan `{"ok":true}`.
 
 > Jangan pernah mengarahkan tunnel ke port 1984. Port itu API go2rtc yang
@@ -181,7 +181,7 @@ Vercel → project situs → **Settings → Environment Variables**, tambahkan u
 
 | Nama | Nilai |
 |---|---|
-| `CCTV_BASE_URL` | `https://cctv.smartagri.id` (tanpa garis miring di akhir) |
+| `CCTV_BASE_URL` | `https://cctv.smart-agri.id` (tanpa garis miring di akhir) |
 | `CCTV_SECRET` | isi `cctv-secret.txt` (64 karakter), tandai **Sensitive** |
 
 Lalu **Redeploy** deployment terbaru. Buka `/erp`, login, lalu klik ikon
@@ -227,14 +227,17 @@ Grow room dan Control room.
 
 - Password kamera hanya ada di `C:\cctv-bridge\secret.yaml`. Jangan pernah
   memasukkannya ke repo (repo publik).
-- Tiket dibuat server situs setelah memeriksa login Supabase (akun aktif dan
-  sudah onboarding, sama dengan aturan masuk ERP). Tiket berlaku 5 menit dan
-  ditandatangani dengan `CCTV_SECRET`.
-- Gerbang hanya meneruskan video `plant_factory` dan `plant_factory_sd`,
-  gambar diam, dan perintah PTZ. Semua alamat lain ditolak.
-- Siapa pun yang punya tiket valid bisa memutar kamera (pemeriksaan peran
-  operator hanya di tampilan). Kalau ingin dibatasi lebih ketat, peran perlu
-  ikut dicek di `server/api/cctv/ticket.post.ts`.
+- Tiket dibuat server situs (`server/api/cctv/ticket.post.ts`) hanya untuk akun
+  yang boleh membuka dashboard Plant Factory (`agro_can('plant-factory')` di
+  `supabase/agrosphere.sql`). Akun mitra dan peneliti tanpa akses Plant Factory
+  tidak mendapat tiket. Tiket berlaku 5 menit dan ditandatangani dengan `CCTV_SECRET`.
+- Tiket punya cakupan: `view` (menonton) atau `ptz` (menonton dan memutar kamera).
+  `ptz` hanya untuk peran yang boleh mengoperasikan produksi (operator, manajer
+  produksi, admin ERP, admin lab). Gerbang menolak perintah PTZ dari tiket `view`
+  dengan kode 403, jadi pembatasan ini tidak hanya di tampilan. Tiket format lama
+  (tanpa cakupan) masih diterima gerbang, tetapi hanya untuk menonton.
+- Gerbang hanya meneruskan stream kamera yang ada di `secret.yaml`, gambar diam,
+  jumlah orang, status kamera, dan perintah PTZ. Semua alamat lain ditolak.
 - Ganti `CCTV_SECRET` (di PC dan Vercel) bila ada yang bocor, lalu restart
   gerbang dan redeploy.
 
@@ -245,7 +248,7 @@ Get-Process go2rtc, node, cloudflared -ErrorAction SilentlyContinue | Format-Tab
 curl.exe -s http://localhost:1985/health                 # {"ok":true}
 curl.exe -s -o NUL -w "go2rtc: %{http_code}`n" http://localhost:1984/api   # 200
 Test-NetConnection 192.168.1.105 -Port 8554             # TcpTestSucceeded : True (ganti IP kamera)
-curl.exe -s https://cctv.smartagri.id/health             # {"ok":true}
+curl.exe -s https://cctv.smart-agri.id/health             # {"ok":true}
 ```
 
 ## Kalau ada masalah

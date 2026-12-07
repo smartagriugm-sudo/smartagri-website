@@ -7,23 +7,29 @@
 //   POST /api/ptz?cam=<camera>&t=..  {"dir": "left" | "right" | "up" | "down" | "stop"}
 //   GET  /api/presence?t=..            people seen per camera, from deteksi.py on the
 //                                      Pi (counts and boxes only, never a picture)
+//   GET  /api/status?t=..              each camera online or not, and the bridge's health
 // Every camera is a pair of streams in secret.yaml: "<camera>" (HD) and "<camera>_sd".
 // A PTZ request without cam= turns plant_factory, as before there was a second camera.
 // A ticket comes from the ERP (POST /api/cctv/ticket) after it has checked the
-// user's login; it is "<expiry unix seconds>.<HMAC-SHA256 hex>" signed with the
-// shared CCTV_SECRET. go2rtc's own API (which shows the camera password) is
-// never reachable from outside.
+// user's Plant Factory access; it is "<expiry unix seconds>.<scope>.<HMAC-SHA256 hex
+// of "<expiry>.<scope>">" signed with the shared CCTV_SECRET (same as
+// web/src/lib/pf/cctv-ticket.ts). Scope "view" may watch; only "ptz" may turn a
+// camera. An older ticket without a scope still plays video but never turns a camera.
+// go2rtc's own API (which shows the camera password) is never reachable from outside.
 //
 // No dependencies: Node 18 or newer. Run it with:
 //   node cctv-gateway.mjs
 // Settings come from files next to this one (or the folder in CCTV_DIR):
 //   secret.yaml       go2rtc streams with the camera address and password
 //   cctv-secret.txt   the shared CCTV_SECRET (same value as on Vercel)
+//   ingest-tokens     optional: "<camera>=<ERP device token>" per line, to report each
+//                     camera's state to the ERP (see "camera status" below)
 
 import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import http from "node:http";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -43,22 +49,26 @@ const ONVIF_PORT = Number(process.env.ONVIF_PORT || 8000);
 const STREAMS = new Set();
 const CAMS = new Map();
 for (const line of readFileSync(path.join(DIR, "secret.yaml"), "utf8").split(/\r?\n/)) {
-  const m = line.match(/^\s*([a-z0-9_]+):\s*rtsp:\/\/([^:]+):(.*)@([\d.]+):/i);
+  const m = line.match(/^\s*([a-z0-9_]+):\s*rtsp:\/\/([^:]+):(.*)@([\d.]+):(\d+)/i);
   if (!m) continue;
   STREAMS.add(m[1]);
   if (!m[1].endsWith("_sd")) {
-    CAMS.set(m[1], { user: decodeURIComponent(m[2]), pass: decodeURIComponent(m[3]), host: m[4], onvifPort: ONVIF_PORT, profile: null, stopTimer: null });
+    CAMS.set(m[1], { user: decodeURIComponent(m[2]), pass: decodeURIComponent(m[3]), host: m[4], rtspPort: Number(m[5]), onvifPort: ONVIF_PORT, profile: null, stopTimer: null });
   }
 }
 if (!CAMS.size) throw new Error("secret.yaml has no camera stream");
 
 /* ---------------------------------------------------------------- tickets */
 
-function validTicket(t) {
-  const m = typeof t === "string" ? t.match(/^(\d{10})\.([0-9a-f]{64})$/) : null;
-  if (!m || Number(m[1]) < Date.now() / 1000) return false;
-  const want = createHmac("sha256", SECRET).update(m[1]).digest();
-  return timingSafeEqual(want, Buffer.from(m[2], "hex"));
+/** The ticket's scope ("view" or "ptz"), or null when it is forged or out of date. */
+function ticketScope(t) {
+  const m = typeof t === "string" ? t.match(/^(\d{10})\.(?:(view|ptz)\.)?([0-9a-f]{64})$/) : null;
+  if (!m || Number(m[1]) < Date.now() / 1000) return null;
+  const payload = m[2] ? `${m[1]}.${m[2]}` : m[1];
+  const want = createHmac("sha256", SECRET).update(payload).digest();
+  if (!timingSafeEqual(want, Buffer.from(m[3], "hex"))) return null;
+  // A ticket from before scopes (no scope in it) only watches.
+  return m[2] ?? "view";
 }
 
 function allowedOrigin(origin) {
@@ -125,6 +135,114 @@ async function ptz(cam, dir) {
   cam.stopTimer = setTimeout(() => void ptz(cam, "stop").catch(() => {}), 1500);
 }
 
+/* ------------------------------------------------------------- camera status */
+
+// Every CHECK_S seconds each camera is checked: does it answer on its RTSP port, and
+// does go2rtc get a picture from it. The answer is served at /api/status for the ERP
+// and, when the camera has an ERP device token in ingest-tokens (the same token the
+// people count uses, "sudo cctv-kamera token <camera>"), sent to the ERP as the
+// reading "kamera_online" (1 or 0) through POST /api/pf/ingest, where an alarm rule
+// can watch it. A bridge that stops sending shows as "Stopped sending" in the ERP.
+const CHECK_S = Math.max(15, Number(process.env.CCTV_CHECK_S || 60));
+const INGEST_URL = process.env.INGEST_URL || "https://www.smart-agri.id/api/pf/ingest";
+const INGEST_TOKENS = process.env.INGEST_TOKENS || path.join(DIR, "ingest-tokens");
+const STARTED = Date.now();
+const STATUS = new Map([...CAMS.keys()].map((name) => [name, { online: null, since: null, checkedAt: null, reason: "" }]));
+const lastReportError = new Map();
+
+/** ERP device tokens, "<camera>=<token>" per line. Read each round, so a new token needs no restart. */
+function ingestTokens() {
+  const tokens = new Map();
+  try {
+    for (const line of readFileSync(INGEST_TOKENS, "utf8").split(/\r?\n/)) {
+      const m = line.match(/^\s*([a-z0-9_]+)\s*=\s*(\S+)\s*$/i);
+      if (m && CAMS.has(m[1])) tokens.set(m[1], m[2]);
+    }
+  } catch { /* no file: nothing is reported */ }
+  return tokens;
+}
+
+function portOpen(host, port, ms = 3000) {
+  return new Promise((resolve) => {
+    const s = net.connect({ host, port });
+    const done = (ok) => { s.destroy(); resolve(ok); };
+    s.setTimeout(ms, () => done(false));
+    s.once("connect", () => done(true));
+    s.once("error", () => done(false));
+  });
+}
+
+/** Bytes of one still frame from go2rtc, 0 when there is none. */
+function frameBytes(src, ms = 20000) {
+  return new Promise((resolve) => {
+    let bytes = 0;
+    const req = http.get({ ...GO2RTC, path: `/api/frame.jpeg?src=${src}`, timeout: ms }, (r) => {
+      if (r.statusCode !== 200) { r.resume(); return resolve(0); }
+      r.on("data", (c) => { bytes += c.length; });
+      r.on("end", () => resolve(bytes));
+      r.on("error", () => resolve(0));
+    });
+    req.on("timeout", () => { req.destroy(); resolve(0); });
+    req.on("error", () => resolve(0));
+  });
+}
+
+async function report(name, token, online) {
+  let error = "";
+  try {
+    const res = await fetch(INGEST_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, "User-Agent": "smartagri-cctv-bridge" },
+      body: JSON.stringify({ readings: [{ metric: "kamera_online", ts: new Date().toISOString(), value: online ? 1 : 0 }] }),
+      signal: AbortSignal.timeout(10000),
+    });
+    const body = await res.json().catch(() => ({}));
+    error = !res.ok ? `${res.status} ${body.error ?? ""}`.trim() : body.rejected ? `refused: ${(body.errors ?? []).join("; ")}` : "";
+  } catch (e) {
+    error = e instanceof Error ? e.message : "failed";
+  }
+  // Log only a change, so a long outage does not fill the journal.
+  if (error !== (lastReportError.get(name) ?? "")) console.log(error ? `report ${name}: ${error}` : `report ${name}: sending again`);
+  lastReportError.set(name, error);
+}
+
+async function checkCamera(name, cam, tokens) {
+  let reason = "";
+  if (!(await portOpen(cam.host, cam.rtspPort))) reason = "the camera does not answer on its video port (off, or its IP changed)";
+  else if ((await frameBytes(`${name}_sd`)) < 1000) reason = "the camera answers but gives no picture (password, or go2rtc)";
+  const online = !reason;
+  const now = new Date().toISOString();
+  const s = STATUS.get(name);
+  if (s.online !== online) {
+    console.log(`camera ${name}: ${online ? "online" : `offline, ${reason}`}`);
+    s.since = now;
+  }
+  Object.assign(s, { online, checkedAt: now, reason });
+  const token = tokens.get(name);
+  if (token) await report(name, token, online);
+}
+
+async function checkAll() {
+  const tokens = ingestTokens();
+  for (const [name, cam] of CAMS) await checkCamera(name, cam, tokens).catch(() => {});
+  setTimeout(checkAll, CHECK_S * 1000).unref();
+}
+
+function cpuTemp() {
+  try {
+    return Math.round(Number(readFileSync("/sys/class/thermal/thermal_zone0/temp", "utf8")) / 100) / 10;
+  } catch {
+    return null;
+  }
+}
+
+function status() {
+  return {
+    cameras: [...STATUS].map(([name, s]) => ({ name, ...s })),
+    bridge: { uptimeS: Math.round((Date.now() - STARTED) / 1000), cpuTempC: cpuTemp(), load1: Math.round(os.loadavg()[0] * 100) / 100, checkEveryS: CHECK_S, reporting: [...ingestTokens().keys()] },
+  };
+}
+
 /* ---------------------------------------------------------------- the server */
 
 const server = http.createServer(async (req, res) => {
@@ -132,7 +250,10 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://gateway");
   if (req.method === "OPTIONS") return res.writeHead(allowedOrigin(req.headers.origin) ? 204 : 403).end();
   if (url.pathname === "/health") return send(res, 200, { ok: true });
-  if (!validTicket(url.searchParams.get("t"))) return send(res, 401, { error: "ticket missing or expired" });
+  const scope = ticketScope(url.searchParams.get("t"));
+  if (!scope) return send(res, 401, { error: "ticket missing or expired" });
+
+  if (req.method === "GET" && url.pathname === "/api/status") return send(res, 200, status());
 
   if (req.method === "GET" && url.pathname === "/api/frame.jpeg") {
     const src = url.searchParams.get("src");
@@ -156,6 +277,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "POST" && url.pathname === "/api/ptz") {
+    if (scope !== "ptz") return send(res, 403, { error: "this account may watch but not turn the camera" });
     const cam = CAMS.get(url.searchParams.get("cam") || "plant_factory");
     if (!cam) return send(res, 404, { error: "unknown camera" });
     let raw = "";
@@ -181,7 +303,7 @@ const server = http.createServer(async (req, res) => {
 server.on("upgrade", (req, socket, head) => {
   const url = new URL(req.url, "http://gateway");
   const src = url.searchParams.get("src");
-  const ok = url.pathname === "/api/ws" && STREAMS.has(src) && validTicket(url.searchParams.get("t")) && allowedOrigin(req.headers.origin);
+  const ok = url.pathname === "/api/ws" && STREAMS.has(src) && !!ticketScope(url.searchParams.get("t")) && allowedOrigin(req.headers.origin);
   if (!ok) {
     socket.end("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
     return;
@@ -203,4 +325,7 @@ server.on("upgrade", (req, socket, head) => {
 server.listen(PORT, "127.0.0.1", () => {
   const cams = [...CAMS].map(([name, c]) => `${name} ${c.host}`).join(", ");
   console.log(`cctv gateway on http://127.0.0.1:${PORT} -> go2rtc ${GO2RTC.host}:${GO2RTC.port}, cameras: ${cams}`);
+  const reporting = [...ingestTokens().keys()];
+  console.log(`checking cameras every ${CHECK_S} s; reporting to the ERP: ${reporting.length ? reporting.join(", ") : "none (no ingest-tokens)"}`);
+  setTimeout(checkAll, 5000).unref();
 });

@@ -48,6 +48,7 @@ Satu kiriman paling banyak 1000 bacaan. Bacaan dalam satu kiriman boleh berbeda 
 | `do` | Oksigen terlarut | mg/L | 0 sampai 30 |
 | `suhu_larutan` | Suhu larutan | °C | 0 sampai 60 |
 | `orang` | Jumlah orang terbanyak dalam satu menit, dari deteksi orang CCTV (perangkat jenis Kamera, `supabase/pf-presence.sql`) | orang | bilangan bulat 0 sampai 50 |
+| `kamera_online` | Kamera memberi gambar, dikirim gerbang CCTV tiap menit (perangkat jenis Kamera) | 1 = online, 0 = offline | 0 atau 1 |
 
 ## Jawaban
 

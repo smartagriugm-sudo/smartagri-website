@@ -20,7 +20,12 @@ export const METRICS = [
   { key: "suhu_larutan", label: "Solution temperature", unit: "°C", decimals: 1, kind: "nutrisi" },
   // Counted by person detection on the CCTV bridge, the most seen in each minute (pf-presence.sql).
   { key: "orang", label: "People", unit: "", decimals: 0, kind: "kamera" },
+  // Sent by the CCTV gateway each minute: 1 while the camera gives a picture, 0 when not.
+  { key: "kamera_online", label: "Camera online", unit: "", decimals: 0, kind: "kamera" },
 ] as const;
+
+/** Readings about a device rather than the room: never a condition chart or a recipe target. */
+export const isStatusMetric = (key: string) => key === "kamera_online";
 
 export type MetricKey = (typeof METRICS)[number]["key"];
 export type AssetKind = "iklim" | "nutrisi" | "kamera";
@@ -34,12 +39,14 @@ const METRIC_LABEL_ID: Record<string, string> = {
   do: "Oksigen terlarut",
   suhu_larutan: "Suhu larutan",
   orang: "Orang",
+  kamera_online: "Kamera online",
 };
 
 /** A metric's name in the reader's language; English is the catalogue's `label`. */
 export const metricLabel = (key: string, lang: Lang = "en") => (lang === "id" ? METRIC_LABEL_ID[key] ?? metricInfo(key).label : metricInfo(key).label);
 
 export function formatValue(metric: string, value: number, lang: Lang = "en") {
+  if (metric === "kamera_online") return value >= 1 ? "Online" : "Offline";
   const { decimals } = metricInfo(metric);
   return value.toLocaleString(lang === "id" ? "id-ID" : "en-GB", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
@@ -184,6 +191,7 @@ export const formatBand = (metric: string, band: Pick<RecipeTarget, "low" | "hig
  */
 export function alarmTitle(alarm: Pick<Alarm, "metric" | "value" | "location_code">, offHours = false, lang: Lang = "en") {
   const after = offHours ? say(lang, " outside working hours", " di luar jam kerja") : "";
+  if (alarm.metric === "kamera_online") return `${say(lang, "Camera offline at", "Kamera offline di")} ${alarm.location_code}`;
   if (alarm.metric === "orang") {
     const who = lang === "id" ? `${alarm.value} orang` : alarm.value === 1 ? "1 person" : `${alarm.value} people`;
     return `${who} ${say(lang, "at", "di")} ${alarm.location_code}${after}`;
@@ -228,7 +236,7 @@ export function stripColumns(count: number) {
 /** The metrics devices at this place send, in catalogue order. */
 export function metricsAt(assets: readonly Asset[], place: string) {
   const sent = new Set(assets.filter((a) => a.location_code === place && a.status !== "pensiun").flatMap((a) => a.metrics));
-  return METRICS.filter((m) => sent.has(m.key)).map((m) => m.key as string);
+  return METRICS.filter((m) => sent.has(m.key) && !isStatusMetric(m.key)).map((m) => m.key as string);
 }
 
 const parseOptional = (s: string) => (s.trim() === "" ? null : Number(s.trim().replace(",", ".")));

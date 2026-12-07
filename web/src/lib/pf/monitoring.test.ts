@@ -43,6 +43,18 @@ describe("reading the latest values", () => {
     expect(metricsAt(assets, "PF01")).toEqual(["suhu", "ec"]);
   });
 
+  it("keeps a camera's online reading out of the conditions, and names it in words", () => {
+    const assets = [
+      { location_code: "PF01", status: "aktif", metrics: ["suhu"] },
+      { location_code: "PF01", status: "aktif", metrics: ["orang", "kamera_online"] },
+    ] as Asset[];
+    expect(metricsAt(assets, "PF01")).toEqual(["suhu", "orang"]);
+    expect(formatWithUnit("kamera_online", 1)).toBe("Online");
+    expect(formatWithUnit("kamera_online", 0)).toBe("Offline");
+    expect(alarmTitle({ metric: "kamera_online", value: 0, location_code: "PF01" })).toBe("Camera offline at PF01");
+    expect(alarmTitle({ metric: "kamera_online", value: 0, location_code: "CR01" }, false, "id")).toBe("Kamera offline di CR01");
+  });
+
   it("says how long ago", () => {
     const now = new Date("2026-11-06T12:00:00Z");
     expect(ago("2026-11-06T11:59:40Z", now)).toBe("just now");

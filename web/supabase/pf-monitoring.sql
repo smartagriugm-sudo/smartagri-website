@@ -355,6 +355,7 @@ as $$
     when 'do' then reading between 0 and 30
     when 'suhu_larutan' then reading between 0 and 60
     when 'orang' then reading between 0 and 50 and reading = trunc(reading)
+    when 'kamera_online' then reading in (0, 1)
     else false
   end;
 $$;

@@ -44,7 +44,7 @@ function AssetEditor({ asset, places, onDone }: { asset: Asset | null; places: A
             <select className={inputClass} value={form.kind} onChange={(e) => set({ kind: e.target.value as AssetKind })}>
               <option value="iklim">{t({ en: "Microclimate", id: "Iklim mikro" })}</option>
               <option value="nutrisi">{t({ en: "Nutrients", id: "Nutrisi" })}</option>
-              <option value="kamera">{t({ en: "Camera (people count)", id: "Kamera (jumlah orang)" })}</option>
+              <option value="kamera">{t({ en: "Camera (people count, online)", id: "Kamera (jumlah orang, online)" })}</option>
             </select>
           </Field>
         </div>

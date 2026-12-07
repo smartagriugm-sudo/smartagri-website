@@ -57,6 +57,8 @@ const emptyRule: RuleForm = { warnLow: "", warnHigh: "", critLow: "", critHigh: 
 const defaultHours: WorkHours = { offHours: false, start: "07:00", end: "17:00", days: [1, 2, 3, 4, 5] };
 // A camera's people count is an alarm only when someone is there out of hours.
 const peopleRule: RuleForm = { warnLow: "", warnHigh: "0", critLow: "", critHigh: "", delayMin: "2" };
+// A camera sends 1 while it gives a picture and 0 when not: critical below 1, after 3 minutes.
+const cameraRule: RuleForm = { warnLow: "", warnHigh: "", critLow: "1", critHigh: "", delayMin: "3" };
 const text = (v: number | null) => (v === null ? "" : String(v));
 
 function RuleEditor({ places, rule, onDone }: { places: AssetLocation[]; rule: AlarmRule | null; onDone: (saved: boolean) => void }) {
@@ -83,6 +85,10 @@ function RuleEditor({ places, rule, onDone }: { places: AssetLocation[]; rule: A
     if (key === "orang") {
       setForm(peopleRule);
       setHours((h) => ({ ...h, offHours: true }));
+    }
+    if (key === "kamera_online") {
+      setForm(cameraRule);
+      setHours((h) => ({ ...h, offHours: false }));
     }
   };
   const toggleDay = (day: number) => setHours((h) => ({ ...h, days: h.days.includes(day) ? h.days.filter((d) => d !== day) : [...h.days, day] }));

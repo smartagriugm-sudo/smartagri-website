@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Maximize2, PersonStanding, RefreshCw, Users, Volume2, VolumeX } from "lucide-react";
 import { fetchAssets, fetchSeries } from "../../lib/pf/monitoring";
-import { CCTV_QUALITY_LABEL, CctvError, agoText, cctvErrorText, durationText, feedLabel, presenceDay, fetchPresence, fetchTicket, movePtz, mseCodecs, peopleText, pictureBox, presenceFor, streamUrl, ticketFresh, type CamPresence, type CctvFeed, type CctvQuality, type CctvTicket, type Presence, type PtzDir } from "../../lib/pf/cctv";
+import { CCTV_QUALITY_LABEL, CctvError, PTZ_REFUSED, agoText, cctvErrorText, durationText, feedLabel, fetchBridgeStatus, offlineText, presenceDay, fetchPresence, fetchTicket, movePtz, mseCodecs, peopleText, pictureBox, presenceFor, streamUrl, ticketFresh, type CamPresence, type CctvFeed, type CctvQuality, type CctvTicket, type Presence, type PtzDir } from "../../lib/pf/cctv";
 import { useErpAccess } from "./page";
 import { useLang, useT, type Bi } from "../../lib/i18n";
 
@@ -238,7 +238,8 @@ function usePageVisible() {
 function useCctvStream(video: React.RefObject<HTMLVideoElement | null>, feed: CctvFeed, quality: CctvQuality) {
   const [phase, setPhase] = useState<CctvPhase>("connecting");
   // What went wrong, kept raw so the words follow the reader's language.
-  const [issue, setIssue] = useState<{ closed: true } | { error: unknown } | null>(null);
+  // A dropped video also keeps what the bridge said about it, when it could tell.
+  const [issue, setIssue] = useState<{ closed: true; why?: Bi | null } | { error: unknown } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const visible = usePageVisible();
   // A retry on its own keeps saying "offline" until a picture comes, rather than
@@ -274,7 +275,10 @@ function useCctvStream(video: React.RefObject<HTMLVideoElement | null>, feed: Cc
           closed: () => {
             if (cancelled) return;
             setPhase("offline");
-            setIssue({ closed: true });
+            // A quiet retry keeps the bridge's last answer on screen instead of flickering.
+            setIssue((prev) => (prev && "closed" in prev ? prev : { closed: true }));
+            // Ask the bridge whether it is the bridge or this camera that is down.
+            void fetchBridgeStatus(t).then((answer) => !cancelled && setIssue({ closed: true, why: offlineText(answer, feed) }));
             again();
           },
         });
@@ -334,7 +338,7 @@ export function CctvLive({ feed, quality = "sd", muted = true, compact = false, 
   const picture = pictureBox(cam?.size ?? null);
   const status = { label: t(STATUS[phase].label), color: STATUS[phase].color };
   const name = feedLabel(feed, lang);
-  const message = !issue ? null : "closed" in issue ? t(CLOSED) : issue.error instanceof Error ? cctvErrorText(issue.error, lang) : t(NOT_OPENED);
+  const message = !issue ? null : "closed" in issue ? t(issue.why ?? CLOSED) : issue.error instanceof Error ? cctvErrorText(issue.error, lang) : t(NOT_OPENED);
   const showVideo = phase === "live" || phase === "connecting";
 
   useEffect(() => {
@@ -397,7 +401,7 @@ export function CctvViewer({ feed, footer }: { feed: CctvFeed; footer?: ReactNod
   const t = useT();
   const [quality, setQuality] = useState<CctvQuality>("sd");
   const [muted, setMuted] = useState(true);
-  const [ptzError, setPtzError] = useState(false);
+  const [ptzError, setPtzError] = useState<"" | "offline" | "not_allowed">("");
   const [showBoxes, setShowBoxes] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
   const lang = useLang();
@@ -408,7 +412,10 @@ export function CctvViewer({ feed, footer }: { feed: CctvFeed; footer?: ReactNod
   const move = (dir: PtzDir) => {
     void ticket()
       .then((t) => movePtz(t, feed, dir))
-      .then(() => setPtzError(false), () => setPtzError(true));
+      .then(
+        () => setPtzError(""),
+        (e: unknown) => setPtzError(e instanceof CctvError && e.message === PTZ_REFUSED ? "not_allowed" : "offline"),
+      );
   };
 
   const fullscreen = () => {
@@ -445,7 +452,7 @@ export function CctvViewer({ feed, footer }: { feed: CctvFeed; footer?: ReactNod
       </div>
       {seen.status === "ok" && seen.cam && <p className="text-[12px] leading-[1.45] text-[#4F6B73]">{presenceLine(seen.cam, lang)}</p>}
       <PresenceDay feed={feed} />
-      {canOperate && <p className="text-[12px] leading-[1.45] text-[#4F6B73]">{ptzError ? t({ en: "The camera did not take the command. Try again in a moment.", id: "Kamera tidak menerima perintah. Coba lagi sebentar lagi." }) : t({ en: "Hold an arrow to turn the camera, let go to stop.", id: "Tahan tombol panah untuk memutar kamera, lepas untuk berhenti." })}</p>}
+      {canOperate && <p className="text-[12px] leading-[1.45] text-[#4F6B73]">{ptzError === "not_allowed" ? t({ en: "Your account may watch this camera but not turn it.", id: "Akun Anda boleh menonton kamera ini, tetapi tidak memutarnya." }) : ptzError ? t({ en: "The camera did not take the command. Try again in a moment.", id: "Kamera tidak menerima perintah. Coba lagi sebentar lagi." }) : t({ en: "Hold an arrow to turn the camera, let go to stop.", id: "Tahan tombol panah untuk memutar kamera, lepas untuk berhenti." })}</p>}
       {footer}
     </div>
   );
