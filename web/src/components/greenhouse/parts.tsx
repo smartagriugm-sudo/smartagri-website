@@ -216,7 +216,7 @@ export function SiteBar() {
       </div>
       {sites && sites.length > 1 && (
         <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[#0B6477]/8 pt-3">
-          <span className="mr-1 text-[11px] text-neutral-400" style={body}>
+          <span className="mr-1 text-[11px] text-neutral-500" style={body}>
             {t({ en: "Site", id: "Lokasi" })}
           </span>
           {sites.map((s) => (
@@ -273,7 +273,7 @@ export function ReadingTile({ device, metric, value, caption, stale }: { device:
         {fmtMetric(metric, value, lang)}
       </div>
       {caption && (
-        <div className="truncate text-[11px] text-neutral-400" style={body}>
+        <div className="truncate text-[11px] text-neutral-500" style={body}>
           {caption}
         </div>
       )}
@@ -343,7 +343,7 @@ export function ActuatorTable({ actuators, now }: { actuators: EdgeActuator[]; n
     <div className="overflow-x-auto">
       <table className="w-full min-w-[560px] border-collapse text-left">
         <thead>
-          <tr className="text-[11px] text-neutral-400">
+          <tr className="text-[11px] text-neutral-500">
             <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Actuator", id: "Aktuator" })}</th>
             <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Zone", id: "Zona" })}</th>
             <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "State", id: "Kondisi" })}</th>
@@ -356,7 +356,7 @@ export function ActuatorTable({ actuators, now }: { actuators: EdgeActuator[]; n
             <tr key={a.id} className="border-t border-[#0B6477]/8 text-[13px]" style={body}>
               <td className="py-2.5 pr-3">
                 <div className="font-medium text-neutral-800">{a.name}</div>
-                {a.kind && <div className="text-[11px] text-neutral-400">{a.kind}</div>}
+                {a.kind && <div className="text-[11px] text-neutral-500">{a.kind}</div>}
               </td>
               <td className="py-2.5 pr-3 text-neutral-600">{a.zone || "–"}</td>
               <td className="py-2.5 pr-3">
@@ -487,7 +487,7 @@ export function SeriesChart({
         formatTick={(v) => fmtMetric(metric, v, lang, false)}
         summary={summary}
       />
-      <p className="mt-2 text-[11px] text-neutral-400" style={body}>
+      <p className="mt-2 text-[11px] text-neutral-500" style={body}>
         {lang === "id"
           ? `Rata-rata per ${step < 60 ? `${Math.round(step)} menit` : `${String(Math.round(step / 6) / 10).replace(".", ",")} jam`} · waktu dalam WIB`
           : `Averages of ${step < 60 ? `${Math.round(step)} minutes` : `${Math.round(step / 6) / 10} hours`} · times in WIB`}

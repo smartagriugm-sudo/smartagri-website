@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { jakartaToday } from "../../lib/pf/batch";
 import { formatLongDate } from "../../lib/pf/dashboard";
 import { addDays } from "../../lib/pf/facility";
@@ -6,7 +7,7 @@ import { useLang, useT } from "../../lib/i18n";
 import { LEAVE_STATUS, LEAVE_TYPES, ROSTER_STATE, addManualAttendance, optionLabel, buildRoster, clockText, correctAttendance, decideLeave, fetchAttendance, fetchLeaves, fetchPeople, fetchShifts, photoLink, sweepExpiredPhotos, timeOfDay, type Attendance, type Leave, type RosterRow } from "../../lib/pf/people";
 import { decideClockoutRequest, fetchClockoutRequests, type ClockoutRequest } from "../../lib/pf/attendance";
 import AttendanceRecap from "./AttendanceRecap";
-import { ActionNote, DataState, ErpPage, ErrorNote, Field, PrimaryButton, SecondaryButton, inputClass, useAction, useErpAccess, useLoad } from "./page";
+import { ActionNote, DataState, ErpPage, Field, PrimaryButton, SecondaryButton, inputClass, useAction, useErpAccess, useLoad } from "./page";
 import { Card, Disclosure, Note, Segmented } from "./ui";
 
 // Who came, for coordinators. Hours are flexible, so nobody is late: a day shows who
@@ -15,7 +16,7 @@ import { Card, Disclosure, Note, Segmented } from "./ui";
 // a phone's location can be faked and a photo proves nothing without someone looking.
 
 const sectionTitle = "text-[16px] font-medium tracking-[-0.02em] text-[#0F2F36]";
-const textButton = "min-h-[44px] text-[14px] font-medium text-[#0B6477] hover:underline sm:min-h-[24px]";
+const textButton = "min-h-[44px] text-[14px] font-medium text-[#0B6477] hover:underline lg:min-h-[24px]";
 
 /** A local datetime box's value for a stored moment, in the lab's time. */
 const toLocalInput = (iso: string | null) => {
@@ -32,10 +33,12 @@ function PhotoButton({ path, label }: { path: string; label: string }) {
   const lang = useLang();
   if (url) return <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={label} className="h-24 w-24 rounded-lg border border-[#DCE7E8] object-cover" /></a>;
   return (
-    <button type="button" disabled={action.busy} onClick={() => void action.run(async () => setUrl(await photoLink(path, lang)))} className={textButton}>
-      {action.busy ? t({ en: "Opening…", id: "Membuka…" }) : label}
-      {action.error && <span className="block text-[13px] font-normal text-[#8A5A07]">{action.error}</span>}
-    </button>
+    <>
+      <button type="button" disabled={action.busy} onClick={() => void action.run(async () => setUrl(await photoLink(path, lang)))} className={textButton}>
+        {action.busy ? t({ en: "Opening…", id: "Membuka…" }) : label}
+      </button>
+      <ActionNote action={{ error: action.error, saved: false }} />
+    </>
   );
 }
 
@@ -114,6 +117,7 @@ function ManualForm({ people, date, onDone }: { people: { id: string; full_name:
   const t = useT();
   return (
     <Card className="p-4">
+      {active.length === 0 && <p className="mb-2 text-[14px] text-[#8A5A07]">{t({ en: "No active people yet. Add them on the People page first.", id: "Belum ada personel aktif. Tambahkan dulu di halaman Personel." })}</p>}
       <p className="mb-2 text-[13px] text-[#4F6B73]">{t({ en: "For those with no phone or account, or who have not agreed to location and photo.", id: "Untuk yang tidak punya ponsel atau akun, atau belum menyetujui lokasi dan foto." })}</p>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void action.run(async () => { await addManualAttendance(person, fromLocalInput(came), fromLocalInput(went), why); setWhy(""); await onDone(); }); }}>
         <Field label={t({ en: "Person", id: "Personel" })}>
@@ -127,7 +131,7 @@ function ManualForm({ people, date, onDone }: { people: { id: string; full_name:
         </div>
         <Field label={t({ en: "Reason", id: "Alasan" })}><input className={inputClass} value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
         <ActionNote action={action} />
-        <PrimaryButton type="submit" disabled={action.busy || !why.trim()}>{action.busy ? t({ en: "Saving…", id: "Menyimpan…" }) : t({ en: "Record attendance", id: "Catat presensi" })}</PrimaryButton>
+        <PrimaryButton type="submit" disabled={action.busy || !person || !why.trim()}>{action.busy ? t({ en: "Saving…", id: "Menyimpan…" }) : t({ en: "Record attendance", id: "Catat presensi" })}</PrimaryButton>
       </form>
     </Card>
   );
@@ -255,10 +259,10 @@ export default function AttendanceBoardPage() {
                 {tab === "hadir" ? (
                   <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
                     <div className="min-w-0 space-y-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <SecondaryButton onClick={() => setDate(addDays(date, -1))}>{t({ en: "Previous", id: "Sebelumnya" })}</SecondaryButton>
-                        <input type="date" aria-label={t({ en: "Date", id: "Tanggal" })} className={`${inputClass} max-w-[170px]`} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-                        <SecondaryButton disabled={date >= today} onClick={() => setDate(addDays(date, 1))}>{t({ en: "Next", id: "Berikutnya" })}</SecondaryButton>
+                      <div className="flex items-center gap-2">
+                        <SecondaryButton aria-label={t({ en: "Previous day", id: "Hari sebelumnya" })} title={t({ en: "Previous day", id: "Hari sebelumnya" })} className="w-11 shrink-0 px-0" onClick={() => setDate(addDays(date, -1))}><ChevronLeft className="h-4 w-4" aria-hidden /></SecondaryButton>
+                        <input type="date" aria-label={t({ en: "Date", id: "Tanggal" })} className={`${inputClass} min-w-0 flex-1 sm:max-w-[190px]`} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+                        <SecondaryButton aria-label={t({ en: "Next day", id: "Hari berikutnya" })} title={t({ en: "Next day", id: "Hari berikutnya" })} className="w-11 shrink-0 px-0" disabled={date >= today} onClick={() => setDate(addDays(date, 1))}><ChevronRight className="h-4 w-4" aria-hidden /></SecondaryButton>
                         {date !== today && <SecondaryButton onClick={() => setDate(today)}>{t({ en: "Today", id: "Hari ini" })}</SecondaryButton>}
                       </div>
                       <Card>
@@ -280,7 +284,7 @@ export default function AttendanceBoardPage() {
                           <ul>
                             {missed.slice(0, 8).map((a) => (
                               <li key={a.id} className="border-t border-[#EDF2F2] px-4 py-2 text-[14px]">
-                                <button type="button" onClick={() => setDate(a.work_date)} className="text-left font-medium text-[#0B6477] hover:underline">{a.full_name}</button>
+                                <button type="button" onClick={() => setDate(a.work_date)} className="inline-flex min-h-[44px] items-center text-left font-medium text-[#0B6477] hover:underline lg:min-h-0">{a.full_name}</button>
                                 <span className="block text-[13px] text-[#4F6B73]">{formatLongDate(a.work_date, lang)}{asked.has(a.id) ? ` · ${t({ en: "time requested", id: "jam diajukan" })}` : ""}</span>
                               </li>
                             ))}
@@ -328,7 +332,6 @@ export default function AttendanceBoardPage() {
                     )}
                   </div>
                 )}
-                {state.error && <ErrorNote message={state.error.message} onRetry={state.reload} />}
               </div>
             );
           }}

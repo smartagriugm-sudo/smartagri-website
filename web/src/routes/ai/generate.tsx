@@ -27,8 +27,8 @@ export const Route = createFileRoute('/ai/generate')({
           name: 'description',
           content:
             l === 'id'
-              ? 'Pembuat dokumen akademik SmartAgri UGM: laporan kegiatan, artikel, proposal, abstrak, ringkasan data, dan surat resmi.'
-              : 'SmartAgri UGM academic document generator: activity reports, articles, proposals, abstracts, data summaries, and official letters.',
+              ? 'Pembuat dokumen akademik smartagri UGM: laporan kegiatan, artikel, proposal, abstrak, ringkasan data, dan surat resmi.'
+              : 'smartagri UGM academic document generator: activity reports, articles, proposals, abstracts, data summaries, and official letters.',
         },
       ],
     }

@@ -291,7 +291,7 @@ export default function Footer() {
 
           <div>
             <div
-              className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50 mb-4"
+              className="text-[13px] font-medium tracking-[0.03em] text-white/60 mb-4"
               style={body}
             >
               {t({ en: "Research", id: "Riset" })}
@@ -312,7 +312,7 @@ export default function Footer() {
 
           <div>
             <div
-              className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50 mb-4"
+              className="text-[13px] font-medium tracking-[0.03em] text-white/60 mb-4"
               style={body}
             >
               {t({ en: "Center", id: "Pusat Riset" })}
@@ -333,7 +333,7 @@ export default function Footer() {
 
           <div>
             <div
-              className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50 mb-4"
+              className="text-[13px] font-medium tracking-[0.03em] text-white/60 mb-4"
               style={body}
             >
               {t({ en: "Contact", id: "Kontak" })}
@@ -376,7 +376,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 pt-6 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-3">
-          <span className="text-sm font-normal text-white/45" style={body}>
+          <span className="text-sm font-normal text-white/60" style={body}>
             {t({
               en: "© 2026 Smart Agriculture Research Center, Faculty of Agricultural Technology, Universitas Gadjah Mada. All rights reserved.",
               id: "© 2026 Smart Agriculture Research Center, Fakultas Teknologi Pertanian, Universitas Gadjah Mada. Hak cipta dilindungi.",
@@ -387,14 +387,14 @@ export default function Footer() {
             <div className="flex gap-6">
               <a
                 href="/privacy-policy"
-                className="text-sm font-normal text-white/45 hover:text-white/80 transition-colors"
+                className="text-sm font-normal text-white/60 hover:text-white/80 transition-colors"
                 style={body}
               >
                 {t({ en: "Privacy Policy", id: "Kebijakan Privasi" })}
               </a>
               <a
                 href="/terms-of-use"
-                className="text-sm font-normal text-white/45 hover:text-white/80 transition-colors"
+                className="text-sm font-normal text-white/60 hover:text-white/80 transition-colors"
                 style={body}
               >
                 {t({ en: "Terms of Use", id: "Ketentuan Penggunaan" })}

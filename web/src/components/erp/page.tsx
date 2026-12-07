@@ -213,7 +213,7 @@ export function ActionNote({ action }: { action: { error: string | null; saved: 
   return null;
 }
 
-const buttonBase = "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-[14px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0";
+const buttonBase = "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-[14px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-0";
 
 export function PrimaryButton({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" {...props} className={`${buttonBase} bg-[#45DFB1] text-[#0B2A22] hover:bg-[#80ED99] ${props.className ?? ""}`}>{children}</button>;
@@ -224,7 +224,7 @@ export function SecondaryButton({ children, ...props }: React.ButtonHTMLAttribut
 }
 
 // 16px on a phone: iOS Safari zooms the page into any smaller field.
-export const inputClass = "w-full rounded-lg border border-[#C9D8DA] bg-white px-3 py-2 text-[16px] text-[#0F2F36] focus:border-[#0B6477] disabled:bg-[#F3F7F7] disabled:text-[#4F6B73] sm:text-[14px]";
+export const inputClass = "w-full rounded-lg border border-[#7D9298] bg-white px-3 py-2 text-[16px] text-[#0F2F36] focus:border-[#0B6477] disabled:bg-[#F3F7F7] disabled:text-[#4F6B73] sm:text-[14px]";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -243,3 +243,20 @@ export function ReadOnlyNote({ who }: { who: string }) {
 
 export const formatDateTime = (iso: string, lang: Lang = "en") =>
   new Intl.DateTimeFormat(lang === "id" ? localeOf(lang) : "en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso));
+
+/**
+ * A delete that asks once: the first tap shows "Yes, delete" and "Keep" in its place.
+ * For removals that cannot be undone from the page.
+ */
+export function ConfirmDelete({ label, confirm, busy, onConfirm, className = "" }: { label: string; confirm: string; busy?: boolean; onConfirm: () => void; className?: string }) {
+  const [asking, setAsking] = useState(false);
+  const lang = useLang();
+  const base = "inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium disabled:opacity-50 lg:min-h-[28px]";
+  if (!asking) return <button type="button" disabled={busy} onClick={() => setAsking(true)} className={`${base} text-[#4F6B73] hover:text-[#B3362C] ${className}`}>{label}</button>;
+  return (
+    <span className={`inline-flex items-center gap-3 ${className}`}>
+      <button type="button" disabled={busy} onClick={() => { onConfirm(); setAsking(false); }} className={`${base} text-[#B3362C] hover:underline`}>{confirm}</button>
+      <button type="button" disabled={busy} onClick={() => setAsking(false)} className={`${base} text-[#4F6B73] hover:text-[#0F2F36]`}>{lang === "id" ? "Batal" : "Keep"}</button>
+    </span>
+  );
+}

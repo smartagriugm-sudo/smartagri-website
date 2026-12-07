@@ -291,7 +291,7 @@ export function ProfileButton({ access }: { access: ErpAccess }) {
   const t = useT();
   return (
     <div ref={box} className="relative">
-      <button type="button" className="grid h-11 w-11 place-items-center rounded-full lg:h-9 lg:w-9" aria-haspopup="menu" aria-expanded={open} aria-label={p.name ? t({ en: `Account menu: ${p.name}`, id: `Menu akun: ${p.name}` }) : t({ en: "Account menu", id: "Menu akun" })} onClick={() => setOpen(!open)}>
+      <button type="button" className="grid h-11 w-11 place-items-center rounded-full lg:h-9 lg:w-9" aria-haspopup="true" aria-expanded={open} aria-label={p.name ? t({ en: `Account menu: ${p.name}`, id: `Menu akun: ${p.name}` }) : t({ en: "Account menu", id: "Menu akun" })} onClick={() => setOpen(!open)}>
         <Avatar initials={p.initials} url={p.avatarUrl} />
       </button>
       {open && <div className={`${popover} right-0 top-full mt-2 w-[250px] p-1.5`}><ProfileItems access={access} onPick={() => setOpen(false)} /></div>}
@@ -307,7 +307,7 @@ export function ProfileRow({ access }: { access: ErpAccess }) {
   const t = useT();
   return (
     <div ref={box} className="relative">
-      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-[52px] w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-[#E9EFEF]">
+      <button type="button" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-[52px] w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-[#E9EFEF]">
         <Avatar initials={p.initials} url={p.avatarUrl} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14px] font-medium text-[#0F2F36]">{p.name || p.email || t({ en: "No login", id: "Belum masuk" })}</span>
@@ -327,12 +327,14 @@ function DataChip() {
   const t = useT();
   const noSensors = store.mode === "live" && !store.monitoring?.latest.length;
   const chip = store.demo
-    ? { label: { en: "Demo data", id: "Data demo" }, dot: "bg-[#E0A526]" }
+    ? { label: { en: "Demo data", id: "Data demo" }, dot: "bg-[#B26205]" }
     : noSensors
       ? { ...MODE_CHIP.live, label: { en: "Real data, no sensors yet", id: "Data nyata, belum ada sensor" } }
       : MODE_CHIP[store.mode];
   return (
-    <span role="status" className="hidden items-center gap-1.5 whitespace-nowrap rounded-md border border-[#0B6477]/12 px-2 py-1 text-[12.5px] text-[#36525A] 2xl:flex">
+    // In the demo the chip stays at every width: the banner scrolls away, and a screenshot
+    // of made-up records must still say so.
+    <span role="status" className={`items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 text-[12.5px] ${store.demo ? "flex border-[#E0A526] bg-[#FFF6E0] font-medium text-[#6B4A04]" : "hidden border-[#0B6477]/12 text-[#36525A] 2xl:flex"}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${chip.dot}`} />
       {t(chip.label)}
     </span>

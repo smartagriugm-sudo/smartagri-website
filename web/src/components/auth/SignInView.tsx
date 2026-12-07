@@ -14,12 +14,12 @@ import { authErrorText } from './authErrors'
 const COPY = {
   smartagri: {
     subtitle: {
-      en: 'Sign in to the SmartAgri internal tools: Kanban, instrument inventory and more.',
-      id: 'Masuk ke fitur internal SmartAgri: Kanban, inventaris instrumen, dan lainnya.',
+      en: 'Sign in to the smartagri internal tools: Kanban, instrument inventory and more.',
+      id: 'Masuk ke fitur internal smartagri: Kanban, inventaris instrumen, dan lainnya.',
     },
     newPrompt: { en: 'New to the lab?', id: 'Baru di lab?' },
     newLink: { en: 'Create an account', id: 'Buat akun' },
-    audience: { en: 'For SmartAgri lab members.', id: 'Untuk anggota lab SmartAgri.' },
+    audience: { en: 'For smartagri lab members.', id: 'Untuk anggota lab smartagri.' },
     home: DEFAULT_SIGNED_IN_PATH,
   },
   agrosphere: {
@@ -94,8 +94,8 @@ export default function SignInView({ brand, redirect }: { brand: AuthBrand; redi
       {!isAuthConfigured ? (
         <p className="rounded-xl bg-[#F3F7F6] px-4 py-3 text-sm text-neutral-500">
           {t({
-            en: 'Sign-in is not configured yet. Please contact the SmartAgri team.',
-            id: 'Fitur masuk belum dikonfigurasi. Silakan hubungi tim SmartAgri.',
+            en: 'Sign-in is not configured yet. Please contact the smartagri team.',
+            id: 'Fitur masuk belum dikonfigurasi. Silakan hubungi tim smartagri.',
           })}
         </p>
       ) : (
@@ -130,6 +130,13 @@ export default function SignInView({ brand, redirect }: { brand: AuthBrand; redi
             onChange={(e) => setPassword(e.target.value)}
             placeholder={t({ en: 'Your password', id: 'Kata sandi Anda' })}
           />
+          <Link
+            to="/forgot-password"
+            search={{ redirect: redirect ?? (brand === 'agrosphere' ? AGROSPHERE_HOME : undefined) }}
+            className="-mt-1 self-end py-1 text-sm font-medium text-[#0B6477] hover:underline"
+          >
+            {t({ en: 'Forgot password?', id: 'Lupa kata sandi?' })}
+          </Link>
 
           {error && (
             <p className="text-sm text-[#B91C1C]" role="alert">
@@ -147,7 +154,7 @@ export default function SignInView({ brand, redirect }: { brand: AuthBrand; redi
               t({ en: 'Sign in', id: 'Masuk' })
             )}
           </button>
-          <p className="text-xs leading-relaxed text-neutral-400">
+          <p className="text-xs leading-relaxed text-neutral-500">
             {t(copy.audience)} {t({ en: 'By signing in you agree to our', id: 'Dengan masuk, Anda menyetujui' })}{' '}
             <Link to="/terms-of-use" className="underline underline-offset-2 hover:text-[#0B6477]">
               {t({ en: 'Terms of Use', id: 'Ketentuan Penggunaan' })}

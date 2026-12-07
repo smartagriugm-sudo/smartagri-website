@@ -437,7 +437,7 @@ function Aside({ note, minutes }: { note: Note; minutes: number }) {
   if (toc.length >= 2) {
     return (
       <nav aria-label={t({ en: "On this page", id: "Di halaman ini" })}>
-        <p className={`mb-4 text-neutral-400 ${META}`} style={body}>
+        <p className={`mb-4 text-neutral-500 ${META}`} style={body}>
           {t({ en: "On this page", id: "Di halaman ini" })}
         </p>
         <ul className="flex flex-col border-l border-[#0B6477]/15" style={body}>
@@ -472,13 +472,13 @@ function Aside({ note, minutes }: { note: Note; minutes: number }) {
   ];
   return (
     <div>
-      <p className={`mb-4 text-neutral-400 ${META}`} style={body}>
+      <p className={`mb-4 text-neutral-500 ${META}`} style={body}>
         {t({ en: "In this note", id: "Tentang catatan ini" })}
       </p>
       <dl className="flex flex-col border-l border-[#0B6477]/15" style={body}>
         {rows.map(([k, v]) => (
           <div key={k} className="py-1.5 pl-4">
-            <dt className="text-[12px] text-neutral-400">{k}</dt>
+            <dt className="text-[12px] text-neutral-500">{k}</dt>
             <dd className="m-0 text-sm text-neutral-800">{v}</dd>
           </div>
         ))}
@@ -603,7 +603,7 @@ function NoteDetailPage() {
                   )}
                 </span>
               </div>
-              <span className={`text-neutral-400 ${META}`} style={body}>
+              <span className={`text-neutral-500 ${META}`} style={body}>
                 {note.date} · {minutes} {t({ en: "min read", id: "menit baca" })}
               </span>
             </motion.div>
@@ -693,7 +693,7 @@ function NoteDetailPage() {
                 <div className="flex items-center gap-3">
                   <Avatar note={note} size="h-11 w-11" />
                   <span style={body}>
-                    <span className="block text-[13px] text-neutral-400">
+                    <span className="block text-[13px] text-neutral-500">
                       {t({ en: "Written by", id: "Ditulis oleh" })}
                     </span>
                     <span className="block text-[15px] font-medium text-neutral-900">
@@ -704,7 +704,7 @@ function NoteDetailPage() {
                 <CopyLink />
               </div>
               {note.sourceUrl && (
-                <p className="mt-6 text-sm text-neutral-400" style={body}>
+                <p className="mt-6 text-sm text-neutral-500" style={body}>
                   {t({
                     en: "Originally published on our previous site.",
                     id: "Pertama kali terbit di situs lama kami.",

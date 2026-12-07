@@ -62,8 +62,9 @@ sebenarnya sudah terkonfirmasi.
      - `https://smart-agri.id/**`
      - `http://localhost:3000/**` (pengembangan lokal)
      - `https://*-smartagriugm-sudo.vercel.app/**` (preview Vercel, opsional)
-   Situs mengirim alamat kembali `<situs>/auth/confirm` sendiri
-   (`lib/auth/redirects.ts`), jadi alamat itu harus masuk daftar ini.
+   Situs mengirim alamat kembali `<situs>/auth/confirm` (konfirmasi) dan
+   `<situs>/reset-password` (lupa kata sandi) sendiri (`lib/auth/redirects.ts`),
+   jadi keduanya harus tercakup daftar ini (pola `/**` di atas sudah mencakup).
 2. **Pengirim email: Authentication → Emails → SMTP Settings (WAJIB sebelum langkah 3)**
    Supabase mengunci editor template selama proyek memakai pengirim bawaan
    (`noreply@mail.app.supabase.io`, juga dibatasi beberapa email per jam dan

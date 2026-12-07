@@ -141,7 +141,7 @@ function AreaSection({ area, i }: { area: ResearchArea; i: number }) {
 
           <div className="mt-10 grid grid-cols-1 gap-10 border-t border-[#0B6477]/12 pt-8 md:grid-cols-2">
             <div>
-              <p className={`mb-4 text-neutral-400 ${META}`} style={body}>
+              <p className={`mb-4 text-neutral-500 ${META}`} style={body}>
                 {t({ en: "What we do", id: "Kiprah kami" })}
               </p>
               <motion.ul
@@ -161,7 +161,7 @@ function AreaSection({ area, i }: { area: ResearchArea; i: number }) {
               </motion.ul>
             </div>
             <div>
-              <p className={`mb-4 text-neutral-400 ${META}`} style={body}>
+              <p className={`mb-4 text-neutral-500 ${META}`} style={body}>
                 {t({ en: "Why it matters", id: "Mengapa penting" })}
               </p>
               <motion.ul
@@ -183,7 +183,7 @@ function AreaSection({ area, i }: { area: ResearchArea; i: number }) {
           </div>
 
           <div className="mt-8">
-            <p className={`mb-3 text-neutral-400 ${META}`} style={body}>
+            <p className={`mb-3 text-neutral-500 ${META}`} style={body}>
               {t({ en: "Built on", id: "Didukung oleh" })}
             </p>
             <motion.ul
@@ -230,7 +230,7 @@ function AreaSection({ area, i }: { area: ResearchArea; i: number }) {
                   </span>
                 </span>
                 <span
-                  className={`flex flex-wrap gap-x-4 gap-y-1 text-neutral-400 sm:ml-auto sm:flex-col sm:text-right ${META}`}
+                  className={`flex flex-wrap gap-x-4 gap-y-1 text-neutral-500 sm:ml-auto sm:flex-col sm:text-right ${META}`}
                   style={body}
                 >
                   <span>
@@ -350,7 +350,7 @@ function ResearchPage() {
                       >
                         {f.value}
                       </dd>
-                      <dt className={`mt-2 text-neutral-400 ${META}`} style={body}>
+                      <dt className={`mt-2 text-neutral-500 ${META}`} style={body}>
                         {f.label}
                       </dt>
                     </div>

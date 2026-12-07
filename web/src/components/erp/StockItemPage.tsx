@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ImagePlus, Trash2 } from "lucide-react";
+import { ArrowLeft, ImagePlus } from "lucide-react";
 import { compressProductPhoto, fetchItems, fetchStockLots, itemPhotoLinks, setItemPhoto } from "../../lib/pf/inventory";
 import { useLang, useT } from "../../lib/i18n";
-import { ActionNote, DataState, ErpPage, SecondaryButton, useAction, useErpAccess, useLoad } from "./page";
+import { ActionNote, ConfirmDelete, DataState, ErpPage, SecondaryButton, useAction, useErpAccess, useLoad } from "./page";
 import { ItemDetail, ItemEditor, ItemPhoto } from "./StockPage";
 import { Note } from "./ui";
 
@@ -58,7 +58,7 @@ export default function StockItemPage({ id }: { id: string }) {
                     <input ref={input} type="file" accept="image/*" className="sr-only" aria-label={t({ en: "Product photo", id: "Foto produk" })} onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
                     <div className="flex flex-wrap gap-2">
                       <SecondaryButton disabled={photoAction.busy} onClick={() => input.current?.click()}><ImagePlus className="h-4 w-4" /> {photoAction.busy ? t({ en: "Saving…", id: "Menyimpan…" }) : item.photo_path ? t({ en: "Change photo", id: "Ganti foto" }) : t({ en: "Add photo", id: "Tambah foto" })}</SecondaryButton>
-                      {item.photo_path && <SecondaryButton disabled={photoAction.busy} onClick={() => void remove()}><Trash2 className="h-4 w-4" /> {t({ en: "Remove", id: "Hapus" })}</SecondaryButton>}
+                      {item.photo_path && <ConfirmDelete busy={photoAction.busy} label={t({ en: "Remove photo", id: "Hapus foto" })} confirm={t({ en: "Yes, remove the photo", id: "Ya, hapus foto" })} onConfirm={() => void remove()} />}
                     </div>
                     <ActionNote action={photoAction} />
                   </>

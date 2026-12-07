@@ -76,3 +76,16 @@ export const researchSlide = (n: number) =>
   `${BASE}/research/slides/slide-${String(n).padStart(2, "0")}.webp`;
 export const researchFramework = (code: string) =>
   `${BASE}/research/frameworks/${code.toLowerCase()}.webp`;
+
+// Gallery grids load an 800px copy of each photo (scripts/gallery-thumbs.mjs,
+// made before dev and build); the lightbox opens the full one. Pair it with
+// `onError={fullPhotoFallback(src)}` so a photo without a thumbnail yet still shows.
+export const galleryThumb = (src: string) =>
+  src.startsWith(`${BASE}/uploads/gallery/`) && src.endsWith(".webp")
+    ? src.replace(/\.webp$/, ".thumb.webp")
+    : src;
+
+export const fullPhotoFallback =
+  (src: string) => (e: { currentTarget: HTMLImageElement }) => {
+    if (e.currentTarget.getAttribute("src") !== src) e.currentTarget.src = src;
+  };

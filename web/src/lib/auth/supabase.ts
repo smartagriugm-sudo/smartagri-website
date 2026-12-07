@@ -17,7 +17,8 @@ const isBrowser = typeof window !== 'undefined'
 // Older confirmation emails (sent before /auth/confirm existed) land on the
 // home page with the session or an error in the hash. Hand them to the
 // confirmation page, which reads the tokens and clears them from the URL.
-if (isBrowser && window.location.pathname !== '/auth/confirm') {
+// The password reset page reads its own link (routes/reset-password.tsx).
+if (isBrowser && window.location.pathname !== '/auth/confirm' && window.location.pathname !== '/reset-password') {
   const hash = window.location.hash
   if (/(^|[#&])type=(signup|email)(&|$)/.test(hash) || /(^|[#&])error_code=/.test(hash)) {
     window.location.replace(`/auth/confirm${hash}`)

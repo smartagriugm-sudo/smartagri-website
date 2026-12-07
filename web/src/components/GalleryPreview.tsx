@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, Camera, MapPin } from "lucide-react";
-import { A } from "../lib/assets";
+import { A, fullPhotoFallback, galleryThumb } from "../lib/assets";
 import { accent, body, display } from "../lib/fonts";
 import {
   GALLERY_FILTERS,
@@ -51,7 +51,8 @@ function Tile({
     >
       {src ? (
         <img
-          src={src}
+          src={galleryThumb(src)}
+          onError={fullPhotoFallback(src)}
           alt=""
           loading="lazy"
           decoding="async"

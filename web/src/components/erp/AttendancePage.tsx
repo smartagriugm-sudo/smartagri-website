@@ -8,6 +8,7 @@ import { LEAVE_STATUS, LEAVE_TYPES, acceptConsent, cancelLeave, clockText, compr
 import { PhotoRequiredError, cancelClockoutRequest, clockInOut, dayStatus, fetchClockoutRequests, geoPermission, locate, locateFailText, needsPhoto, parseClockoutRequest, placeOf, submitClockoutRequest, type ClockoutRequest, type GeoPermission, type LocateFail, type Place } from "../../lib/pf/attendance";
 import { ActionNote, DataState, ErpPage, Field, PrimaryButton, SecondaryButton, inputClass, useAction, useLoad } from "./page";
 import { Card, Disclosure, Note } from "./ui";
+import { isErpDemo } from "../../lib/pf/demo-mode";
 
 // Clocking in and out from a phone. Hours are flexible: one tap in, one tap out. The
 // location is taken at that moment only and checked against the work areas; a photo is
@@ -51,10 +52,10 @@ function ConsentCard({ onAccepted }: { onAccepted: () => Promise<void> }) {
   return (
     <Card className="space-y-3 p-4">
       <h2 className={sectionTitle}>{t({ en: "Before your first clock-in", id: "Sebelum absen pertama" })}</h2>
-      <p className="text-[15px] leading-[1.5] text-[#36525A]">{t({ en: "Clocking in uses your phone's location, and sometimes a photo. Here is what that means:", id: "Absen memakai lokasi ponsel Anda, dan kadang foto. Artinya:" })}</p>
+      <p className="text-[15px] leading-[1.5] text-[#36525A]">{t({ en: "Clocking in uses your phone's location and a selfie. Here is what that means:", id: "Absen memakai lokasi ponsel dan selfie Anda. Artinya:" })}</p>
       <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-[1.5] text-[#36525A]">
         <li>{t({ en: <><b className={strong}>Only when you press the button.</b> Your location is not tracked at any other time.</>, id: <><b className={strong}>Hanya saat Anda menekan tombol.</b> Lokasi Anda tidak dilacak di waktu lain.</> })}</li>
-        <li>{t({ en: <><b className={strong}>A photo only when needed:</b> when you are away from the work site, or the phone gives no location.</>, id: <><b className={strong}>Foto hanya bila perlu:</b> saat Anda jauh dari lokasi kerja, atau ponsel tidak memberi lokasi.</> })}</li>
+        <li>{t({ en: <><b className={strong}>A selfie every time:</b> each clock-in and clock-out takes one, because a phone's location alone can be faked.</>, id: <><b className={strong}>Selfie setiap absen:</b> setiap absen masuk dan pulang disertai foto, karena lokasi ponsel saja bisa dipalsukan.</> })}</li>
         <li>{t({ en: <><b className={strong}>Who sees it:</b> you, HR staff and Leadership see photos. Production managers see the times and location flags only.</>, id: <><b className={strong}>Yang melihat:</b> Anda, Staf SDM, dan Pimpinan melihat foto. Manajer produksi hanya melihat jam dan tanda lokasi.</> })}</li>
         <li>{t({ en: <><b className={strong}>Retention:</b> photos are removed after 90 days; your times stay.</>, id: <><b className={strong}>Masa simpan:</b> foto dihapus setelah 90 hari; jam absen tetap tersimpan.</> })}</li>
         <li>{t({ en: <><b className={strong}>You can withdraw</b> at any time; HR staff then record your attendance by hand.</>, id: <><b className={strong}>Anda bisa menarik persetujuan</b> kapan saja; setelah itu Staf SDM mencatat presensi Anda secara manual.</> })}</li>
@@ -103,13 +104,18 @@ function ClockPanel({ person, areas, records, today, onDone }: { person: string;
     setLastPlace(place);
     const at = timeOfDay(new Date().toISOString());
     const what = dir === "in" ? t({ en: "Clock-in", id: "Absen masuk" }) : t({ en: "Clock-out", id: "Absen pulang" });
-    setDone(place.kind === "inside" ? t({ en: `${what} recorded at ${at}.`, id: `${what} tercatat pukul ${at}.` }) : t({ en: `${what} recorded at ${at}, with a photo. It is flagged for a coordinator to check.`, id: `${what} tercatat pukul ${at}, dengan foto. Absen ini ditandai untuk dicek koordinator.` }));
+    setDone(place.kind === "inside" ? t({ en: `${what} recorded at ${at}, with a photo.`, id: `${what} tercatat pukul ${at}, dengan foto.` }) : t({ en: `${what} recorded at ${at}, with a photo. It is flagged for a coordinator to check.`, id: `${what} tercatat pukul ${at}, dengan foto. Absen ini ditandai untuk dicek koordinator.` }));
     if ("vibrate" in navigator) navigator.vibrate?.(40);
     void geoPermission().then(setPermission);
   };
 
   const press = async () => {
     setDone(null);
+    // The demo keeps nothing, so it does not ask the phone for its location either.
+    if (isErpDemo()) {
+      setDone(t({ en: "Demo: nothing is recorded, and your location is not read.", id: "Demo: tidak ada yang dicatat, dan lokasi Anda tidak dibaca." }));
+      return;
+    }
     await action.run(async () => {
       setStep(t({ en: "Getting your location…", id: "Mengambil lokasi…" }));
       const located = await locate();
@@ -159,12 +165,13 @@ function ClockPanel({ person, areas, records, today, onDone }: { person: string;
     <section aria-label={t({ en: "Clock in and out", id: "Absen masuk dan pulang" })} className="overflow-hidden rounded-3xl bg-[#08313A] text-white shadow-[0_10px_30px_-12px_rgba(8,49,58,0.5)]">
       <div className="px-5 pb-4 pt-5">
         <p className="text-[13px] font-medium tracking-[0.03em] text-[#80ED99]">{formatLongDate(today, lang)}</p>
-        <p className="mt-1 font-semibold tabular-nums tracking-[-0.03em]" aria-label={t({ en: `Time now ${hh}.${mm}`, id: `Jam sekarang ${hh}.${mm}` })}>
-          <span className="text-[52px] leading-none">{hh}.{mm}</span>
-          <span className="ml-1 text-[20px] text-white/50">{ss}</span>
-          <span className="ml-2 text-[14px] font-medium tracking-normal text-white/60">WIB</span>
+        <p className="mt-1 font-semibold tabular-nums tracking-[-0.03em]">
+          <span className="sr-only">{t({ en: `Time now ${hh}.${mm}`, id: `Jam sekarang ${hh}.${mm}` })}</span>
+          <span aria-hidden="true" className="text-[52px] leading-none">{hh}.{mm}</span>
+          <span aria-hidden="true" className="ml-1 text-[20px] text-white/50">{ss}</span>
+          <span aria-hidden="true" className="ml-2 text-[14px] font-medium tracking-normal text-white/60">WIB</span>
         </p>
-        <p className="mt-3 text-[15px] leading-[1.45] text-white/85" role="status">
+        <p className="mt-3 text-[15px] leading-[1.45] text-white/85">
           {status.state === "working" && status.open ? (
             <>{t({ en: "Working since", id: "Bekerja sejak" })} <b className="font-semibold text-white">{timeOfDay(status.open.clock_in)}</b> · {formatMinutes(status.minutes, lang)}</>
           ) : status.state === "done" ? (
@@ -185,9 +192,9 @@ function ClockPanel({ person, areas, records, today, onDone }: { person: string;
 
         {pending ? (
           <div className="space-y-3 rounded-2xl bg-white p-4 text-[#0F2F36]">
-            <p className="flex items-start gap-2 text-[15px] font-medium leading-[1.45]"><Camera className="mt-0.5 h-5 w-5 shrink-0 text-[#0B6477]" aria-hidden />{t({ en: "A photo is needed for this one", id: "Absen ini perlu foto" })}</p>
+            <p className="flex items-start gap-2 text-[15px] font-medium leading-[1.45]"><Camera className="mt-0.5 h-5 w-5 shrink-0 text-[#0B6477]" aria-hidden />{t({ en: "Take a selfie to finish", id: "Ambil selfie untuk menyelesaikan" })}</p>
             <p className="text-[14px] leading-[1.5] text-[#36525A]">{pending.fail ? locateFailText(pending.fail, lang) : placeText(pending.place, lang)}</p>
-            <p className="text-[14px] leading-[1.5] text-[#36525A]">{t({ en: "Take a selfie to complete it. It is still recorded, and marked for a coordinator to check.", id: "Ambil foto selfie untuk melengkapinya. Absen tetap tercatat, dan ditandai untuk dicek koordinator." })}</p>
+            <p className="text-[14px] leading-[1.5] text-[#36525A]">{pending.place.kind === "inside" ? t({ en: "Every clock-in comes with a selfie. It is kept for 90 days.", id: "Setiap absen disertai selfie. Foto disimpan 90 hari." }) : t({ en: "Take a selfie to complete it. It is still recorded, and marked for a coordinator to check.", id: "Ambil foto selfie untuk melengkapinya. Absen tetap tercatat, dan ditandai untuk dicek koordinator." })}</p>
             <input ref={photoInput} type="file" accept="image/*" capture="user" className="sr-only" aria-label={t({ en: "Photo", id: "Foto" })} onChange={(e) => { const f = e.target.files?.[0]; if (f) void withPhoto(f); }} />
             <button type="button" disabled={busy || !online} onClick={() => photoInput.current?.click()} className={`${bigButton} bg-[#45DFB1] text-[#0B2A22] hover:bg-[#80ED99]`}>
               <Camera className="h-6 w-6" aria-hidden /> {step ?? t({ en: `Take photo and ${direction === "in" ? "clock in" : "clock out"}`, id: `Ambil foto dan ${direction === "in" ? "absen masuk" : "absen pulang"}` })}
@@ -210,7 +217,7 @@ function ClockPanel({ person, areas, records, today, onDone }: { person: string;
         {!pending && <p className="flex items-start gap-2 text-[13.5px] leading-[1.45] text-white/70">
           <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <span>
-            {lastPlace && lastPlace.kind !== "no_fix" ? placeText(lastPlace, lang) : permission === "denied" ? locateFailText("denied", lang) : permission === "granted" ? t({ en: "Location is allowed. It is taken once when you press the button.", id: "Lokasi diizinkan. Diambil sekali saat Anda menekan tombol." }) : t({ en: "Your browser asks to use your location the first time. Allow it for one-tap clock-in.", id: "Browser akan meminta izin lokasi saat pertama kali. Izinkan agar absen cukup satu ketukan." })}
+            {lastPlace && lastPlace.kind !== "no_fix" ? placeText(lastPlace, lang) : permission === "denied" ? locateFailText("denied", lang) : permission === "granted" ? t({ en: "Location is allowed. It is taken once when you press the button.", id: "Lokasi diizinkan. Diambil sekali saat Anda menekan tombol." }) : t({ en: "Your browser asks to use your location the first time. Allow it, then take a selfie to clock in.", id: "Browser akan meminta izin lokasi saat pertama kali. Izinkan, lalu ambil selfie untuk absen." })}
           </span>
         </p>}
       </div>
@@ -280,7 +287,7 @@ function History({ records, requests, today }: { records: Attendance[]; requests
               <li key={r.id} className="flex min-h-[56px] items-center justify-between gap-3 border-t border-[#EDF2F2] px-4 py-2.5">
                 <span className="min-w-0">
                   <span className="block text-[15px] font-medium text-[#0F2F36]">{formatLongDate(r.work_date, lang)}</span>
-                  <span className="block text-[14px] tabular-nums text-[#4F6B73]">{timeOfDay(r.clock_in)} {t({ en: "to", id: "s.d." })} {r.clock_out ? timeOfDay(r.clock_out) : missed ? "?" : t({ en: "now", id: "sekarang" })}</span>
+                  <span className="block text-[14px] tabular-nums text-[#4F6B73]">{timeOfDay(r.clock_in)} {t({ en: "to", id: "s.d." })} {r.clock_out ? timeOfDay(r.clock_out) : missed ? "-" : t({ en: "now", id: "sekarang" })}</span>
                 </span>
                 <span className="shrink-0 text-right text-[13.5px]">
                   {worked !== null ? <span className="tabular-nums text-[#0F2F36]">{formatMinutes(worked, lang)}</span> : waiting.has(r.id) ? <span className="rounded-md bg-[#FFF6E5] px-2 py-0.5 font-medium text-[#8A5A07]">{t({ en: "Waiting", id: "Menunggu" })}</span> : missed ? <span className="rounded-md bg-[#FFF6E5] px-2 py-0.5 font-medium text-[#8A5A07]">{t({ en: "No clock-out", id: "Belum pulang" })}</span> : <span className="rounded-md bg-[#E3F4F4] px-2 py-0.5 font-medium text-[#0B6477]">{t({ en: "Working", id: "Bekerja" })}</span>}
@@ -354,6 +361,7 @@ export default function AttendancePage() {
   });
   const withdraw = useAction();
   const cancel = useAction();
+  const [cancelling, setCancelling] = useState<string | null>(null);
 
   return (
     <ErpPage eyebrow={t({ en: "Team", id: "Tim" })} title={t({ en: "Clock in", id: "Absen" })} sub={t({ en: "Flexible hours: clock in when you start, clock out when you leave.", id: "Jam kerja fleksibel: absen masuk saat mulai, absen pulang saat selesai." })}>
@@ -397,11 +405,19 @@ export default function AttendancePage() {
                           </span>
                           <span className="flex items-center gap-2">
                             <span className={`rounded-md px-2 py-0.5 text-[12.5px] font-medium ${LEAVE_STATUS[l.status].className}`}>{optionLabel(LEAVE_STATUS[l.status], lang)}</span>
-                            {l.status === "diajukan" && <button type="button" disabled={cancel.busy} onClick={() => void cancel.run(async () => { await cancelLeave(l.id); await state.reload(); })} className="min-h-[44px] px-1 text-[14px] font-medium text-[#4F6B73] hover:text-[#B3362C]">{t({ en: "Cancel", id: "Batalkan" })}</button>}
+                            {l.status === "diajukan" && (cancelling === l.id ? (
+                              <>
+                                <button type="button" disabled={cancel.busy} onClick={() => void cancel.run(async () => { await cancelLeave(l.id); setCancelling(null); await state.reload(); })} className="min-h-[44px] px-1 text-[14px] font-medium text-[#B3362C] hover:underline disabled:opacity-50">{t({ en: "Yes, cancel it", id: "Ya, batalkan" })}</button>
+                                <button type="button" disabled={cancel.busy} onClick={() => setCancelling(null)} className="min-h-[44px] px-1 text-[14px] font-medium text-[#4F6B73] hover:text-[#0F2F36]">{t({ en: "Keep", id: "Tidak" })}</button>
+                              </>
+                            ) : (
+                              <button type="button" disabled={cancel.busy} onClick={() => setCancelling(l.id)} className="min-h-[44px] px-1 text-[14px] font-medium text-[#4F6B73] hover:text-[#B3362C]">{t({ en: "Cancel", id: "Batalkan" })}</button>
+                            ))}
                           </span>
                         </li>
                       ))}
                     </ul>
+                    {cancel.error && <div className="border-t border-[#EDF2F2] px-4 py-2.5"><ActionNote action={{ error: cancel.error, saved: false }} /></div>}
                   </Card>
                 )}
                 <Disclosure title={t({ en: "Request leave, sick leave or time off", id: "Ajukan izin, sakit, atau cuti" })}><LeaveForm onSaved={state.reload} /></Disclosure>

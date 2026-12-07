@@ -328,7 +328,7 @@ function PublicationDetailPage() {
               </motion.div>
 
               <motion.section {...rise(0.55)} className="mt-10">
-                <h2 className={`mb-4 text-neutral-400 ${META}`} style={body}>
+                <h2 className={`mb-4 text-neutral-500 ${META}`} style={body}>
                   {t({ en: "Abstract", id: "Abstrak" })}
                 </h2>
                 {abstract ? (
@@ -362,7 +362,7 @@ function PublicationDetailPage() {
                 {...rise(0.5)}
                 className="lg:sticky lg:top-28 rounded-[24px] border border-[#0B6477]/10 bg-white/85 p-6 shadow-[0_24px_60px_-40px_rgba(8,49,58,0.45)] backdrop-blur"
               >
-                <p className={`mb-3 text-neutral-400 ${META}`} style={body}>
+                <p className={`mb-3 text-neutral-500 ${META}`} style={body}>
                   {t({ en: "Paper details", id: "Detail makalah" })}
                 </p>
                 <motion.dl
@@ -380,7 +380,7 @@ function PublicationDetailPage() {
                         variants={{ hidden: { opacity: 0, x: 8 }, show: { opacity: 1, x: 0 } }}
                         className="border-b border-[#0B6477]/8 py-2.5 last:border-b-0"
                       >
-                        <dt className="text-[12px] text-neutral-400">{f.label}</dt>
+                        <dt className="text-[12px] text-neutral-500">{f.label}</dt>
                         <dd className="m-0 break-words text-[14px] leading-snug text-neutral-800">
                           {f.value ?? <Shimmer />}
                         </dd>
@@ -405,7 +405,7 @@ function PublicationDetailPage() {
                   <CopyButton text={citation} label={t({ en: "Copy citation", id: "Salin sitasi" })} done={t({ en: "Citation copied", id: "Sitasi disalin" })} />
                 </div>
                 {doi && (
-                  <p className="mt-4 text-[12px] leading-relaxed text-neutral-400" style={body}>
+                  <p className="mt-4 text-[12px] leading-relaxed text-neutral-500" style={body}>
                     {t({
                       en: "Details and citation count are retrieved live from Crossref via the DOI.",
                       id: "Detail dan jumlah sitasi diambil langsung dari Crossref melalui DOI.",

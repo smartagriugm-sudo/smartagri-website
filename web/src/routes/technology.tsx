@@ -372,7 +372,7 @@ function DetailContent({
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div>
-          <p className={`mb-3 text-neutral-400 ${META}`} style={body}>
+          <p className={`mb-3 text-neutral-500 ${META}`} style={body}>
             {t({ en: "Key benefits", id: "Manfaat utama" })}
           </p>
           <motion.ul
@@ -402,7 +402,7 @@ function DetailContent({
           </motion.ul>
         </div>
         <div>
-          <p className={`mb-3 text-neutral-400 ${META}`} style={body}>
+          <p className={`mb-3 text-neutral-500 ${META}`} style={body}>
             {t({ en: "Common applications", id: "Penerapan umum" })}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -421,7 +421,7 @@ function DetailContent({
 
       {tech.related.length > 0 && (
         <div>
-          <p className={`mb-3 text-neutral-400 ${META}`} style={body}>
+          <p className={`mb-3 text-neutral-500 ${META}`} style={body}>
             {t({ en: "Connected technologies", id: "Teknologi terkait" })}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -437,7 +437,7 @@ function DetailContent({
       )}
 
       <div className="border-t border-[#0B6477]/10 pt-5">
-        <p className={`mb-3 text-neutral-400 ${META}`} style={body}>
+        <p className={`mb-3 text-neutral-500 ${META}`} style={body}>
           {t({ en: "Powers these research areas", id: "Mendukung bidang riset berikut" })}
         </p>
         <div className="flex flex-col gap-2">

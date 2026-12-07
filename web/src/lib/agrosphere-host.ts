@@ -15,8 +15,16 @@ export const AGROSPHERE_LABEL = 'agrosphere'
 const MAIN_DOMAIN = 'smart-agri.id'
 const CANONICAL_MAIN = `www.${MAIN_DOMAIN}`
 
-/** Pages both hosts serve as they are (account, onboarding, the email link, the legal pages). */
-export const SHARED_PATHS = ['/account', '/welcome', '/auth/confirm', '/privacy-policy', '/terms-of-use']
+/** Pages both hosts serve as they are (account, onboarding, the email links, password reset, the legal pages). */
+export const SHARED_PATHS = [
+  '/account',
+  '/welcome',
+  '/auth/confirm',
+  '/forgot-password',
+  '/reset-password',
+  '/privacy-policy',
+  '/terms-of-use',
+]
 
 /** agrosphere's own pages under /agrosphere, by their first segment ('' is the launcher). */
 export const AGROSPHERE_PAGES = ['', 'sign-in', 'sign-up', 'settings']

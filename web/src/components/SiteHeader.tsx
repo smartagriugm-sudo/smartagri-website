@@ -59,7 +59,8 @@ const THEMES = {
     toggle: "text-white",
     panel: "bg-[#08313A] border-white/10",
     item: "text-white/80 hover:text-white hover:bg-white/10",
-    muted: "text-white/40",
+    muted: "text-white/60",
+    highlight: "text-[#45DFB1] hover:text-[#80ED99]",
     strong: "text-white/90",
     divider: "bg-white/10",
   },
@@ -74,7 +75,9 @@ const THEMES = {
     toggle: "text-[#0B2A22]",
     panel: "bg-white border-[#0B6477]/12",
     item: "text-[#0B2A22]/75 hover:text-[#0B2A22] hover:bg-[#0B6477]/8",
-    muted: "text-[#0B2A22]/45",
+    muted: "text-[#0B2A22]/65",
+    // Mint on a light bar is 1.6:1; the deep teal reads.
+    highlight: "text-[#0B6477] hover:text-[#14919B]",
     strong: "text-[#0B2A22]/90",
     divider: "bg-[#0B6477]/10",
   },
@@ -212,7 +215,7 @@ function DesktopNavLink({ link, t }: { link: NavLink; t: ThemeTokens }) {
     return (
       <Link
         to={link.to}
-        className={`group inline-flex items-center gap-1.5 ${NAV_TEXT} text-[#45DFB1] hover:text-[#80ED99] transition-colors`}
+        className={`group inline-flex items-center gap-1.5 ${NAV_TEXT} ${t.highlight} transition-colors`}
         style={body}
       >
         <RollLabel label={tr(link.label)} active={false} t={t} />
@@ -235,23 +238,69 @@ function Separator({ t }: { t: ThemeTokens }) {
   return <span aria-hidden="true" className={`h-3 w-px ${t.sep}`} />;
 }
 
+// Open state for a desktop dropdown: a click (or Enter/Space) toggles it, Escape
+// and a click elsewhere close it, and moving to another page closes it. Hover
+// still previews the panel for mouse users.
+function useDropdown(pathname: string) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      buttonRef.current?.focus();
+    };
+    const onFocus = (e: FocusEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocus);
+    };
+  }, [open]);
+  return { open, setOpen, rootRef, buttonRef };
+}
+
+const PANEL_SHOWN = "opacity-100 visible translate-y-0";
+const PANEL_HIDDEN =
+  "opacity-0 invisible translate-y-1 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0";
+
 function MediaDropdown({ t, pathname }: { t: ThemeTokens; pathname: string }) {
   const tr = useT();
   const active = mediaLinks.some((l) => pathname.startsWith(l.to));
+  const { open, setOpen, rootRef, buttonRef } = useDropdown(pathname);
   return (
-    <div className="relative group">
+    <div ref={rootRef} className="relative group">
       <button
+        ref={buttonRef}
         type="button"
+        onClick={() => setOpen((o) => !o)}
         className={`inline-flex items-center gap-1 ${NAV_TEXT} transition-colors ${
           active ? t.active : `${t.text} ${t.textHover}`
         }`}
         style={body}
-        aria-haspopup="true"
+        aria-expanded={open}
+        aria-controls="media-menu"
       >
         <RollLabel label="Media" active={active} t={t} />
-        <ChevronDown className="w-3.5 h-3.5 transition-transform group-hover:rotate-180 group-focus-within:rotate-180" />
+        <ChevronDown
+          className={`w-3.5 h-3.5 transition-transform group-hover:rotate-180 ${open ? "rotate-180" : ""}`}
+        />
       </button>
-      <div className="absolute left-1/2 -translate-x-1/2 top-full pt-5 z-50 opacity-0 invisible translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0">
+      <div
+        id="media-menu"
+        className={`absolute left-1/2 -translate-x-1/2 top-full pt-5 z-50 transition-all duration-150 ${open ? PANEL_SHOWN : PANEL_HIDDEN}`}
+      >
         <div className={`min-w-[190px] rounded-xl border shadow-xl p-2 flex flex-col ${t.panel}`}>
           {mediaLinks.map((link) => (
             <Link
@@ -278,7 +327,9 @@ function AccountMenu({
   isAdmin,
   onSignOut,
   t,
+  pathname,
 }: {
+  pathname: string;
   email: string;
   name: string;
   avatarUrl: string | null;
@@ -292,21 +343,28 @@ function AccountMenu({
     ? ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase()
     : (email.trim()[0] || "?").toUpperCase();
   const row = `flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${t.item}`;
+  const { open, setOpen, rootRef, buttonRef } = useDropdown(pathname);
   return (
-    <div className="relative group">
+    <div ref={rootRef} className="relative group">
       <button
+        ref={buttonRef}
         type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls="account-menu"
         className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#45DFB1] text-[#0B2A22] text-sm font-semibold transition-colors hover:bg-[#80ED99]"
         style={body}
-        aria-haspopup="true"
         aria-label={name ? `${tr({ en: "Account menu", id: "Menu akun" })}: ${name}` : tr({ en: "Account menu", id: "Menu akun" })}
       >
         {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : initial}
       </button>
-      <div className="absolute right-0 top-full pt-4 z-50 opacity-0 invisible translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0">
+      <div
+        id="account-menu"
+        className={`absolute right-0 top-full pt-4 z-50 transition-all duration-150 ${open ? PANEL_SHOWN : PANEL_HIDDEN}`}
+      >
         <div className={`min-w-[220px] rounded-xl border shadow-xl p-2 ${t.panel}`}>
           <div className="px-3 py-2">
-            <div className={`text-[11px] uppercase tracking-[0.12em] ${t.muted}`} style={body}>
+            <div className={`text-[13px] font-medium tracking-[0.03em] ${t.muted}`} style={body}>
               {tr({ en: "Signed in as", id: "Masuk sebagai" })}
             </div>
             {name && (
@@ -415,98 +473,117 @@ export default function SiteHeader({
   ];
 
   return (
-    <header
-      className={`${overlay ? "fixed inset-x-0" : "sticky"} top-0 z-50 px-3 md:px-4 pt-3`}
-    >
-      <div
-        ref={barRef}
-        className={`max-w-[1360px] mx-auto h-16 pl-5 pr-3 md:pl-6 rounded-xl border backdrop-blur-lg flex items-center justify-between relative z-10 transition-colors duration-300 ${t.bar}`}
+    <>
+      {/* First stop for keyboard users: jump past the navigation to the page itself. */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[#45DFB1] focus:px-4 focus:py-3 focus:text-[15px] focus:font-medium focus:text-[#0B2A22] focus:shadow-xl"
+        style={body}
       >
-        <Link to="/" aria-label={tr({ en: "smartagri home", id: "Beranda smartagri" })}>
-          <img src={t.logo} alt="smartagri" className="h-7 w-auto" />
-        </Link>
-
-        <nav className="hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center gap-5 xl:gap-8">
-          {navItems.flatMap((item, i) =>
-            i === 0 ? [item] : [<Separator key={`sep-${i}`} t={t} />, item],
-          )}
-        </nav>
-
-        <div className="hidden lg:flex items-center gap-3">
-          <LanguageMenu tone={theme} />
-          <ContactButton />
-          {signedIn && user && (
-            <AccountMenu
-              email={user.email ?? ""}
-              name={account?.name ?? ""}
-              avatarUrl={account?.avatarUrl ?? null}
-              isAdmin={!!account?.isAdmin}
-              onSignOut={() => void signOut()}
-              t={t}
-            />
-          )}
-        </div>
-
-        <div className="lg:hidden flex items-center gap-1">
-          <LanguageMenu tone={theme} />
-          <button
-            onClick={() => setMenuOpen((open) => !open)}
-            className={`w-11 h-11 rounded-lg flex items-center justify-center ${t.toggle}`}
-            aria-label={tr({ en: "Toggle menu", id: "Buka/tutup menu" })}
-            aria-expanded={menuOpen}
+        {tr({ en: "Skip to content", id: "Lewati ke konten" })}
+      </a>
+      <header
+        className={`${overlay ? "fixed inset-x-0" : "sticky"} top-0 z-50 px-3 md:px-4 pt-3`}
+      >
+        <div
+          ref={barRef}
+          className={`max-w-[1360px] mx-auto h-16 pl-5 pr-3 md:pl-6 rounded-xl border backdrop-blur-lg flex items-center justify-between relative z-10 transition-colors duration-300 ${t.bar}`}
+        >
+          <Link
+            to="/"
+            aria-label={tr({ en: "smartagri home", id: "Beranda smartagri" })}
           >
-            {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
-          <AnimatePresence>
-            {menuOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className={`absolute top-full right-0 mt-2 w-64 border rounded-xl p-3 flex flex-col gap-1 shadow-xl ${t.panel}`}
-              >
-                {mobileLinks.map((link) => (
-                  <Link
-                    key={link.to}
-                    to={link.to}
-                    onClick={() => setMenuOpen(false)}
-                    className={`rounded-lg px-3 py-2 ${NAV_TEXT} ${
-                      link.highlight
-                        ? "inline-flex items-center gap-1.5 text-[#45DFB1]"
-                        : `transition-colors ${t.item}`
-                    }`}
-                    style={body}
-                  >
-                    {tr(link.label)}
-                    {link.highlight && <LiveDot />}
-                  </Link>
-                ))}
-                {signedIn && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      void signOut();
-                    }}
-                    className={`rounded-lg px-3 py-2 text-left ${NAV_TEXT} transition-colors ${t.item}`}
-                    style={body}
-                  >
-                    {tr({ en: "Sign out", id: "Keluar" })}
-                  </button>
-                )}
-                <div className="pt-2">
-                  <ContactButton full onClick={() => setMenuOpen(false)} />
-                </div>
-              </motion.div>
+            <img src={t.logo} alt="smartagri" className="h-7 w-auto" />
+          </Link>
+
+          <nav className="hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center gap-5 xl:gap-8">
+            {navItems.flatMap((item, i) =>
+              i === 0 ? [item] : [<Separator key={`sep-${i}`} t={t} />, item],
             )}
-          </AnimatePresence>
+          </nav>
+
+          <div className="hidden lg:flex items-center gap-3">
+            <LanguageMenu tone={theme} />
+            <ContactButton />
+            {signedIn && user && (
+              <AccountMenu
+                email={user.email ?? ""}
+                name={account?.name ?? ""}
+                avatarUrl={account?.avatarUrl ?? null}
+                isAdmin={!!account?.isAdmin}
+                onSignOut={() => void signOut()}
+                t={t}
+                pathname={pathname}
+              />
+            )}
+          </div>
+
+          <div className="lg:hidden flex items-center gap-1">
+            <LanguageMenu tone={theme} />
+            <button
+              onClick={() => setMenuOpen((open) => !open)}
+              className={`w-11 h-11 rounded-lg flex items-center justify-center ${t.toggle}`}
+              aria-label={tr({ en: "Toggle menu", id: "Buka/tutup menu" })}
+              aria-expanded={menuOpen}
+            >
+              {menuOpen ? (
+                <X className="w-6 h-6" />
+              ) : (
+                <Menu className="w-6 h-6" />
+              )}
+            </button>
+            <AnimatePresence>
+              {menuOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className={`absolute top-full right-0 mt-2 w-64 border rounded-xl p-3 flex flex-col gap-1 shadow-xl ${t.panel}`}
+                >
+                  {mobileLinks.map((link) => (
+                    <Link
+                      key={link.to}
+                      to={link.to}
+                      onClick={() => setMenuOpen(false)}
+                      className={`rounded-lg px-3 py-2 ${NAV_TEXT} ${
+                        link.highlight
+                          ? `inline-flex items-center gap-1.5 ${t.highlight}`
+                          : `transition-colors ${t.item}`
+                      }`}
+                      style={body}
+                    >
+                      {tr(link.label)}
+                      {link.highlight && <LiveDot />}
+                    </Link>
+                  ))}
+                  {signedIn && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        void signOut();
+                      }}
+                      className={`rounded-lg px-3 py-2 text-left ${NAV_TEXT} transition-colors ${t.item}`}
+                      style={body}
+                    >
+                      {tr({ en: "Sign out", id: "Keluar" })}
+                    </button>
+                  )}
+                  <div className="pt-2">
+                    <ContactButton full onClick={() => setMenuOpen(false)} />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
-      </div>
-      {subnav && (
-        <HeaderThemeContext.Provider value={theme}>
-          <div className="max-w-[1360px] mx-auto">{subnav}</div>
-        </HeaderThemeContext.Provider>
-      )}
-    </header>
+        {subnav && (
+          <HeaderThemeContext.Provider value={theme}>
+            <div className="max-w-[1360px] mx-auto">{subnav}</div>
+          </HeaderThemeContext.Provider>
+        )}
+      </header>
+      <span id="main-content" tabIndex={-1} className="sr-only" />
+    </>
   );
 }
