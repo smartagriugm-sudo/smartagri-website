@@ -41,7 +41,9 @@ export function placeOf(fix: Fix, areas: readonly WorkArea[]): Place {
   return { kind: "outside", area: measured[0].area, distance: Math.round(measured[0].distance) };
 }
 
-export const needsPhoto = (place: Place) => place.kind !== "inside";
+// Every clock-in and clock-out takes a selfie: a phone's location can be faked, so being
+// inside the work area no longer stands in for one (security-hardening.sql).
+export const needsPhoto = (_place: Place) => true;
 
 export type LocateFail = "denied" | "unavailable" | "timeout" | "unsupported";
 export type Located = { fix: NonNullable<Fix>; fail: null } | { fix: null; fail: LocateFail };

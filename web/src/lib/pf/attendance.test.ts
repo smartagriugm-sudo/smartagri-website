@@ -31,7 +31,7 @@ describe("where a reading falls", () => {
   it("asks for a photo unless the reading is inside an area", () => {
     expect(needsPhoto(placeOf(null, [area()]))).toBe(true);
     expect(needsPhoto(placeOf({ lat: -7.768, lng: 110.375, accuracy: 5 }, []))).toBe(true);
-    expect(needsPhoto(placeOf({ lat: -7.768, lng: 110.375, accuracy: 5 }, [area()]))).toBe(false);
+    expect(needsPhoto(placeOf({ lat: -7.768, lng: 110.375, accuracy: 5 }, [area()]))).toBe(true);
   });
 });
 

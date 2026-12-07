@@ -1,3 +1,7 @@
+-- NOTE: this file's policies are the first, open version. accounts.sql and
+-- security-hardening.sql tighten them to active lab members. If you ever run this
+-- file again, run accounts.sql and security-hardening.sql again right after it.
+
 -- PUAPT (WGFS) research-instrument inventory and usage logbook.
 -- Internal tool: the /inventory pages are gated behind sign-in, so RLS grants
 -- access to authenticated team members only (anonymous visitors get nothing).

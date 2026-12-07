@@ -7,8 +7,22 @@ export function confirmRedirectUrl(redirect?: string): string {
   return redirect ? `${base}?redirect=${encodeURIComponent(redirect)}` : base
 }
 
+// Where the password reset email leads: the page that sets the new password.
+export function resetRedirectUrl(redirect?: string): string {
+  const base = `${window.location.origin}/reset-password`
+  return redirect ? `${base}?redirect=${encodeURIComponent(redirect)}` : base
+}
+
 // A `redirect` search param is only kept when it is a path on this site, so a
-// crafted link cannot send someone elsewhere after they sign in.
+// crafted link cannot send someone elsewhere after they sign in. Browsers read a
+// backslash as a slash and drop tabs and newlines, so "/\evil.example" and
+// "/<tab>/evil.example" would become "//evil.example": both are refused.
 export function safeRedirect(value: unknown): string | undefined {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : undefined
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return undefined
+  // A backslash (92), a control character or DEL (127) is never part of a path here.
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i)
+    if (code < 32 || code === 92 || code === 127) return undefined
+  }
+  return value
 }

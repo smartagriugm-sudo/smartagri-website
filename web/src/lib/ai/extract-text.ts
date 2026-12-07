@@ -14,11 +14,12 @@ export function isExtractable(name: string): boolean {
 async function extractPdf(file: File): Promise<string> {
   const pdfjs = (await import('pdfjs-dist')) as unknown as {
     GlobalWorkerOptions: { workerSrc: string }
-    getDocument: (opts: { data: Uint8Array }) => { promise: Promise<PdfDoc> }
+    getDocument: (opts: { data: Uint8Array; isEvalSupported: boolean }) => { promise: Promise<PdfDoc> }
   }
   pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
   const data = new Uint8Array(await file.arrayBuffer())
-  const pdf = await pdfjs.getDocument({ data }).promise
+  // Only the text is read; eval stays off so a crafted font cannot run script here.
+  const pdf = await pdfjs.getDocument({ data, isEvalSupported: false }).promise
   let out = ''
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i)

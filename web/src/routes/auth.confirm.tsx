@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { safeRedirect } from '../lib/auth/redirects'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import { AlertCircle, ArrowRight, Check, Loader2 } from 'lucide-react'
@@ -13,10 +14,7 @@ import { authErrorText } from '../components/auth/authErrors'
 
 export const Route = createFileRoute('/auth/confirm')({
   validateSearch: (search: Record<string, unknown>) => ({
-    redirect:
-      typeof search.redirect === 'string' && search.redirect.startsWith('/') && !search.redirect.startsWith('//')
-        ? search.redirect
-        : undefined,
+    redirect: safeRedirect(search.redirect),
   }),
   component: ConfirmPage,
   head: ({ matches }) => ({
