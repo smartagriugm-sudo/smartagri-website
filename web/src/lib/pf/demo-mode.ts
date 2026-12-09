@@ -2,8 +2,8 @@ import { isErpDemoAddress } from "../agrosphere-host";
 
 // Which Plant Factory this page is: the operational one, on real records, or the
 // demo, on made-up records that never reach the database. The address decides:
-// /plant-factory-demo on agrosphere's host, /erp-demo on the main site and in
-// development. Inside the app both are the /erp routes (lib/agrosphere-host.ts).
+// /plant-factory-showcase on agrosphere's host, /erp-showcase on the main site and in
+// development (the showcase; the code calls it the demo). Inside the app both are the /erp routes (lib/agrosphere-host.ts).
 
 let forced: boolean | null = null;
 

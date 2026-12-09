@@ -392,33 +392,32 @@ export default function AgroLauncher() {
 /* ------------------------------------------------------------------ cards */
 
 /**
- * The demo Plant Factory, open to every account (partners included): made-up
+ * The Plant Factory showcase, open to every account (partners included): sample
  * records for presentations, served without touching the database. A plain link,
- * so the page loads fresh and the app knows it is in the demo.
+ * so the page loads fresh and the app knows it is in the showcase.
  */
 function DemoStrip() {
   const t = useT();
-  const [href, setHref] = useState("/erp-demo");
+  const [href, setHref] = useState("/erp-showcase");
   useEffect(() => setHref(demoHref(window.location.hostname)), []);
   return (
     <a
       href={href}
       className="group mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[22px] border border-dashed border-[#0B6477]/25 bg-white/60 px-6 py-4 outline-none transition-colors hover:border-[#14919B]/60 hover:bg-white focus-visible:ring-4 focus-visible:ring-[#45DFB1]/40"
     >
-      <span className="rounded-md bg-[#08313A] px-2 py-0.5 text-[13px] font-medium text-[#45DFB1]">Demo</span>
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-medium tracking-[-0.01em] text-neutral-900" style={display}>
-          {t({ en: "Plant Factory demo", id: "Demo Plant Factory" })}
+          {t({ en: "Plant Factory showcase", id: "Showcase Plant Factory" })}
         </span>
         <span className="block text-[14px] leading-[1.5] text-neutral-600">
           {t({
-            en: "Every screen filled with made-up records, for presentations and partners. Nothing is real and nothing is saved.",
-            id: "Semua layar terisi data karangan, untuk presentasi dan mitra. Tidak ada yang nyata dan tidak ada yang disimpan.",
+            en: "Every screen filled with sample records, for presentations and partners. Nothing you do there is saved.",
+            id: "Semua layar terisi data contoh, untuk presentasi dan mitra. Tidak ada yang disimpan di sana.",
           })}
         </span>
       </span>
       <span className="inline-flex items-center gap-1 text-[14px] font-medium text-[#0B6477] group-hover:underline">
-        {t({ en: "Open the demo", id: "Buka demo" })}
+        {t({ en: "Open the showcase", id: "Buka showcase" })}
         <ArrowRight className="h-4 w-4" />
       </span>
     </a>

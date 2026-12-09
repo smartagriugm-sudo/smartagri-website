@@ -118,41 +118,48 @@ describe('server redirects', () => {
 
 describe('the demo Plant Factory', () => {
   it('knows its addresses on both hosts, on segment boundaries', () => {
-    expect(isErpDemoAddress('/plant-factory-demo')).toBe(true)
-    expect(isErpDemoAddress('/plant-factory-demo/stock')).toBe(true)
-    expect(isErpDemoAddress('/erp-demo/batch/7')).toBe(true)
+    expect(isErpDemoAddress('/plant-factory-showcase')).toBe(true)
+    expect(isErpDemoAddress('/plant-factory-showcase/stock')).toBe(true)
+    expect(isErpDemoAddress('/erp-showcase/batch/7')).toBe(true)
     expect(isErpDemoAddress('/plant-factory')).toBe(false)
     expect(isErpDemoAddress('/erp')).toBe(false)
-    expect(isErpDemoAddress('/erp-demolition')).toBe(false)
+    expect(isErpDemoAddress('/erp-showcases')).toBe(false)
   })
 
   it('renders the same /erp routes behind its own address', () => {
-    expect(rewriteInput(u(`${AGRO}/plant-factory-demo/stock?x=1`))?.href).toBe(`${AGRO}/erp/stock?x=1`)
-    expect(rewriteInput(u(`${MAIN}/erp-demo`))?.pathname).toBe('/erp')
-    expect(rewriteInput(u('http://localhost:3000/erp-demo/batch/7'))?.href).toBe('http://localhost:3000/erp/batch/7')
+    expect(rewriteInput(u(`${AGRO}/plant-factory-showcase/stock?x=1`))?.href).toBe(`${AGRO}/erp/stock?x=1`)
+    expect(rewriteInput(u(`${MAIN}/erp-showcase`))?.pathname).toBe('/erp')
+    expect(rewriteInput(u('http://localhost:3000/erp-showcase/batch/7'))?.href).toBe('http://localhost:3000/erp/batch/7')
   })
 
   it('keeps links to /erp inside the demo while in it, and only then', () => {
-    expect(rewriteOutput(u(`${AGRO}/erp/batch/7`), false, true)?.href).toBe(`${AGRO}/plant-factory-demo/batch/7`)
+    expect(rewriteOutput(u(`${AGRO}/erp/batch/7`), false, true)?.href).toBe(`${AGRO}/plant-factory-showcase/batch/7`)
     expect(rewriteOutput(u(`${AGRO}/erp/batch/7`), false, false)?.href).toBe(`${AGRO}/plant-factory/batch/7`)
-    expect(rewriteOutput(u('http://localhost:3000/erp/stock'), false, true)?.href).toBe('http://localhost:3000/erp-demo/stock')
-    expect(rewriteOutput(u(`${MAIN}/erp`), true, true)?.href).toBe(`${AGRO}/plant-factory-demo`)
+    expect(rewriteOutput(u('http://localhost:3000/erp/stock'), false, true)?.href).toBe('http://localhost:3000/erp-showcase/stock')
+    expect(rewriteOutput(u(`${MAIN}/erp`), true, true)?.href).toBe(`${AGRO}/plant-factory-showcase`)
     // Leaving the ERP leaves the demo.
     expect(rewriteOutput(u(`${AGRO}/agrosphere`), false, true)?.href).toBe(`${AGRO}/`)
   })
 
   it('serves the demo where it belongs and moves it there otherwise', () => {
-    expect(redirectFor(u(`${AGRO}/plant-factory-demo/stock`), false)).toBeNull()
-    expect(redirectFor(u(`${AGRO}/erp-demo/stock`), false)).toBe(`${AGRO}/plant-factory-demo/stock`)
-    expect(redirectFor(u(`${MAIN}/erp-demo`), false)).toBeNull()
-    expect(redirectFor(u(`${MAIN}/erp-demo/stock`), true)).toBe(`${AGRO}/plant-factory-demo/stock`)
-    expect(redirectFor(u(`${MAIN}/plant-factory-demo`), false)).toBe(`${MAIN}/erp-demo`)
-    expect(isAgrosphereAddress('/plant-factory-demo')).toBe(true)
+    expect(redirectFor(u(`${AGRO}/plant-factory-showcase/stock`), false)).toBeNull()
+    expect(redirectFor(u(`${AGRO}/erp-showcase/stock`), false)).toBe(`${AGRO}/plant-factory-showcase/stock`)
+    expect(redirectFor(u(`${MAIN}/erp-showcase`), false)).toBeNull()
+    expect(redirectFor(u(`${MAIN}/erp-showcase/stock`), true)).toBe(`${AGRO}/plant-factory-showcase/stock`)
+    expect(redirectFor(u(`${MAIN}/plant-factory-showcase`), false)).toBe(`${MAIN}/erp-showcase`)
+    expect(isAgrosphereAddress('/plant-factory-showcase')).toBe(true)
+  })
+
+  it('sends the first demo addresses to the showcase', () => {
+    expect(redirectFor(u(`${AGRO}/plant-factory-demo/stock?x=1`), true)).toBe(`${AGRO}/plant-factory-showcase/stock?x=1`)
+    expect(redirectFor(u(`${MAIN}/erp-demo`), false)).toBe(`${MAIN}/erp-showcase`)
+    expect(redirectFor(u(`${MAIN}/erp-demo/batch`), true)).toBe(`${AGRO}/plant-factory-showcase/batch`)
+    expect(isErpDemoAddress('/plant-factory-demo')).toBe(false)
   })
 
   it('links between the demo and the real one on the same host', () => {
-    expect(demoHref('agrosphere.smart-agri.id')).toBe('/plant-factory-demo')
-    expect(demoHref('localhost')).toBe('/erp-demo')
+    expect(demoHref('agrosphere.smart-agri.id')).toBe('/plant-factory-showcase')
+    expect(demoHref('localhost')).toBe('/erp-showcase')
     expect(operationalHref('agrosphere.smart-agri.id')).toBe('/plant-factory')
     expect(operationalHref('www.smart-agri.id')).toBe('/erp')
   })

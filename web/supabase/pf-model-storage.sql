@@ -15,7 +15,7 @@ create policy "pf_model_read_lab_members"
   on storage.objects for select to authenticated
   using (bucket_id = 'pf-model' and public.pf_is_member());
 
--- The demo Plant Factory (/plant-factory-demo, made-up records in the app itself)
+-- The Plant Factory showcase (/plant-factory-showcase, sample records in the app itself)
 -- opens to every approved account, partners included, and shows the same model. So
 -- any active account may read the model too. The model shows the building and its
 -- equipment, no records. Safe to run this file again.

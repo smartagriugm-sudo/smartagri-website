@@ -111,13 +111,14 @@ setup: `docs/setup/SETUP-AGROSPHERE.md`.
   bacaan terbaru tiap lokasi greenhouse, batch dan alarm plant factory, Indoor ditandai simulasi).
 - **Dashboard**: Plant Factory (ERP, `/plant-factory` = `/erp`, rencana di
   `docs/erp-plant-factory/`), Greenhouse (`/greenhouse`), Indoor (`/indoor`).
-- **Plant Factory demo** (`/plant-factory-demo`, di situs utama `/erp-demo`): layar ERP yang
-  sama, diisi data buatan di browser (`lib/pf/demo/`: batch, sensor, alarm, stok, penjualan,
+- **Plant Factory showcase** (`/plant-factory-showcase`, di situs utama `/erp-showcase`;
+  alamat lama `/plant-factory-demo` dan `/erp-demo` dialihkan ke sini): layar ERP yang sama,
+  diisi data contoh di browser (`lib/pf/demo/`: batch, sensor, alarm, stok, penjualan,
   orang, biaya, dengan tanggal relatif ke hari ini). Tidak pernah membaca atau menulis
-  database; setiap simpan ditolak dengan pesan demo. Terbuka untuk semua akun yang
-  disetujui (termasuk mitra) lewat tautan di launcher, ditandai banner Demo dan chip
-  "Data demo". Versi operasional kini hanya menampilkan data asli: angka contoh, status
-  lampu/pompa simulasi, dan seed SQL dummy sudah dihapus.
+  database; setiap simpan ditolak dengan pesan "Tampilan ini hanya untuk dilihat". Tanpa
+  label Demo di layar (sejak 9 Desember 2026). CCTV langsung tampil bagi akun yang punya
+  akses Plant Factory. Terbuka untuk semua akun yang disetujui (termasuk mitra) lewat
+  tautan di launcher. Versi operasional hanya menampilkan data asli.
 - **Izin** (`supabase/agrosphere.sql`, dijaga RLS): hanya admin lab yang otomatis melihat
   semua. Peneliti hanya yang diberikan admin (Plant Factory lewat peran ERP, greenhouse per
   lokasi, Indoor). Mitra tidak pernah mendapat Plant Factory maupun Indoor.

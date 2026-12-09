@@ -113,7 +113,7 @@ function ClockPanel({ person, areas, records, today, onDone }: { person: string;
     setDone(null);
     // The demo keeps nothing, so it does not ask the phone for its location either.
     if (isErpDemo()) {
-      setDone(t({ en: "Demo: nothing is recorded, and your location is not read.", id: "Demo: tidak ada yang dicatat, dan lokasi Anda tidak dibaca." }));
+      setDone(t({ en: "Nothing is recorded in this view, and your location is not read.", id: "Tidak ada yang dicatat di tampilan ini, dan lokasi Anda tidak dibaca." }));
       return;
     }
     await action.run(async () => {

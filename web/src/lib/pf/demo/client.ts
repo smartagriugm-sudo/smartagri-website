@@ -7,7 +7,7 @@ import type { DemoPart, DemoRow, DemoTables, DemoRpc } from "./base";
 // database: it never even holds a connection to it.
 
 /** The message every write gets. erpMessage() has its Indonesian. */
-export const DEMO_READ_ONLY = "This is the demo: nothing is saved. Open the Plant Factory itself to record real data.";
+export const DEMO_READ_ONLY = "This view is for looking only: changes are not saved.";
 
 type Error = { code: string; message: string; details: string; hint: string };
 type Result = { data: unknown; error: Error | null; count: number | null; status: number; statusText: string };
@@ -15,6 +15,8 @@ type Result = { data: unknown; error: Error | null; count: number | null; status
 const ok = (data: unknown, count: number | null = null): Result => ({ data, error: null, count, status: 200, statusText: "OK" });
 const fail = (code: string, message: string): Result => ({ data: null, error: { code, message, details: "", hint: "" }, count: null, status: 400, statusText: "Bad Request" });
 export const readOnly = () => fail("DEMO", DEMO_READ_ONLY);
+/** What a request for a stored file gets. erpMessage() has its Indonesian. */
+export const NO_FILES = "This view has no stored files.";
 
 type Filter = (row: DemoRow) => boolean;
 type Order = { column: string; ascending: boolean; nullsFirst: boolean };
@@ -113,7 +115,7 @@ class Query implements PromiseLike<Result> {
 
   run(): Result {
     if (this.write) return readOnly();
-    if (!this.rows) return fail("PGRST205", `The demo has no table ${this.table}.`);
+    if (!this.rows) return fail("PGRST205", `This view has no table ${this.table}.`);
     let out = this.rows.filter((r) => this.filters.every((f) => f(r)));
     if (this.orders.length) {
       out = [...out].sort((a, b) => {
@@ -162,8 +164,8 @@ export function mergeParts(parts: readonly DemoPart[]): { tables: DemoTables; rp
 export function createDemoClient({ tables, rpc }: { tables: DemoTables; rpc: Record<string, DemoRpc> }): SupabaseClient {
   const storage = {
     from: () => ({
-      createSignedUrl: async () => fail("DEMO", "The demo has no stored files."),
-      createSignedUrls: async (paths: string[]) => ok(paths.map((path) => ({ path, signedUrl: "", error: "The demo has no stored files." }))),
+      createSignedUrl: async () => fail("DEMO", NO_FILES),
+      createSignedUrls: async (paths: string[]) => ok(paths.map((path) => ({ path, signedUrl: "", error: NO_FILES }))),
       upload: async () => readOnly(),
       remove: async () => readOnly(),
     }),
