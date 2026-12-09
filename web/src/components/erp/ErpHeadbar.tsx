@@ -326,15 +326,13 @@ function DataChip() {
   const store = useErpStore();
   const t = useT();
   const noSensors = store.mode === "live" && !store.monitoring?.latest.length;
-  const chip = store.demo
-    ? { label: { en: "Demo data", id: "Data demo" }, dot: "bg-[#B26205]" }
-    : noSensors
+  // The showcase carries no label of its own (its address and the launcher say what it is).
+  if (store.demo) return null;
+  const chip = noSensors
       ? { ...MODE_CHIP.live, label: { en: "Real data, no sensors yet", id: "Data nyata, belum ada sensor" } }
       : MODE_CHIP[store.mode];
   return (
-    // In the demo the chip stays at every width: the banner scrolls away, and a screenshot
-    // of made-up records must still say so.
-    <span role="status" className={`items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 text-[12.5px] ${store.demo ? "flex border-[#E0A526] bg-[#FFF6E0] font-medium text-[#6B4A04]" : "hidden border-[#0B6477]/12 text-[#36525A] 2xl:flex"}`}>
+    <span role="status" className="hidden items-center gap-1.5 whitespace-nowrap rounded-md border border-[#0B6477]/12 px-2 py-1 text-[12.5px] text-[#36525A] 2xl:flex">
       <span className={`h-1.5 w-1.5 rounded-full ${chip.dot}`} />
       {t(chip.label)}
     </span>

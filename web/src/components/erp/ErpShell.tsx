@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, X } from "lucide-react";
 import { A } from "../../lib/assets";
-import { operationalHref } from "../../lib/agrosphere-host";
 import { body } from "../../lib/fonts";
 import type { ErpAccess } from "../../lib/pf/foundation";
 import { useErpStore } from "./ErpContext";
@@ -169,28 +168,9 @@ function MenuSheet({ pathname, access, onClose }: { pathname: string; access: Er
   );
 }
 
-/** Above every page of the demo: what it is, and the way to the real one. */
-function DemoBanner() {
-  const t = useT();
-  const [href, setHref] = useState("/erp");
-  useEffect(() => setHref(operationalHref(window.location.hostname)), []);
-  return (
-    <div role="note" className="mx-3 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-[#08313A] px-4 py-2.5 text-[14px] leading-[1.5] text-white print:hidden md:mx-4">
-      <span className="rounded-md bg-[#45DFB1] px-2 py-0.5 text-[13px] font-medium text-[#0B2A22]">Demo</span>
-      <span className="min-w-0 flex-1 text-white/85">
-        {t({ en: "Made-up records for presentations. Nothing here is real, and nothing you do is saved.", id: "Data karangan untuk presentasi. Tidak ada yang nyata di sini, dan tidak ada yang disimpan." })}
-      </span>
-      <a href={href} className="font-medium text-[#45DFB1] hover:text-[#80ED99] hover:underline">
-        {t({ en: "Open the real Plant Factory", id: "Buka Plant Factory asli" })}
-      </a>
-    </div>
-  );
-}
-
 export default function ErpShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname }).replace(/\/$/, "");
   const access = useErpAccess();
-  const demo = useErpStore().demo;
   const t = useT();
   const [menuOpen, setMenuOpen] = useState(false);
   // Null until someone chooses: shown from 1280px, tucked away on a smaller laptop.
@@ -245,7 +225,6 @@ export default function ErpShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {demo && <DemoBanner />}
         <ErpHeadbar
           pathname={pathname}
           access={access}

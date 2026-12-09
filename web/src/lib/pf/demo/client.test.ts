@@ -142,6 +142,7 @@ describe("db() in the demo", () => {
   it("refuses a save with a message in both languages", async () => {
     forceErpDemo(true);
     await expect(saveCrop(null, { name: "Kale", variety: "", cycle_days: 30, germ_rate: null, notes: "", active: true })).rejects.toThrow(DEMO_READ_ONLY);
-    expect(erpMessage(DEMO_READ_ONLY, "id")).toMatch(/demo/);
+    expect(erpMessage(DEMO_READ_ONLY, "id")).toBe("Tampilan ini hanya untuk dilihat, perubahan tidak disimpan.");
+    expect(DEMO_READ_ONLY).not.toMatch(/demo/i);
   });
 });

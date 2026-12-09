@@ -21,7 +21,7 @@ const dangerLink = "inline-flex min-h-[44px] items-center gap-1.5 text-[14px] fo
 function Blocked({ store }: { store: ErpStore }) {
   const { canOperate } = useErpAccess();
   const t = useT();
-  if (store.demo) return <Note>{t({ en: "This is the demo, so nothing can be changed here.", id: "Ini versi demo, jadi tidak ada yang bisa diubah di sini." })}</Note>;
+  if (store.demo) return <Note>{t({ en: "This view is for looking only, so nothing can be changed here.", id: "Tampilan ini hanya untuk dilihat, jadi tidak ada yang bisa diubah di sini." })}</Note>;
   if (store.mode !== "live") return <Note>{t({ en: "The records are not loaded, so nothing can be changed here.", id: "Data belum termuat, jadi tidak ada yang bisa diubah di sini." })}</Note>;
   if (!canOperate) return <Note>{t({ en: "Changing this needs the Operator or Production manager role.", id: "Perubahan ini butuh peran Operator atau Manajer produksi." })}</Note>;
   return null;

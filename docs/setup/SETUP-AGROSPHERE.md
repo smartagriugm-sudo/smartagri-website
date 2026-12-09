@@ -75,7 +75,7 @@ Satu deployment Vercel melayani dua host. Di `agrosphere.smart-agri.id` alamatny
 | `/` | Launcher dashboard |
 | `/sign-in`, `/sign-up` | Login dan pendaftaran mitra |
 | `/plant-factory/...` | ERP (`/erp/...`) |
-| `/plant-factory-demo/...` | ERP demo, data buatan tanpa database (di situs utama `/erp-demo/...`) |
+| `/plant-factory-showcase/...` | ERP dengan data contoh, tanpa database (di situs utama `/erp-showcase/...`; alamat lama `/plant-factory-demo` dialihkan) |
 | `/greenhouse` | Lokasi greenhouse (`/indoor-farming/dashboard/field`) |
 | `/indoor/...` | Dashboard indoor (`/indoor-farming/dashboard/...`) |
 | `/settings/access` | Akses pengguna (admin) |

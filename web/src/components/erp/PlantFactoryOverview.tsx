@@ -154,7 +154,7 @@ function ObjectPanel({ object: o, provider, store }: { object: ObjectRecord; pro
       {(o.type === "lamp" || o.type === "pump") && (
         <Note>
           {store.demo
-            ? t({ en: "Demo status. Control is not available, since commands to a device must go through authentication, permissions and confirmation.", id: "Status demo. Kontrol belum tersedia, karena perintah ke perangkat harus melalui autentikasi, izin, dan konfirmasi." })
+            ? t({ en: "Control is not available yet, since commands to a device must go through authentication, permissions and confirmation.", id: "Kontrol belum tersedia, karena perintah ke perangkat harus melalui autentikasi, izin, dan konfirmasi." })
             : t({ en: "Not connected to the ERP yet, so its status is not known here. Control is not available, since commands to a device must go through authentication, permissions and confirmation.", id: "Belum terhubung ke ERP, jadi statusnya belum diketahui di sini. Kontrol belum tersedia, karena perintah ke perangkat harus melalui autentikasi, izin, dan konfirmasi." })}
         </Note>
       )}

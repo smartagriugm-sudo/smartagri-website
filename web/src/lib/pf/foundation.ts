@@ -1,7 +1,7 @@
 import { supabase } from "../auth/supabase";
 import { isErpDemo } from "./demo-mode";
 import { demoClient } from "./demo";
-import { DEMO_READ_ONLY } from "./demo/client";
+import { DEMO_READ_ONLY, NO_FILES } from "./demo/client";
 import { RACK_SPEC, holeId } from "./facility";
 import { SHELVES, slotId } from "./chamber";
 import type { Lang } from "../i18n-core";
@@ -579,8 +579,8 @@ const MESSAGES_ID: Record<string, string> = {
   "Request not found or already decided": "Pengajuan tidak ditemukan atau sudah diputuskan.",
   "Your own request must be decided by someone else": "Pengajuan Anda sendiri harus diputuskan orang lain.",
   "Write the reason for rejecting": "Tulis alasan penolakan.",
-  "The demo has no stored files.": "Versi demo tidak menyimpan berkas.",
-  [DEMO_READ_ONLY]: "Ini versi demo: tidak ada yang disimpan. Buka Plant Factory yang asli untuk mencatat data sungguhan.",
+  [NO_FILES]: "Tampilan ini tidak menyimpan berkas.",
+  [DEMO_READ_ONLY]: "Tampilan ini hanya untuk dilihat, perubahan tidak disimpan.",
 };
 
 /**

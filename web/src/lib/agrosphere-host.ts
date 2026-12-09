@@ -37,14 +37,19 @@ const MAP: [publicPrefix: string, internalPrefix: string][] = [
 ]
 
 /**
- * The demo Plant Factory (made-up records, lib/pf/demo). Its pages are the /erp
- * routes; only the address differs, and the address is what tells the app which
- * one it is (lib/pf/demo-mode.ts). On agrosphere's host it is /plant-factory-demo,
- * on the main site (and in development) /erp-demo.
+ * The Plant Factory showcase (sample records, lib/pf/demo; called the demo in the
+ * code). Its pages are the /erp routes; only the address differs, and the address
+ * is what tells the app which one it is (lib/pf/demo-mode.ts). On agrosphere's host
+ * it is /plant-factory-showcase, on the main site (and in development) /erp-showcase.
  */
-export const DEMO_PUBLIC_PATH = '/plant-factory-demo'
-export const DEMO_MAIN_PATH = '/erp-demo'
+export const DEMO_PUBLIC_PATH = '/plant-factory-showcase'
+export const DEMO_MAIN_PATH = '/erp-showcase'
 const DEMO_INTERNAL_PATH = '/erp'
+/** Its first addresses, kept as redirects so links already shared still open it. */
+const OLD_DEMO_PATHS: readonly (readonly [string, string])[] = [
+  ['/plant-factory-demo', DEMO_PUBLIC_PATH],
+  ['/erp-demo', DEMO_MAIN_PATH],
+]
 
 /** Where the operational Plant Factory is, as a plain link from the demo (a full page load, so the app leaves demo mode). */
 export function operationalHref(hostname: string): string {
@@ -164,6 +169,9 @@ export function rewriteOutput(url: URL, subdomainLive: boolean, demo = false): U
  */
 export function redirectFor(url: URL, subdomainLive: boolean): string | null {
   const path = url.pathname
+  for (const [old, now] of OLD_DEMO_PATHS) {
+    if (under(path, old)) return redirectFor(withPath(url, now + path.slice(old.length)), subdomainLive) ?? withPath(url, now + path.slice(old.length)).href
+  }
   if (under(path, DEMO_MAIN_PATH)) {
     const rest = path.slice(DEMO_MAIN_PATH.length)
     if (isAgrosphereHost(url.hostname)) return withPath(url, DEMO_PUBLIC_PATH + rest).href
