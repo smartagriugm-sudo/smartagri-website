@@ -58,6 +58,9 @@ GO2RTC_RTSP = os.environ.get("GO2RTC_RTSP", "rtsp://127.0.0.1:8556")
 SIZE = 416            # masukan YOLOX-nano
 NMS = 0.45
 OVERLAP = 0.12        # dua potong saling tumpang 12% lebar, agar orang di tengah tidak terbelah
+SEAM_EDGE = 0.01      # kotak sejauh ini (bagian lebar gambar) dari tepi potong dianggap terpotong
+SEAM_HEIGHT = 0.5     # dua potongan satu orang: tinggi keduanya saling tumpang minimal segini
+SEAM_INSIDE = 0.7     # kotak terpotong yang sebagian besar di dalam kotak utuh sebelah: orang yang sama
 WINDOW = 5            # deteksi terakhir yang diingat per kamera
 NEED = 2              # jumlah orang = angka yang tercapai minimal 2 kali dari 5 deteksi terakhir
 STALE_S = 10          # tanpa gambar baru selama ini: kamera dianggap offline
@@ -110,14 +113,12 @@ class Detector:
         if rotate:
             frame = cv2.rotate(frame, cv2.ROTATE_180)
         h, w = frame.shape[:2]
-        found_boxes, found_scores = [], []
+        parts = []
         for x0, x1 in tile_spans(w, tiles):
             b, s = self.raw(np.ascontiguousarray(frame[:, x0:x1]))
             b[:, 0] += x0
-            found_boxes.append(b)
-            found_scores.append(s)
-        boxes = np.concatenate(found_boxes) if found_boxes else np.zeros((0, 4), np.float32)
-        scores = np.concatenate(found_scores) if found_scores else np.zeros((0,), np.float32)
+            parts.append((b, s, x0, x1))
+        boxes, scores = join_tiles(parts, w)
         return finish(boxes, scores, w, h, rotate)
 
 
@@ -127,6 +128,78 @@ def tile_spans(w, tiles):
         return [(0, w)]
     half = int(round(w * (0.5 + OVERLAP / 2)))
     return [(0, half), (w - half, w)]
+
+
+def _span_overlap(a0, a1, b0, b1):
+    return max(0.0, min(a1, b1) - max(a0, b0))
+
+
+def join_tiles(parts, w):
+    """Satukan hasil dua potong. Orang yang dekat ke kamera bisa lebih lebar dari satu
+    potong: potong kiri lalu melihat separuh badannya terpotong di tepi kanannya, potong
+    kanan separuh lainnya terpotong di tepi kirinya. NMS tidak menyatukan keduanya karena
+    bentuknya terlalu berbeda, jadi satu orang terhitung dua. Di sini pasangan seperti itu
+    (keduanya menyentuh sambungan, saling tumpang, dan setinggi kurang lebih sama)
+    digabung menjadi satu kotak. Kotak terpotong yang hampir seluruhnya berada di dalam
+    kotak utuh dari potong sebelah juga dibuang: itu orang yang sama.
+
+    parts: [(kotak [x, y, w, h] dalam piksel gambar penuh, skor, x0 potong, x1 potong)].
+    Mengembalikan (kotak, skor) gabungan, belum melewati NMS."""
+    empty = (np.zeros((0, 4), np.float32), np.zeros((0,), np.float32))
+    if not parts:
+        return empty
+    if len(parts) < 2:
+        return parts[0][0], parts[0][1]
+    (lb, ls, _, lx1), (rb, rs, rx0, _) = parts
+    edge = SEAM_EDGE * w
+    l_cut = {i for i in range(len(lb)) if lb[i, 0] + lb[i, 2] >= lx1 - edge}
+    r_cut = {j for j in range(len(rb)) if rb[j, 0] <= rx0 + edge}
+
+    pairs = []
+    for i in l_cut:
+        lx0, ly0, lw, lh = (float(v) for v in lb[i])
+        for j in r_cut:
+            bx0, by0, bw, bh = (float(v) for v in rb[j])
+            if _span_overlap(lx0, lx0 + lw, bx0, bx0 + bw) <= 0:
+                continue
+            inter = _span_overlap(ly0, ly0 + lh, by0, by0 + bh)
+            union = max(ly0 + lh, by0 + bh) - min(ly0, by0)
+            if union > 0 and inter / union >= SEAM_HEIGHT:
+                pairs.append((inter / union, i, j))
+    used_l, used_r, merged_b, merged_s = set(), set(), [], []
+    for _, i, j in sorted(pairs, reverse=True):
+        if i in used_l or j in used_r:
+            continue
+        used_l.add(i)
+        used_r.add(j)
+        x0 = min(lb[i, 0], rb[j, 0])
+        y0 = min(lb[i, 1], rb[j, 1])
+        x1 = max(lb[i, 0] + lb[i, 2], rb[j, 0] + rb[j, 2])
+        y1 = max(lb[i, 1] + lb[i, 3], rb[j, 1] + rb[j, 3])
+        merged_b.append([x0, y0, x1 - x0, y1 - y0])
+        merged_s.append(max(ls[i], rs[j]))
+
+    def inside_other(box, others, skip):
+        """Bagian kotak ini yang berada di dalam salah satu kotak utuh potong sebelah."""
+        x, y, bw, bh = (float(v) for v in box)
+        area = bw * bh
+        if area <= 0:
+            return 0.0
+        best = 0.0
+        for k, o in enumerate(others):
+            if k in skip:
+                continue
+            ox, oy, ow, oh = (float(v) for v in o)
+            best = max(best, _span_overlap(x, x + bw, ox, ox + ow) * _span_overlap(y, y + bh, oy, oy + oh) / area)
+        return best
+
+    keep_l = [i for i in range(len(lb)) if i not in used_l and not (i in l_cut and inside_other(lb[i], rb, r_cut) >= SEAM_INSIDE)]
+    keep_r = [j for j in range(len(rb)) if j not in used_r and not (j in r_cut and inside_other(rb[j], lb, l_cut) >= SEAM_INSIDE)]
+    boxes = [lb[i] for i in keep_l] + [rb[j] for j in keep_r] + merged_b
+    scores = [ls[i] for i in keep_l] + [rs[j] for j in keep_r] + merged_s
+    if not boxes:
+        return empty
+    return np.asarray(boxes, np.float32).reshape(-1, 4), np.asarray(scores, np.float32)
 
 
 def finish(boxes, scores, w, h, rotate):
