@@ -177,3 +177,25 @@ body {
 .agro-focus .agro-on-dark :is(a, button, summary, select, input, textarea, [tabindex]):focus-visible {
   outline-color: #45DFB1;
 }
+
+/* Sign-in and sign-up entrances (AuthShell.tsx). Pure CSS, so they run from the
+   server HTML without waiting for JavaScript. The form (.auth-rise) only slides;
+   the brand panel text (.auth-fade-rise) may fade because it carries no task. */
+@keyframes auth-rise {
+  from { transform: translateY(14px); }
+}
+@keyframes auth-fade-rise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+.auth-rise {
+  animation: auth-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+.auth-fade-rise {
+  animation: auth-fade-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-rise,
+  .auth-fade-rise {
+    animation: none;
+  }
+}
