@@ -166,6 +166,32 @@ as $$
   );
 $$;
 
+-- With accounts.sql installed, a role on any board needs a lab member (the same
+-- rule accounts.sql sets), so running this file again keeps partners and
+-- unapproved accounts out of Team boards.
+do $$
+begin
+  if to_regprocedure('public.is_lab_member()') is not null then
+    execute $f$
+      create or replace function public.kanban_role(b uuid)
+      returns text
+      language sql
+      stable
+      security definer
+      set search_path = public
+      as $body$
+        select case when public.is_lab_member() then coalesce(
+          (select m.role from public.kanban_board_members m
+            where m.board_id = b and m.user_id = auth.uid()),
+          (select 'viewer' from public.kanban_boards x
+            where x.id = b and x.visibility = 'team' and auth.uid() is not null)
+        ) end;
+      $body$
+    $f$;
+  end if;
+end;
+$$;
+
 create or replace function public.kanban_can_read(b uuid)
 returns boolean language sql stable as $$ select public.kanban_role(b) is not null $$;
 
@@ -578,8 +604,18 @@ drop policy if exists "kanban boards read"   on public.kanban_boards;
 create policy "kanban boards read" on public.kanban_boards
   for select to authenticated using (public.kanban_can_read(id) or created_by = auth.uid());
 drop policy if exists "kanban boards create" on public.kanban_boards;
-create policy "kanban boards create" on public.kanban_boards
-  for insert to authenticated with check (created_by = auth.uid());
+do $$
+begin
+  -- Only lab members create boards once accounts.sql is installed.
+  if to_regprocedure('public.is_lab_member()') is not null then
+    create policy "kanban boards create" on public.kanban_boards
+      for insert to authenticated with check (created_by = auth.uid() and public.is_lab_member());
+  else
+    create policy "kanban boards create" on public.kanban_boards
+      for insert to authenticated with check (created_by = auth.uid());
+  end if;
+end;
+$$;
 drop policy if exists "kanban boards update" on public.kanban_boards;
 create policy "kanban boards update" on public.kanban_boards
   for update to authenticated

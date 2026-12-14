@@ -28,9 +28,18 @@ alter table public.profiles add column if not exists instructions text not null 
 
 alter table public.profiles enable row level security;
 
+-- Read, create and edit your own row, never delete it (a deleted row could be
+-- created again with another lab_role). Same as security-hardening.sql.
 drop policy if exists "own profile" on public.profiles;
-create policy "own profile" on public.profiles
-  for all using (auth.uid() = id) with check (auth.uid() = id);
+drop policy if exists "own profile read" on public.profiles;
+drop policy if exists "own profile insert" on public.profiles;
+drop policy if exists "own profile update" on public.profiles;
+create policy "own profile read" on public.profiles
+  for select using (auth.uid() = id);
+create policy "own profile insert" on public.profiles
+  for insert with check (auth.uid() = id);
+create policy "own profile update" on public.profiles
+  for update using (auth.uid() = id) with check (auth.uid() = id);
 
 -- 2. Auto-create a profile row on sign-up, and backfill existing users -------
 create or replace function public.handle_new_user()

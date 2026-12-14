@@ -25,7 +25,18 @@ drop policy if exists "anyone can record an event" on public.link_events;
 create policy "anyone can record an event" on public.link_events
   for insert to anon, authenticated with check (true);
 
--- Only signed-in users may read the aggregated stats.
+-- Only lab members read these rows (is_lab_member() from accounts.sql). Before
+-- accounts.sql is installed nobody reads them, so running this file again never
+-- opens them up.
 drop policy if exists "authenticated can read events" on public.link_events;
-create policy "authenticated can read events" on public.link_events
-  for select to authenticated using (true);
+do $$
+begin
+  if to_regprocedure('public.is_lab_member()') is not null then
+    create policy "authenticated can read events" on public.link_events
+      for select to authenticated using (public.is_lab_member());
+  else
+    create policy "authenticated can read events" on public.link_events
+      for select to authenticated using (false);
+  end if;
+end;
+$$;

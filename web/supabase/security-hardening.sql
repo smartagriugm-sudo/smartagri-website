@@ -317,3 +317,47 @@ create trigger edge_partner_role_guard before update on public.profiles
 alter table public.kanban_card_attachments drop constraint if exists kanban_attachment_web_url;
 alter table public.kanban_card_attachments
   add constraint kanban_attachment_web_url check (url is null or url ~* '^https?://') not valid;
+
+-- 6. Partners are not lab members (accounts.sql, pf-model-storage.sql) ---------------
+-- is_lab_member() only asked for an approved account, so an approved partner
+-- (lab_role 'mitra') could read the guest book (visitor names, email, WhatsApp),
+-- uploaded knowledge-base documents, Team Kanban boards, the member list and
+-- instrument logs, and use the AI Assistant. Now a partner is never a lab member.
+-- They keep agrosphere (agro_can, edge_readable_sites) and the Plant Factory
+-- showcase model, which moves to is_approved_account(). An admin is always a
+-- member. edge_partner_role_guard (section 4) stops a partner from changing
+-- their own lab_role to get back in.
+create or replace function public.is_lab_member()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+     where id = auth.uid() and status = 'active'
+       and (is_admin or coalesce(lab_role, '') <> 'mitra'));
+$$;
+
+create or replace function public.is_approved_account()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and status = 'active');
+$$;
+revoke all on function public.is_approved_account() from public, anon;
+grant execute on function public.is_approved_account() to authenticated;
+
+drop policy if exists "pf_model_read_demo_viewers" on storage.objects;
+create policy "pf_model_read_demo_viewers"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'pf-model' and public.is_approved_account());
+
+-- Check after running, signed in as a partner (expect false, 0, 0):
+--   select public.is_lab_member();
+--   select count(*) from public.guestbook_entries;
+--   select count(*) from public.usage_logs;

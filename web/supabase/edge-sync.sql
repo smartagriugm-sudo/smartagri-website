@@ -133,7 +133,7 @@ set search_path = public
 as $$
 begin
   if auth.uid() is not null and not public.is_lab_admin()
-     and old.status = 'active' and old.lab_role = 'mitra'
+     and old.lab_role = 'mitra' and (old.status = 'active' or old.approved_at is not null)
      and new.lab_role is distinct from old.lab_role then
     raise exception 'Ask a lab admin to change the role of a partner account.' using errcode = '42501';
   end if;
