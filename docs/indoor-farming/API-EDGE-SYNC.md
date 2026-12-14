@@ -19,7 +19,7 @@ pada kiriman pertamanya. Untuk ERP Plant Factory (`/api/pf/ingest`, `docs/erp-pl
 lain: di sana token dibuat **per perangkat**, sehingga token saja sudah cukup.
 
 Sensor tanpa PC edge (ESP32/ESP8266 yang mengirim sendiri) memakai kontrak yang sama: ESP itulah edge-nya.
-Langkah lengkap bergambar, contoh firmware, dan uji token: [PANDUAN-ESP-OPEN-FIELD.md](PANDUAN-ESP-OPEN-FIELD.md).
+Langkah lengkap bergambar, contoh firmware, dan uji token: [docs/setup/SETUP-ESP-OPEN-FIELD.md](../setup/SETUP-ESP-OPEN-FIELD.md).
 
 ```
 [Engrow / Nutrigrow / AWS / relay] -> [PC edge: dashboard lokal + Postgres]
