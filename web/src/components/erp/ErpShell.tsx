@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ChevronDown, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, X } from "lucide-react";
 import { A } from "../../lib/assets";
+import { AGROSPHERE_HOME } from "../../lib/agrosphere";
 import { body } from "../../lib/fonts";
 import type { ErpAccess } from "../../lib/pf/foundation";
 import { useErpStore } from "./ErpContext";
@@ -95,6 +96,13 @@ function NavBody({ pathname, access }: { pathname: string; access: ErpAccess }) 
   return (
     <>
       <nav className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2.5 py-2" aria-label={t({ en: "ERP menu", id: "Menu ERP" })}>
+        <Link
+          to={AGROSPHERE_HOME}
+          className="flex min-h-[44px] items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium text-[#4F6B73] hover:bg-[#E9EFEF] hover:text-[#0F2F36] lg:min-h-[32px]"
+        >
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+          {t({ en: "All dashboards", id: "Semua dashboard" })}
+        </Link>
         <NavRow item={NAV_HOME} pathname={pathname} />
         {NAV_GROUPS.map((g) => {
           const items = g.items.filter((i) => navAllowed(i, access));
@@ -132,7 +140,7 @@ function RetryLoad() {
 function Brand() {
   const t = useT();
   return (
-    <Link to="/erp" aria-label={t({ en: "agrosphere, to Overview", id: "agrosphere, ke Ringkasan" })} className="block min-w-0">
+    <Link to={AGROSPHERE_HOME} aria-label={t({ en: "agrosphere, all dashboards", id: "agrosphere, semua dashboard" })} className="block min-w-0">
       <img src={A.agrosphereLogo} alt="agrosphere" className="h-[26px] w-auto" />
     </Link>
   );

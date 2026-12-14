@@ -24,6 +24,7 @@ import {
 } from "../../lib/edge/field";
 import { useFieldData } from "./FieldData";
 import { FIELD_BASE } from "./nav";
+import { DataError } from "../agrosphere/DataError";
 import { localeOf, useLang, useT, type Lang } from "../../lib/i18n";
 
 export const GOOD = "#0E9F6E";
@@ -162,7 +163,7 @@ export function Loading({ text }: { text?: string }) {
 /** Link to the Trends section with a device and metric already chosen. */
 export function TrendLink({ device, metric, className, children, title }: { device: string; metric: string; className?: string; children: ReactNode; title?: string }) {
   return (
-    <Link to={TRENDS} search={{ site: undefined, device, metric }} className={className} title={title}>
+    <Link to={TRENDS} search={(prev) => ({ site: prev.site, device, metric, range: undefined })} className={className} title={title}>
       {children}
     </Link>
   );
@@ -413,7 +414,8 @@ export function SeriesChart({
   height?: number;
   withStats?: boolean;
 }) {
-  const { loadSeries } = useFieldData();
+  const { loadSeries, isAdmin } = useFieldData();
+  const [attempt, setAttempt] = useState(0);
   const t = useT();
   const lang = useLang();
   const [points, setPoints] = useState<EdgePoint[] | null>(null);
@@ -425,6 +427,7 @@ export function SeriesChart({
   useEffect(() => {
     let stop = false;
     setPoints(null);
+    setError(null);
     const at = Date.now();
     void loadSeries(deviceId, metric, r.hours, at).then((res) => {
       if (stop) return;
@@ -435,15 +438,9 @@ export function SeriesChart({
     return () => {
       stop = true;
     };
-  }, [deviceId, metric, r.hours, loadSeries]);
+  }, [deviceId, metric, r.hours, loadSeries, attempt]);
 
-  if (error) {
-    return (
-      <p className="text-[13px] text-[#C4342F]" style={body}>
-        {error}
-      </p>
-    );
-  }
+  if (error) return <DataError raw={error} onRetry={() => setAttempt((n) => n + 1)} showDetail={isAdmin} />;
   if (points === null) return <Loading text={t({ en: "Loading readings...", id: "Memuat bacaan..." })} />;
   if (points.length === 0) {
     return (

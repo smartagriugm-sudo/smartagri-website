@@ -1,7 +1,9 @@
-import { Link, Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
+import { useCallback } from "react";
+import { Link, Outlet, createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ScreenHeading } from "../components/dashboard/AppShell";
-import { FieldDataProvider, useFieldData } from "../components/greenhouse/FieldData";
+import { FieldDataProvider, useFieldData, type SiteChange } from "../components/greenhouse/FieldData";
 import { Loading, Notice, SiteBar } from "../components/greenhouse/parts";
+import { DataError } from "../components/agrosphere/DataError";
 import { greenhouseSection } from "../components/greenhouse/nav";
 import { greenhouseNavCopy } from "../components/greenhouse/parts";
 import { useLang, useT } from "../lib/i18n";
@@ -11,7 +13,8 @@ import { useLang, useT } from "../lib/i18n";
 // account may read and the selected site's snapshot once; the sections below it
 // (Overview, Sensors, Trends, Actuators, Manage sites) each show one part of it.
 export const Route = createFileRoute("/indoor-farming_/dashboard/field")({
-  // ?site=<code> opens that site first (the agrosphere launcher links each site this way).
+  // ?site=<code>: the selected site. The launcher links each site this way, and
+  // choosing another site changes it, so the address always names the site shown.
   validateSearch: (search: Record<string, unknown>) => ({
     site: typeof search.site === "string" && /^[a-z0-9-]{2,40}$/.test(search.site) ? search.site : undefined,
   }),
@@ -20,8 +23,20 @@ export const Route = createFileRoute("/indoor-farming_/dashboard/field")({
 
 function FieldLayout() {
   const { site } = Route.useSearch();
+  const navigate = useNavigate();
+  // Filling in the site keeps the rest of the address (?device=&metric= on Trends);
+  // choosing another site starts that section afresh, since devices differ per site.
+  const onSiteChange = useCallback<SiteChange>(
+    (code, replace) =>
+      void navigate({
+        to: ".",
+        search: replace ? (prev: Record<string, unknown>) => ({ ...prev, site: code }) : { site: code },
+        replace,
+      } as never),
+    [navigate],
+  );
   return (
-    <FieldDataProvider wantedSite={site}>
+    <FieldDataProvider wantedSite={site} onSiteChange={onSiteChange}>
       <FieldFrame />
     </FieldDataProvider>
   );
@@ -30,7 +45,7 @@ function FieldLayout() {
 function FieldFrame() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const section = greenhouseSection(pathname);
-  const { available, active, isAdmin, sites, site, snap, error } = useFieldData();
+  const { available, active, isAdmin, sites, site, snap, error, refresh } = useFieldData();
   const t = useT();
   const copy = greenhouseNavCopy(section, useLang());
 
@@ -74,11 +89,26 @@ function FieldFrame() {
   return (
     <>
       {heading}
-      {error && <Notice tone="bad">{t({ en: "Could not read field data:", id: "Data lapangan tidak dapat dibaca:" })} {error}</Notice>}
+      {error && (
+        <div className="mb-4">
+          <DataError
+            raw={error}
+            onRetry={refresh}
+            showDetail={isAdmin}
+            note={
+              snap
+                ? t({ en: "The readings below are the last ones that loaded.", id: "Bacaan di bawah adalah yang terakhir berhasil dimuat." })
+                : undefined
+            }
+          />
+        </div>
+      )}
       {sites === null ? (
-        <Loading />
+        error ? null : <Loading />
       ) : sites.length === 0 ? (
+        error ? null : (
         <Notice>{t({ en: "No field site is shared with this account yet. Ask a smartagri lab admin to give your account access to your site.", id: "Belum ada lokasi lapangan yang dibagikan ke akun ini. Minta admin lab smartagri memberi akun Anda akses ke lokasi Anda." })}</Notice>
+        )
       ) : (
         <>
           <SiteBar />
@@ -88,7 +118,7 @@ function FieldFrame() {
             ) : (
               <Outlet />
             )
-          ) : (
+          ) : error ? null : (
             <Loading />
           )}
         </>

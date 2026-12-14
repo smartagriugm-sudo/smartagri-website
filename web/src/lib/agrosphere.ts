@@ -96,17 +96,22 @@ export type AgroAccess =
 // One answer per signed-in account, shared by every page until the account changes,
 // so moving between dashboards does not ask again.
 let cache: { userId: string; promise: Promise<AgroAccess> } | null = null
+// Pages showing a failed answer ask again through reloadAgroAccess().
+const reloadListeners = new Set<() => void>()
+
+/** Ask the database again (after a failed answer), for every page using useAgroAccess. */
+export function reloadAgroAccess() {
+  cache = null
+  reloadListeners.forEach((fn) => fn())
+}
 
 async function fetchAccess(): Promise<AgroAccess> {
   if (!supabase) return { state: 'open' }
   const { data, error } = await supabase.rpc('agro_my_apps')
   if (error) {
     const notInstalled = /agro_my_apps/.test(error.message)
-    return {
-      state: 'error',
-      message: notInstalled ? 'The access rules are not installed yet (supabase/agrosphere.sql).' : error.message,
-      notInstalled,
-    }
+    // The raw message: components/agrosphere/DataError turns it into plain words.
+    return { state: 'error', message: error.message, notInstalled }
   }
   return { state: 'ready', entries: (data ?? []) as AgroEntry[] }
 }
@@ -116,6 +121,14 @@ export function useAgroAccess(): AgroAccess {
   const { user, isConfigured } = useAuth()
   const userId = user?.id ?? null
   const [access, setAccess] = useState<AgroAccess>(() => (isConfigured ? { state: 'loading' } : { state: 'open' }))
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const again = () => setAttempt((n) => n + 1)
+    reloadListeners.add(again)
+    return () => {
+      reloadListeners.delete(again)
+    }
+  }, [])
 
   useEffect(() => {
     if (!isConfigured) {
@@ -127,6 +140,7 @@ export function useAgroAccess(): AgroAccess {
       setAccess({ state: 'loading' })
       return
     }
+    if (attempt > 0) setAccess({ state: 'loading' })
     if (!cache || cache.userId !== userId) cache = { userId, promise: fetchAccess() }
     let active = true
     void cache.promise.then((a) => {
@@ -137,15 +151,9 @@ export function useAgroAccess(): AgroAccess {
     return () => {
       active = false
     }
-  }, [isConfigured, userId])
+  }, [isConfigured, userId, attempt])
 
   return access
-}
-
-/** The error text to show for an access answer that failed. */
-export function accessErrorText(access: { message: string; notInstalled?: boolean }, lang: Lang): string {
-  if (lang === 'id' && access.notInstalled) return 'Aturan akses belum dipasang (supabase/agrosphere.sql).'
-  return access.message
 }
 
 /** Whether the access answer lets the account open this dashboard, or any of several (open counts as yes). */

@@ -16,8 +16,8 @@ import { accent, body, display } from "../../lib/fonts";
 import { useAuth } from "../../lib/auth/auth";
 import { ago, type SiteKind } from "../../lib/edge/field";
 import {
-  accessErrorText,
   agroAppsFor,
+  reloadAgroAccess,
   useAgroAccess,
   type AgroAccess,
   type AgroApp,
@@ -25,6 +25,7 @@ import {
 import { localeOf, useLang, useT, type Lang } from "../../lib/i18n";
 import AgrosphereMark from "../AgrosphereMark";
 import AgroHeader from "./AgroHeader";
+import { DataError } from "./DataError";
 import { demoHref } from "../../lib/agrosphere-host";
 import {
   readingLabel,
@@ -379,8 +380,9 @@ export default function AgroLauncher() {
                 en: "Your dashboards could not be loaded",
                 id: "Dashboard Anda tidak dapat dimuat",
               })}
-              text={accessErrorText(access, lang)}
-            />
+            >
+              <DataError raw={access.message} onRetry={reloadAgroAccess} showDetail={!!account?.isAdmin} align="center" />
+            </Empty>
           ) : cards.length === 0 ? (
             <Empty
               title={t({
@@ -950,7 +952,7 @@ function SkeletonGrid() {
   );
 }
 
-function Empty({ title, text }: { title: string; text: string }) {
+function Empty({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
   return (
     <div className="rounded-[22px] border border-dashed border-[#0B6477]/20 bg-white/70 px-6 py-12 text-center">
       <h2
@@ -959,9 +961,12 @@ function Empty({ title, text }: { title: string; text: string }) {
       >
         {title}
       </h2>
-      <p className="mx-auto mt-2 max-w-[440px] text-[15px] leading-[1.5] text-neutral-600">
-        {text}
-      </p>
+      {text && (
+        <p className="mx-auto mt-2 max-w-[440px] text-[15px] leading-[1.5] text-neutral-600">
+          {text}
+        </p>
+      )}
+      {children && <div className="mx-auto mt-4 max-w-[440px]">{children}</div>}
     </div>
   );
 }

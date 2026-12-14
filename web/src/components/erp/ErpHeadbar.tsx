@@ -1,8 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Bell, ChevronsUpDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, UserRound, X } from "lucide-react";
+import { Bell, LayoutGrid, ChevronsUpDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, UserRound, X } from "lucide-react";
 import { useAuth } from "../../lib/auth/auth";
 import { A } from "../../lib/assets";
+import { AGROSPHERE_HOME } from "../../lib/agrosphere";
 import { display } from "../../lib/fonts";
 import { batchStage } from "../../lib/pf/batch";
 import { kindLabel, searchErp, type SearchHit } from "../../lib/pf/erp-search";
@@ -277,7 +278,7 @@ function ProfileItems({ access, onPick }: { access: ErpAccess; onPick: () => voi
       </div>
       <div className="my-1 h-px bg-[#EDF2F2]" />
       <Link to="/account" onClick={onPick} className={row}><UserRound className="h-4 w-4 text-[#4F6B73]" strokeWidth={1.75} />{t({ en: "My account", id: "Akun saya" })}</Link>
-      <Link to="/indoor-farming/dashboard" onClick={onPick} className={row}><ArrowLeft className="h-4 w-4 text-[#4F6B73]" strokeWidth={1.75} />{t({ en: "Back to smartagri", id: "Kembali ke smartagri" })}</Link>
+      <Link to={AGROSPHERE_HOME} onClick={onPick} className={row}><LayoutGrid className="h-4 w-4 text-[#4F6B73]" strokeWidth={1.75} />{t({ en: "All dashboards", id: "Semua dashboard" })}</Link>
       <button type="button" onClick={() => { onPick(); void p.signOut(); }} className={row}><LogOut className="h-4 w-4 text-[#4F6B73]" strokeWidth={1.75} />{t({ en: "Sign out", id: "Keluar" })}</button>
     </>
   );
@@ -353,7 +354,7 @@ export default function ErpHeadbar({ pathname, access, sidebarShown, showLogo, o
         <button type="button" className={`${iconButton} hidden lg:grid`} aria-label={sidebarShown ? t({ en: "Hide menu", id: "Sembunyikan menu" }) : t({ en: "Show menu", id: "Tampilkan menu" })} title={`${sidebarShown ? t({ en: "Hide menu", id: "Sembunyikan menu" }) : t({ en: "Show menu", id: "Tampilkan menu" })} (Ctrl B)`} aria-pressed={sidebarShown} onClick={onToggleSidebar}>
           <PanelIcon className="h-[18px] w-[18px]" strokeWidth={1.75} />
         </button>
-        <Link to="/erp" aria-label={t({ en: "agrosphere, to Overview", id: "agrosphere, ke Ringkasan" })} className={`shrink-0 ${showLogo}`}>
+        <Link to={AGROSPHERE_HOME} aria-label={t({ en: "agrosphere, all dashboards", id: "agrosphere, semua dashboard" })} className={`shrink-0 ${showLogo}`}>
           <img src={A.agrosphereIcon} alt="" className="h-7 w-7" />
         </Link>
         <div className="ml-1 flex min-w-0 flex-1 items-center gap-1.5 text-[14px]" style={display}>
