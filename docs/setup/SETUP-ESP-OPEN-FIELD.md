@@ -20,6 +20,8 @@ Di sini ESP itulah "edge"-nya.
 | **Pemasang alat** (teknisi, mahasiswa, rekan tim) | 3–6: uji token, rakit dan program ESP, pasang di lahan, cek data | Paket serah terima dari admin (di bawah), Arduino IDE, ESP32 dan sensornya. **Tidak perlu** akun admin |
 
 Kalau Anda pemasang alat dan sudah menerima paket dari admin, langsung ke **Langkah 3**.
+Kalau **ESP dan sensornya sudah terpasang di lahan** dan hanya firmware-nya yang perlu diperbarui, ikuti
+[Jalur singkat: sensor sudah terpasang](#jalur-singkat-sensor-sudah-terpasang-perbarui-firmware).
 
 ### Paket serah terima (admin ke pemasang alat)
 
@@ -45,6 +47,175 @@ grup chat, karena siapa pun yang memegangnya bisa mengirim data atas nama lokasi
 
 Gambar di panduan ini diambil dari server pengembangan dengan data contoh, jadi nama lokasi lain
 ("SGH Lab (sample)") dan nilai bacaannya hanya ilustrasi.
+
+## Jalur singkat: sensor sudah terpasang, perbarui firmware
+
+Untuk ESP yang sudah terpasang dan sudah membaca sensor, tetapi belum mengirim ke agrosphere.
+
+**Ya, kode program harus di-upload ulang.** Token ditanam di dalam kode program ESP. ESP tidak bisa
+mengambil token sendiri dari website, dan token tidak dimasukkan di website maupun di sensor. Jadi
+setiap kali token diisi atau diganti, kode diubah lalu di-upload ulang ke ESP lewat kabel USB.
+
+| No | Langkah | Rincian |
+|---|---|---|
+| A | Terima paket dari admin | Token `edg_...`, kode lokasi, interval, `source_id` yang belum terpakai, zona |
+| B | Uji token dari laptop | [Langkah 3](#langkah-3-uji-token-dari-komputer-sebelum-merakit). Lanjut hanya bila hasilnya `accepted` |
+| C | Cadangkan kode lama | Simpan salinan folder sketsa (`.ino`) yang sekarang. Kode di ESP **tidak bisa** dibaca kembali dari chip-nya, jadi tanpa salinan ini kode lama hilang setelah upload |
+| D | Tempel token ke kode | Lihat dua pilihan di bawah |
+| E | Upload ulang di lahan | Laptop + kabel USB data ke ESP, lihat [Upload ulang lewat USB](#upload-ulang-lewat-usb) |
+| F | Cek hasilnya | Serial Monitor menampilkan `HTTP 200`, lalu perangkat tampil di menu **Sensor** agrosphere |
+
+### Di mana token ditempel
+
+Token hanya ditulis di **satu baris** kode, sebagai teks di antara tanda kutip:
+
+| Kode yang dipakai | Baris tempat token | Letak |
+|---|---|---|
+| Firmware lengkap panduan ini ([4c](#4c-program-esp)) | `const char* TOKEN = "edg_...";` | Bagian **WAJIB DIUBAH**, baris ketiga |
+| Kode Anda sendiri + sisipan di bawah | `const char* AGRO_TOKEN = "edg_...";` | Bagian 1 sisipan, di paling atas sketsa |
+
+Cara menempelnya:
+
+1. Hapus teks contoh di antara tanda kutip (`edg_...` atau `edg_TEMPEL_TOKEN_DI_SINI`).
+2. Tempel token dari admin **utuh**, termasuk awalan `edg_`.
+3. Pastikan tanda kutip pembuka dan penutup tetap ada, dan baris diakhiri `;`.
+
+| | Contoh | Keterangan |
+|---|---|---|
+| Benar | `const char* TOKEN = "edg_9f3K2contohTokenQx71";` | Token utuh di antara tanda kutip |
+| Salah | `const char* TOKEN = "9f3K2contohTokenQx71";` | Awalan `edg_` hilang: server menjawab `401` |
+| Salah | `const char* TOKEN = "Bearer edg_9f3K2...";` | Kata `Bearer` sudah ditambahkan kode secara otomatis |
+| Salah | `const char* TOKEN = " edg_9f3K2... ";` | Ada spasi atau baris baru ikut tersalin |
+| Salah | `const char* TOKEN = edg_9f3K2...;` | Tanda kutip hilang: kode gagal dikompilasi |
+
+Token **tidak** ditulis di URL, di nama WiFi, atau di bagian lain kode. Satu token untuk semua ESP di
+lokasi yang sama; yang berbeda antar ESP hanya `DEVICE_ID`/`AGRO_DEVICE`.
+
+### Pilihan 1: ganti dengan firmware lengkap panduan ini
+
+Cocok bila sensornya sama dengan contoh di [4a](#4a-komponen-dan-pengkabelan) (atau sebagian), atau
+bila kode lama tidak tersedia. Salin firmware di [4c](#4c-program-esp), isi bagian **WAJIB DIUBAH**
+(token di baris `TOKEN`) dan **SESUAIKAN** (pin sesuai kabel yang sudah terpasang, hasil kalibrasi),
+lalu upload.
+
+### Pilihan 2: pertahankan kode sendiri, tambahkan sisipan
+
+Cocok bila ESP sudah punya kode yang membaca sensor dengan benar (mungkin juga sudah mengirim ke layanan
+lain; itu boleh tetap jalan). Tambahkan empat bagian berikut ke sketsa yang ada, tanpa mengubah kode
+pembacaan sensornya:
+
+| Bagian | Ditempel di | Isi |
+|---|---|---|
+| 1 | Paling atas sketsa, di bawah `#include` yang sudah ada | Library, **token**, `source_id`, nama, zona, sertifikat |
+| 2 | Di luar `setup()` dan `loop()` | Fungsi `kirimKeAgrosphere()` |
+| 3 | Di dalam `setup()`, setelah WiFi tersambung | `configTime(...)` untuk jam UTC |
+| 4 | Di dalam `loop()`, setelah sensor dibaca | Kirim tiap 10 menit: daftar nama metrik dan variabel hasil baca |
+
+```cpp
+// ===== BAGIAN 1. Tempel di paling atas sketsa, di bawah #include yang sudah ada =====
+// (sketsa Anda sudah punya #include <WiFi.h> dan kode yang menyambungkan WiFi)
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+#include <time.h>
+
+const char* AGRO_TOKEN  = "edg_TEMPEL_TOKEN_DI_SINI";  // <-- token lokasi dari admin, utuh
+const char* AGRO_DEVICE = "soil-1";            // source_id: unik per lokasi, jangan diubah
+const char* AGRO_NAME   = "Sensor tanah 1";    // nama di dashboard
+const char* AGRO_ZONE   = "Petak A";           // pengelompokan di dashboard
+const char* AGRO_URL    = "https://www.smart-agri.id/api/edge/ingest";
+const uint32_t AGRO_INTERVAL_MS = 600000;      // 10 menit, sama dengan "Kirim tiap" di Kelola lokasi
+
+// Sertifikat root ISRG Root X1, isi file https://letsencrypt.org/certs/isrgrootx1.pem
+const char* AGRO_ROOT_CA = R"EOF(
+-----BEGIN CERTIFICATE-----
+...
+-----END CERTIFICATE-----
+)EOF";
+
+// ===== BAGIAN 2. Tempel fungsi ini di luar setup() dan loop() =====
+// Mengirim beberapa bacaan sekaligus. Nilai NAN (sensor gagal dibaca) dilewati.
+// Hasil: 200 = diterima, 401 = token salah, -1 = WiFi/HTTPS gagal, -2 = jam belum sinkron.
+int kirimKeAgrosphere(const char* const metrik[], const float nilai[], int jumlah) {
+  if (WiFi.status() != WL_CONNECTED) return -1;
+  time_t now = time(nullptr);
+  if (now < 1700000000) return -2;
+  struct tm t;
+  gmtime_r(&now, &t);
+  char ts[25];
+  strftime(ts, sizeof ts, "%Y-%m-%dT%H:%M:%SZ", &t);
+
+  String daftar = "", bacaan = "";
+  for (int i = 0; i < jumlah; i++) {
+    if (isnan(nilai[i])) continue;
+    if (daftar.length()) { daftar += ","; bacaan += ","; }
+    daftar += String("\"") + metrik[i] + "\"";
+    bacaan += String("{\"device\":\"") + AGRO_DEVICE + "\",\"metric\":\"" + metrik[i] +
+              "\",\"value\":" + String(nilai[i], 2) + ",\"ts\":\"" + ts + "\"}";
+  }
+  String body = String("{\"devices\":[{\"source_id\":\"") + AGRO_DEVICE + "\",\"name\":\"" + AGRO_NAME +
+                "\",\"kind\":\"other\",\"zone\":\"" + AGRO_ZONE + "\",\"metrics\":[" + daftar + "]}]," +
+                "\"readings\":[" + bacaan + "]}";
+
+  WiFiClientSecure client;
+  client.setCACert(AGRO_ROOT_CA);
+  HTTPClient http;
+  http.setTimeout(15000);
+  if (!http.begin(client, AGRO_URL)) return -1;
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("Authorization", String("Bearer ") + AGRO_TOKEN);
+  int code = http.POST(body);
+  http.end();
+  return code;
+}
+
+// ===== BAGIAN 3. Di dalam setup(), SETELAH WiFi tersambung =====
+//   configTime(0, 0, "pool.ntp.org", "time.google.com");   // jam UTC untuk waktu bacaan
+
+// ===== BAGIAN 4. Di dalam loop(), SETELAH sensor dibaca =====
+//   static uint32_t terakhirKirim = 0;
+//   static bool pernahKirim = false;
+//   if (!pernahKirim || millis() - terakhirKirim >= AGRO_INTERVAL_MS) {
+//     terakhirKirim = millis();
+//     pernahKirim = true;
+//     const char* metrik[] = {"soil_moisture", "soil_temp"};    // nama metrik agrosphere
+//     float nilai[]        = {kelembapanTanah, suhuTanah};      // variabel hasil baca di kode Anda
+//     int code = kirimKeAgrosphere(metrik, nilai, 2);
+//     Serial.printf("agrosphere: HTTP %d\n", code);   // 200 = masuk
+//   }
+```
+
+Di bagian 4, ganti `kelembapanTanah` dan `suhuTanah` dengan **nama variabel yang sudah ada** di kode Anda,
+dan pakai nama metrik dari daftar di [catatan firmware](#4c-program-esp) (mis. `soil_moisture`,
+`soil_temp`, `rainfall`). Jumlah di `kirimKeAgrosphere(metrik, nilai, 2)` sama dengan banyaknya metrik.
+Bila kode Anda memakai deep sleep, panggil bagian 4 sekali setiap ESP bangun, tanpa pengatur waktu.
+Sisipan ini tidak menyimpan antrean saat sinyal putus; untuk itu pakai Pilihan 1.
+
+Untuk **ESP8266**: ganti `#include <HTTPClient.h>` dengan `#include <ESP8266HTTPClient.h>`, dan dua baris
+`WiFiClientSecure client; client.setCACert(AGRO_ROOT_CA);` dengan
+`BearSSL::WiFiClientSecure client; BearSSL::X509List cert(AGRO_ROOT_CA); client.setTrustAnchors(&cert);`.
+
+### Upload ulang lewat USB
+
+Yang dibawa ke lahan: laptop dengan Arduino IDE, kabel USB **data** (kabel yang hanya untuk mengisi
+daya tidak bisa), dan obeng untuk membuka kotak ESP.
+
+1. Di rumah atau kantor, siapkan Arduino IDE: **Boards Manager** > pasang `esp32` dari Espressif;
+   **Library Manager** > pasang `OneWire` dan `DallasTemperature` (bila memakai firmware lengkap).
+   Tekan **Verify** (ikon centang) sampai tidak ada galat, supaya di lahan tinggal upload.
+2. Di lahan, buka kotak ESP dan sambungkan ESP ke laptop dengan kabel USB. Sensor boleh tetap tersambung.
+3. **Tools > Board** > `ESP32 Dev Module` (ESP8266: `NodeMCU 1.0`). **Tools > Port** > pilih port yang
+   muncul saat kabel dicolok (mis. `COM5`). Bila tidak ada port, pasang driver USB `CP210x` atau `CH340`
+   sesuai chip di papan ESP.
+4. Tekan **Upload** (ikon panah). Bila tertahan di `Connecting...`, tekan dan tahan tombol **BOOT** di
+   papan ESP sampai persentase upload muncul, lalu lepas.
+5. Setelah `Hard resetting via RTS pin...`, buka **Tools > Serial Monitor**, pilih `115200 baud`.
+   Tunggu sampai muncul `Kirim: HTTP 200` (firmware lengkap) atau `agrosphere: HTTP 200` (sisipan).
+6. Cabut kabel USB, pastikan ESP kembali mendapat daya dari catu di lahan, lalu tutup kotaknya.
+7. Buka agrosphere di ponsel: perangkat tampil di menu **Sensor** lokasi itu.
+
+Arti angka di Serial Monitor: `200` berhasil; `401` token salah tempel (ulangi bagian
+[Di mana token ditempel](#di-mana-token-ditempel)); `-1` WiFi belum tersambung atau sertifikat salah;
+`-2` jam belum sinkron (bagian 3 belum ditambahkan atau belum ada internet).
 
 ## Langkah 0. Pasang SQL (sekali, oleh admin database)
 
@@ -139,7 +310,10 @@ antar sensor.
 ### 4c. Program ESP
 
 Untuk ESP32 dengan Arduino core 2.x atau 3.x. Pasang library **OneWire** dan **DallasTemperature** lewat
-Library Manager. Ganti bagian **WAJIB DIUBAH** dan **SESUAIKAN**.
+Library Manager. Ganti bagian **WAJIB DIUBAH** dan **SESUAIKAN**. Token ditempel di baris
+`const char* TOKEN = "edg_...";`, utuh di antara tanda kutip (lihat
+[Di mana token ditempel](#di-mana-token-ditempel)). Setelah diubah, upload ke ESP lewat USB
+([Upload ulang lewat USB](#upload-ulang-lewat-usb)).
 
 ```cpp
 #include <WiFi.h>
