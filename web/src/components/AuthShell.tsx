@@ -1,6 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { motion } from "framer-motion";
 import { ChevronLeft, type LucideIcon } from "lucide-react";
 import { A } from "../lib/assets";
 import GrowthPrism from "./GrowthPrism";
@@ -42,7 +41,9 @@ const BRANDS = {
   },
 } as const;
 
-const EASE = [0.22, 1, 0.36, 1] as const;
+// Entrances run in CSS (auth-rise / auth-fade-rise in styles.css), not framer-motion,
+// so the server HTML is already readable before JavaScript loads. The form itself
+// only moves and is never transparent.
 
 export default function AuthShell({
   title,
@@ -80,11 +81,8 @@ export default function AuthShell({
             <img src={BRANDS[brand].logo} alt={BRANDS[brand].name} className="h-6 w-auto lg:hidden" />
           </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: EASE, delay: 0.1 }}
-            className="relative mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-12"
+          <div
+            className="auth-rise relative mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-12"
           >
             <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-neutral-900 sm:text-[32px]" style={display}>
               {title} {accentWord && <span style={accent}>{accentWord}</span>}
@@ -92,7 +90,7 @@ export default function AuthShell({
             <p className="mt-2 text-[15px] leading-relaxed text-neutral-500">{subtitle}</p>
             <div className="mt-8">{children}</div>
             {footer && <div className="mt-8 text-sm text-neutral-500">{footer}</div>}
-          </motion.div>
+          </div>
         </section>
       </div>
     </main>
@@ -115,36 +113,23 @@ function BrandPanel({ brand }: { brand: AuthBrand }) {
         <img src={b.logo} alt={b.name} className="h-7 w-auto" />
       </Link>
       <div className="relative z-10 max-w-[480px]">
-        <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.5 }}
-          className="text-[13px] font-medium tracking-[0.03em] text-[#14919B]"
-        >
+        <p className="auth-fade-rise text-[13px] font-medium tracking-[0.03em] text-[#0B6477]" style={{ animationDelay: "0.3s" }}>
           {t(b.eyebrow)}
-        </motion.p>
+        </p>
         <h2 className="mt-3 text-[44px] font-semibold leading-[1.02] tracking-[-0.04em] text-neutral-900" style={display}>
           {b.tagline.map((w, i) => (
-            <motion.span
+            <span
               key={w}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 + i * 0.15, duration: 0.6 }}
-              className="mr-[0.25em] inline-block"
-              style={i === 2 ? accent : undefined}
+              className="auth-fade-rise mr-[0.25em] inline-block"
+              style={{ ...(i === 2 ? accent : {}), animationDelay: `${0.4 + i * 0.15}s` }}
             >
               {w}
-            </motion.span>
+            </span>
           ))}
         </h2>
-        <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.9, duration: 0.55, ease: EASE }}
-          className="mt-4 text-[17px] leading-relaxed text-neutral-600"
-        >
+        <p className="auth-fade-rise mt-4 text-[17px] leading-relaxed text-neutral-600" style={{ animationDelay: "0.9s" }}>
           {t(b.statement)}
-        </motion.p>
+        </p>
       </div>
     </aside>
   );
