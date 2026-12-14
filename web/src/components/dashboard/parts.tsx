@@ -97,7 +97,8 @@ export function Pill({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors"
+      aria-pressed={active ?? false}
+      className="min-h-[44px] rounded-full px-3.5 text-[13px] font-medium transition-colors lg:min-h-0 lg:px-2.5 lg:py-1 lg:text-[11px]"
       style={{
         ...body,
         backgroundColor: active ? accentTone : `${accentTone}14`,

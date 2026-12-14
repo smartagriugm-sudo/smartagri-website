@@ -3,14 +3,18 @@ import {
   ArrowLeft,
   Bell,
   ChevronDown,
+  Loader2,
+  LogOut,
+  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Pause,
   Play,
   Search,
   Settings,
+  X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { A, indoorDashboardImage } from "../../lib/assets";
@@ -18,6 +22,7 @@ import { body, display } from "../../lib/fonts";
 import { clockLabel, dashboardNavFor } from "../../lib/indoor-dashboard";
 import { useDashboard } from "../../lib/dashboard-state";
 import { useAuth } from "../../lib/auth/auth";
+import { AGROSPHERE_SIGN_IN } from "../../lib/agrosphere";
 import { GREENHOUSE_NAV } from "../greenhouse/nav";
 import { greenhouseNavCopy } from "../greenhouse/parts";
 import { useLang, useT } from "../../lib/i18n";
@@ -33,6 +38,9 @@ type NavItem = { label: string; icon: LucideIcon; to: string };
 
 // Section links keep the field dashboard's selected site (?site=), and only that.
 const keepSite = (prev: Record<string, unknown>) => (typeof prev.site === "string" ? { site: prev.site } : {});
+// Only the screen itself is current: without this the router also marks the
+// parent (Overview) as active on every nested screen.
+const EXACT = { exact: true, includeSearch: false } as const;
 
 // Each dashboard has its own screens: the Indoor demo's simulated ones, or the
 // Greenhouse sections built on measured data (Manage sites for lab admins only).
@@ -113,7 +121,7 @@ export function DashboardSidebar({
         </Link>
       )}
 
-      <nav className="flex w-full flex-col gap-1">
+      <nav aria-label={t({ en: "Dashboard sections", id: "Bagian dashboard" })} className="flex w-full flex-col gap-1">
         {nav.map((item) => {
           const active = item.to === activeTo;
           return (
@@ -121,6 +129,8 @@ export function DashboardSidebar({
               key={item.to}
               to={item.to}
               search={keepSite as never}
+              activeOptions={EXACT}
+              aria-current={active ? "page" : undefined}
               title={collapsed ? item.label : undefined}
               className={`flex items-center rounded-xl py-2 text-[13px] font-medium transition-colors ${
                 collapsed ? "justify-center px-2" : "gap-2.5 px-3"
@@ -293,54 +303,176 @@ export function DashboardTopBar() {
   );
 }
 
-// Mobile navigation. The sidebar is hidden below lg, so without this the other
-// screens would be unreachable on a phone.
+// Mobile navigation. The sidebar is hidden below lg, so on a phone the header
+// carries a Menu button (44px, like the ERP) that opens a full sheet with every
+// section, the way back to all dashboards, the account and sign out. A sheet
+// instead of a scrolling row of pills, so no section hides past the edge.
 export function DashboardMobileNav({ app, activeTo }: { app: DashboardApp; activeTo: string }) {
   const nav = useNav(app);
   const t = useT();
+  const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const current = nav.find((n) => n.to === activeTo);
+  const close = () => {
+    setOpen(false);
+    menuButton.current?.focus();
+  };
   return (
     <>
-    <div className="lg:hidden flex items-center justify-between gap-3">
-      <Link to="/agrosphere" className="flex min-w-0 items-center gap-2">
-        <img src={A.agrosphereIcon} alt="" className="h-6 w-6 shrink-0" />
-        <span className="truncate text-[14px] font-semibold tracking-[-0.02em] text-neutral-900" style={display}>
-          agrosphere <span className="font-medium text-[#0B6477]">{APP_LABEL[app]}</span>
-        </span>
-      </Link>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="lg:hidden flex items-center justify-between gap-2">
         <Link
           to="/agrosphere"
-          className="flex shrink-0 items-center gap-1 text-[12px] font-medium text-neutral-500 hover:text-[#0B6477]"
-          style={body}
+          aria-label={t({ en: "agrosphere, all dashboards", id: "agrosphere, semua dashboard" })}
+          className="flex min-h-[44px] min-w-0 items-center gap-2"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          {t({ en: "All dashboards", id: "Semua dashboard" })}
+          <img src={A.agrosphereIcon} alt="" className="h-6 w-6 shrink-0" />
+          <span className="truncate text-[14px] font-semibold tracking-[-0.02em] text-neutral-900" style={display}>
+            agrosphere <span className="font-medium text-[#0B6477]">{APP_LABEL[app]}</span>
+          </span>
         </Link>
-        <LanguageMenu tone="light" align="right" />
-      </div>
-    </div>
-    <nav className="lg:hidden flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {nav.map((item) => {
-        const active = item.to === activeTo;
-        return (
-          <Link
-            key={item.to}
-            to={item.to}
-            search={keepSite as never}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
-              active
-                ? "bg-[#0B6477] text-white"
-                : "bg-white text-neutral-500 border border-[#0B6477]/10"
-            }`}
+        <div className="flex shrink-0 items-center gap-1">
+          <LanguageMenu tone="light" align="right" />
+          <button
+            ref={menuButton}
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#0B6477]/15 bg-white px-3.5 text-[14px] font-medium text-[#0B6477]"
             style={body}
           >
-            <item.icon className="w-3.5 h-3.5" />
-            {item.label}
-          </Link>
-        );
-      })}
-    </nav>
+            <Menu className="h-4 w-4" aria-hidden="true" />
+            {current?.label ?? t({ en: "Menu", id: "Menu" })}
+          </button>
+        </div>
+      </div>
+      {open && <MobileMenuSheet app={app} nav={nav} activeTo={activeTo} onClose={close} />}
     </>
+  );
+}
+
+/** The phone's menu sheet: closed by its button, Escape, or picking a section. */
+function MobileMenuSheet({
+  app,
+  nav,
+  activeTo,
+  onClose,
+}: {
+  app: DashboardApp;
+  nav: NavItem[];
+  activeTo: string;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const { user, account, signOut } = useAuth();
+  const [leaving, setLeaving] = useState(false);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const name = account?.name || user?.email?.split("@")[0] || "";
+
+  useEffect(() => {
+    closeButton.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [onClose]);
+
+  const leave = async () => {
+    setLeaving(true);
+    await signOut();
+    window.location.assign(AGROSPHERE_SIGN_IN);
+  };
+
+  const row =
+    "flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors";
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t({ en: `${APP_LABEL[app]} menu`, id: `Menu ${APP_LABEL[app]}` })}
+      className="agro-focus fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#F3F7F6] lg:hidden"
+      style={body}
+    >
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#0B6477]/10 pl-4 pr-2">
+        <span className="flex min-w-0 items-center gap-2">
+          <img src={A.agrosphereIcon} alt="" className="h-6 w-6 shrink-0" />
+          <span className="truncate text-[15px] font-semibold tracking-[-0.02em] text-neutral-900" style={display}>
+            agrosphere <span className="font-medium text-[#0B6477]">{APP_LABEL[app]}</span>
+          </span>
+        </span>
+        <button
+          ref={closeButton}
+          type="button"
+          onClick={onClose}
+          aria-label={t({ en: "Close menu", id: "Tutup menu" })}
+          className="grid h-11 w-11 place-items-center rounded-lg text-[#36525A] hover:bg-[#0B6477]/8"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+
+      <nav aria-label={t({ en: "Dashboard sections", id: "Bagian dashboard" })} className="flex flex-col gap-1 p-3">
+        {nav.map((item) => {
+          const active = item.to === activeTo;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              search={keepSite as never}
+              activeOptions={EXACT}
+              onClick={onClose}
+              aria-current={active ? "page" : undefined}
+              className={`${row} ${active ? "bg-[#0B6477] text-white" : "text-neutral-700 hover:bg-[#0B6477]/8"}`}
+            >
+              <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="mt-auto flex flex-col gap-1 border-t border-[#0B6477]/10 p-3">
+        <Link to="/agrosphere" onClick={onClose} className={`${row} text-neutral-700 hover:bg-[#0B6477]/8`}>
+          <ArrowLeft className="h-5 w-5 shrink-0" aria-hidden="true" />
+          {t({ en: "All dashboards", id: "Semua dashboard" })}
+        </Link>
+        {user && (
+          <>
+            <Link to="/account" onClick={onClose} className={`${row} text-neutral-700 hover:bg-[#0B6477]/8`}>
+              <span
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#45DFB1] text-[12px] font-semibold text-[#0B2A22]"
+                aria-hidden="true"
+              >
+                {(name[0] ?? "A").toUpperCase()}
+              </span>
+              <span className="min-w-0">
+                <span className="block">{t({ en: "Your account", id: "Akun Anda" })}</span>
+                {name && <span className="block truncate text-[13px] font-normal text-[#4F6B73]">{name}</span>}
+              </span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => void leave()}
+              disabled={leaving}
+              className={`${row} text-[#B42318] hover:bg-[#B42318]/8 disabled:opacity-60`}
+            >
+              {leaving ? (
+                <Loader2 className="h-5 w-5 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+              ) : (
+                <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
+              )}
+              {t({ en: "Sign out", id: "Keluar" })}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -384,12 +516,12 @@ export function DashboardShell({
         collapsed={collapsed}
         onToggle={() => setCollapsed((c) => !c)}
       />
-      <div className="min-w-0 flex-1 bg-[#F3F7F6] p-3 sm:p-4 flex flex-col gap-3">
+      <main className="min-w-0 flex-1 bg-[#F3F7F6] p-3 sm:p-4 flex flex-col gap-3">
         {/* The clock and play control drive the Indoor simulation; measured data has neither. */}
         {app === "indoor" && <DashboardTopBar />}
         <DashboardMobileNav app={app} activeTo={activeTo} />
         {children}
-      </div>
+      </main>
     </div>
   );
 }

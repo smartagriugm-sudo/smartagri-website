@@ -216,7 +216,7 @@ export function SiteBar() {
           <button
             type="button"
             onClick={refresh}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#0B6477] hover:bg-[#0B6477]/8"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#0B6477] hover:bg-[#0B6477]/8 lg:h-8 lg:w-8"
             aria-label={t({ en: "Refresh", id: "Muat ulang" })}
             title={t({ en: "Refresh", id: "Muat ulang" })}
           >
