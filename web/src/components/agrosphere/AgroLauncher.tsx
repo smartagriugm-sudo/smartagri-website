@@ -49,9 +49,41 @@ type Card =
   | { kind: "plant-factory"; key: string }
   // A field site: a greenhouse or an open field (edge_site.kind), with live readings.
   | { kind: "site"; site: SiteKind; key: string; code: string | null; name: string }
-  | { kind: "indoor"; key: string };
+  | { kind: "indoor"; key: string }
+  // For lab admins: a kind of field site with no site yet, pointing at Manage sites.
+  | { kind: "add-site"; site: SiteKind; key: string };
+
+const FIELD_KINDS: SiteKind[] = ["greenhouse", "open-field"];
+
+// A lab admin sees every dashboard, so a kind of field site that has no site yet
+// still gets a card, where the first one is made. Placed where its sites would be.
+function withEmptyKinds(cards: Card[]): Card[] {
+  const out = [...cards];
+  for (const kind of FIELD_KINDS) {
+    if (out.some((c) => c.kind === "site" && c.site === kind)) continue;
+    const before = out.findIndex(
+      (c) =>
+        c.kind === "indoor" ||
+        (kind === "greenhouse" && (c.kind === "site" || c.kind === "add-site") && c.site === "open-field"),
+    );
+    const card: Card = { kind: "add-site", site: kind, key: `add-${kind}` };
+    if (before === -1) out.push(card);
+    else out.splice(before, 0, card);
+  }
+  return out;
+}
 
 function cardsFor(
+  access: AgroAccess,
+  data: LauncherData | null,
+  lang: Lang,
+  isAdmin: boolean,
+): Card[] {
+  const cards = siteCards(access, data, lang);
+  return isAdmin && access.state === "ready" ? withEmptyKinds(cards) : cards;
+}
+
+function siteCards(
   access: AgroAccess,
   data: LauncherData | null,
   lang: Lang,
@@ -247,7 +279,7 @@ export default function AgroLauncher() {
   const t = useT();
   const access = useAgroAccess();
   const { data, refreshing, refresh } = useLauncherData(access);
-  const cards = cardsFor(access, data, lang);
+  const cards = cardsFor(access, data, lang, !!account?.isAdmin);
   const cardSpans = spans(cards);
   const name = account?.name || user?.email?.split("@")[0] || "";
   const firstName = name.split(" ")[0];
@@ -392,6 +424,8 @@ export default function AgroLauncher() {
                         loading={!data}
                         row={row}
                       />
+                    ) : c.kind === "add-site" ? (
+                      <AddSiteCard site={c.site} row={row} />
                     ) : (
                       <IndoorCard row={row} />
                     )}
@@ -716,6 +750,45 @@ function PlantFactoryCard({
           text={t({ en: "Open Plant Factory", id: "Buka Plant Factory" })}
         />
       }
+    />
+  );
+}
+
+// Shown to lab admins only, for a kind of field site that has no site yet.
+function AddSiteCard({ site, row }: { site: SiteKind; row: boolean }) {
+  const lang = useLang();
+  const t = useT();
+  const info = appInfo(site, lang);
+  const openField = site === "open-field";
+  return (
+    <CardShell
+      href="/indoor-farming/dashboard/field/manage"
+      label={t({ en: `Add a ${info.name} site`, id: `Tambah lokasi ${info.name}` })}
+      row={row}
+      head={
+        <CardHead
+          icon={openField ? Wheat : Sprout}
+          eyebrow={info.name}
+          title={t({
+            en: openField ? "No open-field site yet" : "No greenhouse site yet",
+            id: openField ? "Belum ada lokasi open field" : "Belum ada lokasi greenhouse",
+          })}
+          aside={
+            <span className="shrink-0 rounded-full bg-[#0B6477]/[0.07] px-2.5 py-1 text-[12px] font-medium text-[#0B6477]">
+              {t({ en: "Lab admin", id: "Admin lab" })}
+            </span>
+          }
+        />
+      }
+      body={
+        <p className="mt-4 max-w-[52ch] text-[14px] leading-[1.5] text-neutral-600">
+          {t({
+            en: `Register a site in Manage sites with the kind ${info.name}, then give its edge PC or ESP a token. Its live readings appear here after the first send.`,
+            id: `Daftarkan lokasi di Kelola lokasi dengan jenis ${info.name}, lalu beri token untuk edge PC atau ESP-nya. Bacaan live-nya tampil di sini setelah kiriman pertama.`,
+          })}
+        </p>
+      }
+      foot={<OpenLine text={t({ en: "Add a site", id: "Tambah lokasi" })} />}
     />
   );
 }
