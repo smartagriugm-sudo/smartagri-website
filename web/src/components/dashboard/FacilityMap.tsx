@@ -126,7 +126,7 @@ export default function FacilityMap({
         <div ref={holder} className="h-[280px] xl:h-[340px] w-full bg-[#F3F7F6]" />
         {!ready && (
           <div className="absolute inset-0 flex items-center justify-center bg-[#F3F7F6]">
-            <span className="text-[12px] text-neutral-400" style={body}>
+            <span className="text-[12px] text-[#4F6B73]" style={body}>
               {t({ en: "Loading map", id: "Memuat peta" })}
             </span>
           </div>
@@ -159,12 +159,12 @@ export default function FacilityMap({
                 <span className="block truncate text-[13px] font-medium text-neutral-800" style={display}>
                   {site.name}
                 </span>
-                <span className="block truncate text-[11px] text-neutral-400" style={body}>
+                <span className="block truncate text-[11px] text-[#4F6B73]" style={body}>
                   {site.city} · {roomCount(rooms.length, lang)}
                 </span>
               </span>
               {selected && (
-                <span className="shrink-0 text-[10px] font-medium text-[#0B6477]" style={body}>
+                <span className="shrink-0 text-[11px] font-medium text-[#0B6477]" style={body}>
                   {t({ en: "Filtering", id: "Disaring" })}
                 </span>
               )}
@@ -173,7 +173,7 @@ export default function FacilityMap({
         })}
       </div>
 
-      <p className="mt-2 text-[10px] text-neutral-400 leading-relaxed" style={body}>
+      <p className="mt-2 text-[11px] text-[#4F6B73] leading-relaxed" style={body}>
         {t({
           en: `Site coordinates are placeholders pending survey. ${ZONES.length} rooms across ${SITES.length} sites.`,
           id: `Koordinat lokasi masih sementara sampai disurvei. ${ZONES.length} ruang di ${SITES.length} lokasi.`,

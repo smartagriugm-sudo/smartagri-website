@@ -120,7 +120,7 @@ export default function DashboardOverview() {
                   / {ZONES.length}
                 </span>
               </div>
-              <div className="text-[10px] text-white/50" style={body}>
+              <div className="text-[11px] text-white/50" style={body}>
                 {t({ en: "1 in maintenance", id: "1 dalam pemeliharaan" })}
               </div>
             </div>
@@ -136,7 +136,7 @@ export default function DashboardOverview() {
                 {totalArea.toLocaleString(localeOf(lang))}
                 <span className="text-[13px] font-normal text-white/50"> m²</span>
               </div>
-              <div className="text-[10px] text-white/50" style={body}>
+              <div className="text-[11px] text-white/50" style={body}>
                 {t({ en: `across ${onlineZones.length} rooms`, id: `di ${onlineZones.length} ruang` })}
               </div>
             </div>
@@ -151,7 +151,7 @@ export default function DashboardOverview() {
               >
                 {clockLabel(tick)}
               </div>
-              <div className="text-[10px] text-white/50" style={body}>
+              <div className="text-[11px] text-white/50" style={body}>
                 {t({ en: `sampling every ${STEP_MINUTES} min`, id: `sampel tiap ${STEP_MINUTES} menit` })}
               </div>
             </div>
@@ -185,7 +185,7 @@ export default function DashboardOverview() {
               { label: t({ en: "Rain today", id: "Hujan hari ini" }), value: `${fixed(rain, 1, lang)} mm` },
             ].map((row) => (
               <div key={row.label} className="flex items-center justify-between gap-2">
-                <span className="text-[10px] text-white/50" style={body}>
+                <span className="text-[11px] text-white/50" style={body}>
                   {row.label}
                 </span>
                 <span
@@ -204,7 +204,7 @@ export default function DashboardOverview() {
 
   {/* room switcher */}
   <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-    <span className="text-[12px] font-medium text-neutral-400 shrink-0" style={body}>
+    <span className="text-[12px] font-medium text-[#4F6B73] shrink-0" style={body}>
       {t({ en: "Room", id: "Ruang" })}
     </span>
     {ZONES.map((z) => (
@@ -259,11 +259,11 @@ export default function DashboardOverview() {
         >
           {formatValue(metricKey, chartSeries[playhead], lang)}
         </span>
-        <span className="text-[13px] text-neutral-400" style={body}>
+        <span className="text-[13px] text-[#4F6B73]" style={body}>
           {METRICS[metricKey].unit}
         </span>
         <StatusDot status={statusOf(metricKey, chartSeries[playhead], zone)} />
-        <span className="text-[12px] text-neutral-400" style={body}>
+        <span className="text-[12px] text-[#4F6B73]" style={body}>
           {t({ en: "Target band", id: "Rentang target" })} {num(targetFor(metricKey, zone)[0], lang)}{" "}
           {t({ en: "to", id: "sampai" })} {num(targetFor(metricKey, zone)[1], lang)}
         </span>
@@ -285,7 +285,7 @@ export default function DashboardOverview() {
           labelAt={axis.labelAt}
         />
       </div>
-      <p className="mt-1 text-[11px] text-neutral-400" style={body}>
+      <p className="mt-1 text-[11px] text-[#4F6B73]" style={body}>
         {lang === "id"
           ? range === "daily"
             ? "Garis tegas adalah data terukur sampai playhead. Garis putus-putus adalah sisa hari yang dimodelkan."
@@ -304,7 +304,7 @@ export default function DashboardOverview() {
       <Panel
         title={t({ en: "Root zone", id: "Zona akar" })}
         action={
-          <span className="text-[11px] text-neutral-400" style={body}>
+          <span className="text-[11px] text-[#4F6B73]" style={body}>
             {t({ en: "Mixing tank · 2,000 L", id: "Tangki pencampur · 2.000 L" })}
           </span>
         }
@@ -336,7 +336,7 @@ export default function DashboardOverview() {
                     style={display}
                   >
                     {formatValue(key, value, lang)}
-                    <span className="ml-1 text-[10px] font-normal text-neutral-400">
+                    <span className="ml-1 text-[11px] font-normal text-[#4F6B73]">
                       {m.unit}
                     </span>
                   </span>
@@ -363,7 +363,7 @@ export default function DashboardOverview() {
     <Panel
       title={t({ en: "Room comparison", id: "Perbandingan ruang" })}
       action={
-        <span className="text-[11px] text-neutral-400" style={body}>
+        <span className="text-[11px] text-[#4F6B73]" style={body}>
           {t({ en: `${inBand} of ${onlineZones.length} rooms active`, id: `${inBand} dari ${onlineZones.length} ruang aktif` })}
         </span>
       }
@@ -372,7 +372,7 @@ export default function DashboardOverview() {
       <div className="overflow-x-auto px-5 pb-5">
         <table className="w-full min-w-[520px] border-collapse text-left">
           <thead>
-            <tr className="text-[11px] text-neutral-400">
+            <tr className="text-[11px] text-[#4F6B73]">
               <th className="pb-2 pr-3 font-medium" style={body}>
                 {t({ en: "Room", id: "Ruang" })}
               </th>
@@ -439,7 +439,7 @@ export default function DashboardOverview() {
                       <StatusDot status={status} />
                     ) : (
                       <span
-                        className="text-[11px] font-medium text-neutral-400"
+                        className="text-[11px] font-medium text-[#4F6B73]"
                         style={body}
                       >
                         Offline
@@ -457,7 +457,7 @@ export default function DashboardOverview() {
     <Panel
       title={t({ en: "Actuators", id: "Aktuator" })}
       action={
-        <span className="text-[11px] text-neutral-400" style={body}>
+        <span className="text-[11px] text-[#4F6B73]" style={body}>
           {t({
             en: `${actuators.filter((a) => a.state === "on").length} of ${actuators.length} running`,
             id: `${actuators.filter((a) => a.state === "on").length} dari ${actuators.length} berjalan`,
@@ -480,13 +480,13 @@ export default function DashboardOverview() {
                 <div className="text-[12px] font-medium text-neutral-800 truncate" style={body}>
                   {a.name}
                 </div>
-                <div className="text-[11px] text-neutral-400 truncate" style={body}>
+                <div className="text-[11px] text-[#4F6B73] truncate" style={body}>
                   {a.room}
                 </div>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-0.5">
                 <span
-                  className="rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-[0.02em]"
+                  className="rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-[0.02em]"
                   style={{ ...body, color: tone.color, backgroundColor: tone.bg }}
                 >
                   {actuatorLabel(a.state, lang)}
@@ -494,7 +494,7 @@ export default function DashboardOverview() {
                 {/* How hard it is working is a separate question from whether it
                     is working, so the load only appears when there is a load. */}
                 {a.state === "on" && (
-                  <span className="text-[10px] text-neutral-400 tabular-nums" style={body}>
+                  <span className="text-[11px] text-[#4F6B73] tabular-nums" style={body}>
                     {t({ en: `${a.load}% load`, id: `beban ${a.load}%` })}
                   </span>
                 )}
@@ -512,7 +512,7 @@ export default function DashboardOverview() {
       className="flex flex-col"
       title={t({ en: "Resource use today", id: "Pemakaian sumber daya hari ini" })}
       action={
-        <span className="text-[11px] text-neutral-400" style={body}>
+        <span className="text-[11px] text-[#4F6B73]" style={body}>
           {t({ en: "Since midnight", id: "Sejak tengah malam" })}
         </span>
       }
@@ -530,7 +530,7 @@ export default function DashboardOverview() {
                 <span className="truncate text-[13px] text-neutral-700" style={body}>
                   {r.label}
                 </span>
-                <span className="hidden sm:inline truncate text-[11px] text-neutral-400" style={body}>
+                <span className="hidden sm:inline truncate text-[11px] text-[#4F6B73]" style={body}>
                   {r.detail}
                 </span>
               </span>
@@ -553,7 +553,7 @@ export default function DashboardOverview() {
           </div>
         ))}
       </div>
-      <p className="mt-3 text-[11px] text-neutral-400" style={body}>
+      <p className="mt-3 text-[11px] text-[#4F6B73]" style={body}>
         {t({
           en: "Meters read against the day's planned budget. Nutrient stock counts down from a full tank rather than up.",
           id: "Meter dibandingkan dengan anggaran harian yang direncanakan. Stok nutrisi dihitung mundur dari tangki penuh, bukan naik.",
@@ -587,7 +587,7 @@ export default function DashboardOverview() {
               <p className="text-[12px] text-neutral-500 leading-snug" style={body}>
                 {a.message}
               </p>
-              <div className="text-[10px] text-neutral-400 mt-0.5" style={body}>
+              <div className="text-[11px] text-[#4F6B73] mt-0.5" style={body}>
                 {a.ago}
               </div>
             </div>

@@ -54,7 +54,7 @@ function AnalyticsScreen() {
       <Panel
         title={`${t({ en: "Time in band", id: "Waktu dalam rentang" })} · ${zone.short}`}
         action={
-          <span className="text-[11px] text-neutral-400" style={body}>
+          <span className="text-[11px] text-[#4F6B73]" style={body}>
             {t({ en: "Midnight to", id: "Tengah malam sampai" })} {String(Math.floor((tick * 15) / 60)).padStart(2, "0")}:
             {String((tick * 15) % 60).padStart(2, "0")}
           </span>
@@ -87,7 +87,7 @@ function AnalyticsScreen() {
             })}
           </div>
         ) : (
-          <p className="py-8 text-center text-[13px] text-neutral-400" style={body}>
+          <p className="py-8 text-center text-[13px] text-[#4F6B73]" style={body}>
             {t({
               en: `${zone.name} is offline, so there is nothing to score.`,
               id: `${zone.name} sedang offline, jadi tidak ada yang bisa dinilai.`,
@@ -100,7 +100,7 @@ function AnalyticsScreen() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[620px] border-collapse text-left">
             <thead>
-              <tr className="text-[11px] text-neutral-400">
+              <tr className="text-[11px] text-[#4F6B73]">
                 <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Room", id: "Ruang" })}</th>
                 <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Air temp min", id: "Suhu udara min" })}</th>
                 <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Air temp max", id: "Suhu udara maks" })}</th>
@@ -136,7 +136,7 @@ function AnalyticsScreen() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-[11px] text-neutral-400" style={body}>
+        <p className="mt-3 text-[11px] text-[#4F6B73]" style={body}>
           {t({
             en: `Figures cover the full modelled day (${POINTS_PER_DAY} samples at 15 minute intervals), not only the part played so far.`,
             id: `Angka mencakup seluruh hari yang dimodelkan (${POINTS_PER_DAY} sampel dengan interval 15 menit), bukan hanya bagian yang sudah diputar.`,

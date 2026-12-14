@@ -42,7 +42,7 @@ export default function FieldAdmin({ sites, onChanged }: { sites: EdgeSite[]; on
     <Panel
       title={t({ en: "Manage field sites", id: "Kelola lokasi lapangan" })}
       action={
-        <span className="text-[11px] text-neutral-400" style={body}>
+        <span className="text-[11px] text-[#4F6B73]" style={body}>
           {t({ en: "Lab admins only", id: "Khusus admin lab" })}
         </span>
       }
@@ -257,9 +257,9 @@ function AccessBox({ site }: { site: EdgeSite }) {
       </form>
       {error && <p className="mb-2 text-[12px] text-[#C4342F]">{error}</p>}
       {members === null ? (
-        <p className="text-[12px] text-neutral-400">{t({ en: "Loading...", id: "Memuat..." })}</p>
+        <p className="text-[12px] text-[#4F6B73]">{t({ en: "Loading...", id: "Memuat..." })}</p>
       ) : members.length === 0 ? (
-        <p className="text-[12px] text-neutral-400">{t({ en: "No account has access yet.", id: "Belum ada akun yang punya akses." })}</p>
+        <p className="text-[12px] text-[#4F6B73]">{t({ en: "No account has access yet.", id: "Belum ada akun yang punya akses." })}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-[#0B6477]/8">
           {members.map((m) => (
@@ -274,7 +274,7 @@ function AccessBox({ site }: { site: EdgeSite }) {
               <button
                 type="button"
                 onClick={() => void remove(m)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 hover:bg-[#C4342F]/8 hover:text-[#C4342F]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#4F6B73] hover:bg-[#C4342F]/8 hover:text-[#C4342F]"
                 aria-label={t({ en: `Remove ${m.email}`, id: `Hapus ${m.email}` })}
               >
                 <Trash2 className="h-4 w-4" />

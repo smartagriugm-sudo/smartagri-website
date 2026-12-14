@@ -76,7 +76,7 @@ function GreenhouseTrends() {
       <div className="mb-4 flex flex-col gap-2.5 border-b border-[#0B6477]/8 pb-4">
         {withMetrics.length > 1 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="w-14 shrink-0 text-[11px] text-neutral-400" style={body}>
+            <span className="w-14 shrink-0 text-[11px] text-[#4F6B73]" style={body}>
               {t({ en: "Device", id: "Perangkat" })}
             </span>
             {withMetrics.map((d) => (
@@ -87,7 +87,7 @@ function GreenhouseTrends() {
           </div>
         )}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="w-14 shrink-0 text-[11px] text-neutral-400" style={body}>
+          <span className="w-14 shrink-0 text-[11px] text-[#4F6B73]" style={body}>
             {t({ en: "Reading", id: "Bacaan" })}
           </span>
           {device.metrics.map((m) => (

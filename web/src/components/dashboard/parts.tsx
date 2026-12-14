@@ -294,7 +294,7 @@ export function DayChart({
           {gridValues.map((v) => (
             <span
               key={v}
-              className="absolute right-1.5 -translate-y-1/2 text-[10px] text-neutral-400 tabular-nums"
+              className="absolute right-1.5 -translate-y-1/2 text-[11px] text-[#4F6B73] tabular-nums"
               style={{ ...body, top: `${pct(y(v), H)}%` }}
             >
               {axisLabel(v)}
@@ -423,9 +423,9 @@ export function DayChart({
             >
               <div className="text-[13px] font-semibold text-neutral-900 tabular-nums">
                 {formatValue(metricKey, series[marker], lang)}
-                <span className="text-[11px] font-normal text-neutral-400"> {metric.unit}</span>
+                <span className="text-[11px] font-normal text-[#4F6B73]"> {metric.unit}</span>
               </div>
-              <div className="text-[10px] text-neutral-400 tabular-nums">{labelAt(marker)}</div>
+              <div className="text-[11px] text-[#4F6B73] tabular-nums">{labelAt(marker)}</div>
             </div>
           </div>
         </div>
@@ -436,7 +436,7 @@ export function DayChart({
         {ticks.map((i, m) => (
           <span
             key={i}
-            className={`absolute text-[10px] text-neutral-400 tabular-nums ${
+            className={`absolute text-[11px] text-[#4F6B73] tabular-nums ${
               m === 0 ? "" : m === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2"
             }`}
             style={{ ...body, left: `${pct(x(i), W)}%` }}
@@ -497,7 +497,7 @@ export function Ring({
         <div className="text-[13px] font-medium text-neutral-800 truncate" style={body}>
           {metric.label}
         </div>
-        <div className="text-[11px] text-neutral-400" style={body}>
+        <div className="text-[11px] text-[#4F6B73]" style={body}>
           {t({ en: "Target", id: "Target" })} {num(band[0], lang)} {t({ en: "to", id: "sampai" })} {num(band[1], lang)} {metric.unit}
         </div>
       </div>
@@ -525,7 +525,7 @@ export function KpiCard({ zone, metricKey, tick }: { zone: Zone; metricKey: Metr
         <metric.icon className="w-[18px] h-[18px]" style={{ color: metric.tone }} />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-medium text-neutral-400 truncate" style={body}>
+        <div className="text-[11px] font-medium text-[#4F6B73] truncate" style={body}>
           {metric.short}
         </div>
         <div className="flex items-baseline gap-1">
@@ -542,7 +542,7 @@ export function KpiCard({ zone, metricKey, tick }: { zone: Zone; metricKey: Metr
           >
             {formatValue(metricKey, value, lang)}
           </span>
-          <span className="text-[11px] font-normal text-neutral-400" style={body}>
+          <span className="text-[11px] font-normal text-[#4F6B73]" style={body}>
             {metric.unit}
           </span>
         </div>
@@ -574,7 +574,7 @@ export function FlowNode({
   return (
     <div className="min-w-0 rounded-xl border border-[#0B6477]/10 bg-[#F3F7F6] px-3 py-2.5">
       <Icon className="w-4 h-4 text-[#14919B] mb-1" />
-      <div className="text-[10px] text-neutral-400 truncate" style={body}>
+      <div className="text-[11px] text-[#4F6B73] truncate" style={body}>
         {label}
       </div>
       <div
@@ -640,7 +640,7 @@ export function MetricBar({
           >
             {formatValue(metricKey, value, lang)}
           </span>
-          <span className="text-[10px] text-neutral-400"> {metric.unit}</span>
+          <span className="text-[11px] text-[#4F6B73]"> {metric.unit}</span>
         </span>
       </div>
 
@@ -663,7 +663,7 @@ export function MetricBar({
         />
       </div>
 
-      <div className="mt-1 flex justify-between text-[10px] text-neutral-400 tabular-nums" style={body}>
+      <div className="mt-1 flex justify-between text-[11px] text-[#4F6B73] tabular-nums" style={body}>
         <span>{num(lo, lang)}</span>
         <span>
           {t({ en: "Target", id: "Target" })} {num(bandLo, lang)} {t({ en: "to", id: "sampai" })} {num(bandHi, lang)}

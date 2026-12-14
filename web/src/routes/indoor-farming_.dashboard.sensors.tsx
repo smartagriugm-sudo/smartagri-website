@@ -44,7 +44,7 @@ function SensorsScreen() {
       <Panel
         title={t({ en: "Deployed instruments", id: "Instrumen terpasang" })}
         action={
-          <span className="text-[11px] text-neutral-400" style={body}>
+          <span className="text-[11px] text-[#4F6B73]" style={body}>
             {t({
               en: `${keys.length} parameters · ${online.length} rooms reporting`,
               id: `${keys.length} parameter · ${online.length} ruang mengirim data`,
@@ -55,7 +55,7 @@ function SensorsScreen() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-left">
             <thead>
-              <tr className="text-[11px] text-neutral-400">
+              <tr className="text-[11px] text-[#4F6B73]">
                 <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Parameter", id: "Parameter" })}</th>
                 <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Instrument", id: "Instrumen" })}</th>
                 {online.map((z) => (
@@ -134,12 +134,12 @@ function SensorsScreen() {
                   <div className="text-[13px] text-neutral-700 truncate" style={body}>
                     {d.name}
                   </div>
-                  <div className="text-[11px] text-neutral-400 truncate" style={body}>
+                  <div className="text-[11px] text-[#4F6B73] truncate" style={body}>
                     {d.room}
                   </div>
                 </div>
                 <span
-                  className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                  className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
                   style={{
                     ...body,
                     color: ACTUATOR_TONE[d.state].color,

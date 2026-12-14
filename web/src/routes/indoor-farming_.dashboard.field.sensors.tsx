@@ -31,7 +31,7 @@ function GreenhouseSensors() {
         <section key={zone} className="flex flex-col gap-2">
           {zones.length > 1 && (
             <h2 className="px-1 pt-1 text-[13px] font-medium text-neutral-500" style={body}>
-              {zone} <span className="text-neutral-400">· {devices.length}</span>
+              {zone} <span className="text-[#4F6B73]">· {devices.length}</span>
             </h2>
           )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
