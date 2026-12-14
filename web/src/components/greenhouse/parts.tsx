@@ -473,7 +473,7 @@ export function SeriesChart({
             ] as const
           ).map(([label, v]) => (
             <div key={label} className="rounded-xl bg-[#F3F7F6] px-3 py-2">
-              <div className="text-[11px] text-neutral-500" style={body}>
+              <div className="text-[11px] text-neutral-600" style={body}>
                 {label}
               </div>
               <div className="text-[15px] font-semibold tabular-nums text-neutral-900" style={display}>

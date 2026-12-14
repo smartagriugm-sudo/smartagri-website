@@ -286,7 +286,7 @@ export default function AgroLauncher() {
   const firstName = name.split(" ")[0];
 
   return (
-    <main className="flex min-h-[100dvh] flex-col bg-[#EEF3F1]" style={body}>
+    <main className="agro-focus flex min-h-[100dvh] flex-col bg-[#EEF3F1]" style={body}>
       <AgroHeader />
 
       <div className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-14 sm:px-6">
@@ -296,7 +296,7 @@ export default function AgroLauncher() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: EASE }}
-          className="relative overflow-hidden rounded-[28px] bg-[#08313A] px-6 py-9 sm:px-10 sm:py-12 lg:min-h-[300px]"
+          className="agro-on-dark relative overflow-hidden rounded-[28px] bg-[#08313A] px-6 py-9 sm:px-10 sm:py-12 lg:min-h-[300px]"
         >
           <div className="absolute inset-0 hidden md:block">
             <AgrosphereMark
@@ -468,7 +468,7 @@ function DemoStrip() {
   return (
     <a
       href={href}
-      className="group mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[22px] border border-dashed border-[#0B6477]/25 bg-white/60 px-6 py-4 outline-none transition-colors hover:border-[#14919B]/60 hover:bg-white focus-visible:ring-4 focus-visible:ring-[#45DFB1]/40"
+      className="group mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[22px] border border-dashed border-[#0B6477]/25 bg-white/60 px-6 py-4 transition-colors hover:border-[#14919B]/60 hover:bg-white"
     >
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-medium tracking-[-0.01em] text-neutral-900" style={display}>
@@ -524,7 +524,7 @@ function CardShell({
         row
           ? "min-h-[150px] lg:flex-row lg:items-center lg:gap-10"
           : "min-h-[230px]"
-      } outline-none transition-[transform,border-color,box-shadow] duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#14919B]/45 hover:shadow-[0_22px_44px_-30px_rgba(8,49,58,0.45)] focus-visible:ring-4 focus-visible:ring-[#45DFB1]/40 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+      } transition-[transform,border-color,box-shadow] duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#14919B]/45 hover:shadow-[0_22px_44px_-30px_rgba(8,49,58,0.45)] active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
         tone === "mint"
           ? "border-[#14919B]/15 bg-[#E3F4EE]"
           : "border-[#0B6477]/10 bg-white"
@@ -557,7 +557,7 @@ function CardHead({
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
-        <p className="flex items-center gap-1.5 text-[13px] font-medium tracking-[0.03em] text-[#14919B]">
+        <p className="flex items-center gap-1.5 text-[13px] font-medium tracking-[0.03em] text-[#0B6477]">
           <Icon className="h-4 w-4" aria-hidden="true" />
           {eyebrow}
         </p>
@@ -652,7 +652,7 @@ function SiteCard({
                 key={r.metric}
                 className="rounded-2xl bg-white/80 px-3 py-3 transition-colors group-hover:bg-white"
               >
-                <dt className="truncate text-[12px] text-neutral-500">
+                <dt className="truncate text-[12px] text-neutral-600">
                   {readingLabel(r, lang)}
                 </dt>
                 <dd

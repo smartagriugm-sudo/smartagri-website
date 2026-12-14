@@ -166,3 +166,14 @@ body {
     display: none;
   }
 }
+
+/* agrosphere: keyboard focus. Same 2px #0B6477 outline as the ERP shell (ErpShell.tsx),
+   for the launcher, Kelola akses, the gate and the field dashboards. Inside a dark
+   panel (.agro-on-dark) the outline turns mint so it stays visible. */
+.agro-focus :is(a, button, summary, select, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #0B6477;
+  outline-offset: 2px;
+}
+.agro-focus .agro-on-dark :is(a, button, summary, select, input, textarea, [tabindex]):focus-visible {
+  outline-color: #45DFB1;
+}

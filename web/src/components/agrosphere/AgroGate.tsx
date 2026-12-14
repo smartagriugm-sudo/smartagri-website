@@ -50,7 +50,7 @@ function AppCheck({ app, children }: { app: AgroApp | readonly AgroApp[]; childr
   if (access.state === "loading") {
     return (
       <AgroFrame>
-        <div className="flex flex-col items-center gap-3 text-neutral-500">
+        <div className="flex flex-col items-center gap-3 text-neutral-600">
           <Loader2 className="h-6 w-6 animate-spin text-[#0B6477]" />
           <p className="text-sm" style={body}>
             {t({ en: "Checking access...", id: "Memeriksa akses..." })}
@@ -98,7 +98,7 @@ function Notice({ title, accentWord, text }: { title: string; accentWord: string
       <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.025em] text-neutral-900" style={display}>
         {title} <span style={accent}>{accentWord}</span>
       </h1>
-      <p className="mt-2 text-[15px] leading-[1.5] text-neutral-500" style={body}>
+      <p className="mt-2 text-[15px] leading-[1.5] text-neutral-600" style={body}>
         {text}
       </p>
       <Link
@@ -117,7 +117,7 @@ function Notice({ title, accentWord, text }: { title: string; accentWord: string
 export function AgroFrame({ children }: { children: ReactNode }) {
   const t = useT();
   return (
-    <main className="flex min-h-[100dvh] flex-col bg-[#F3F7F6]" style={body}>
+    <main className="agro-focus flex min-h-[100dvh] flex-col bg-[#F3F7F6]" style={body}>
       <header className="px-5 py-5 sm:px-8">
         <Link to={AGROSPHERE_HOME} aria-label={t({ en: "agrosphere home", id: "Beranda agrosphere" })} className="inline-block">
           <img src={A.agrosphereLogo} alt="agrosphere" className="h-6 w-auto" />

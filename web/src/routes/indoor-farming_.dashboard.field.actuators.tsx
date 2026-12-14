@@ -49,7 +49,7 @@ function GreenhouseActuators() {
       <Panel
         title={t({ en: "All actuators", id: "Semua aktuator" })}
         action={
-          <span className="text-[11px] text-neutral-400" style={body}>
+          <span className="text-[11px] text-[#4F6B73]" style={body}>
             {t({ en: "State as the edge PC last saw it · read only", id: "Kondisi menurut pembacaan terakhir edge PC · hanya baca" })}
           </span>
         }

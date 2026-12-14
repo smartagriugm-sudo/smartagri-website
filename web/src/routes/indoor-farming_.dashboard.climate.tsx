@@ -79,7 +79,7 @@ function ClimateScreen() {
               />
             </>
           ) : (
-            <p className="py-10 text-center text-[13px] text-neutral-400" style={body}>
+            <p className="py-10 text-center text-[13px] text-[#4F6B73]" style={body}>
               {t({
                 en: `${zone.name} is offline. Pick another room to see its climate.`,
                 id: `${zone.name} sedang offline. Pilih ruang lain untuk melihat iklimnya.`,
@@ -112,7 +112,7 @@ function ClimateScreen() {
                 { label: t({ en: "Rain today", id: "Hujan hari ini" }), value: `${fixed(rain, 1, lang)} mm` },
               ].map((r) => (
                 <div key={r.label} className="rounded-xl bg-[#F3F7F6] px-3 py-2.5">
-                  <div className="text-[10px] text-neutral-400" style={body}>
+                  <div className="text-[11px] text-[#4F6B73]" style={body}>
                     {r.label}
                   </div>
                   <div
@@ -137,7 +137,7 @@ function ClimateScreen() {
                       <span className="min-w-0 flex-1 text-[12px] text-neutral-600 truncate" style={body}>
                         {METRICS[k].label}
                       </span>
-                      <span className="text-[10px] text-neutral-400 shrink-0" style={body}>
+                      <span className="text-[11px] text-[#4F6B73] shrink-0" style={body}>
                         {num(lo, lang)} {t({ en: "to", id: "sampai" })} {num(hi, lang)}
                       </span>
                       <span
@@ -151,7 +151,7 @@ function ClimateScreen() {
                 })}
               </div>
             ) : (
-              <p className="py-6 text-center text-[13px] text-neutral-400" style={body}>
+              <p className="py-6 text-center text-[13px] text-[#4F6B73]" style={body}>
                 {t({ en: "Room offline.", id: "Ruang offline." })}
               </p>
             )}

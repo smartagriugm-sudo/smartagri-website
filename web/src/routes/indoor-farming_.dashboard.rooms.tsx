@@ -202,7 +202,7 @@ function RoomRail({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t({ en: "Search rooms or crops", id: "Cari ruang atau tanaman" })}
-            className="min-w-0 flex-1 bg-transparent text-[13px] text-neutral-700 placeholder:text-neutral-300 outline-none"
+            className="min-w-0 flex-1 bg-transparent text-[13px] text-neutral-700 placeholder:text-neutral-500"
             style={body}
           />
         </label>
@@ -228,7 +228,7 @@ function RoomRail({
 
       <div className="flex max-h-[520px] xl:max-h-[680px] flex-col gap-2 overflow-y-auto p-3">
         {rooms.length === 0 && (
-          <p className="py-6 text-center text-[12px] text-neutral-400" style={body}>
+          <p className="py-6 text-center text-[12px] text-[#4F6B73]" style={body}>
             {t({ en: "No room matches that search.", id: "Tidak ada ruang yang cocok dengan pencarian itu." })}
           </p>
         )}
@@ -265,7 +265,7 @@ function RoomRail({
                   </span>
                 </span>
                 <span
-                  className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium"
+                  className="shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-medium"
                   style={{
                     ...body,
                     color: z.online ? STATUS_TONE[status].color : "#9CA3AF",
@@ -279,7 +279,7 @@ function RoomRail({
               <div className="mt-1 truncate text-[12px] text-neutral-500" style={body}>
                 {z.crop}
               </div>
-              <div className="mt-0.5 truncate text-[11px] text-neutral-400" style={body}>
+              <div className="mt-0.5 truncate text-[11px] text-[#4F6B73]" style={body}>
                 {localizeSite(siteOf(z.id), lang).city} · {roomLocation(z.id, lang)} · {z.area} m²
               </div>
 
@@ -287,7 +287,7 @@ function RoomRail({
                 <div className="mt-2 grid grid-cols-3 gap-1.5">
                   {(["airTemp", "vpd", "ec"] as const).map((k) => (
                     <div key={k} className="rounded-lg bg-[#F3F7F6] px-2 py-1.5">
-                      <div className="text-[10px] text-neutral-400 truncate" style={body}>
+                      <div className="text-[11px] text-[#4F6B73] truncate" style={body}>
                         {METRICS[k].short}
                       </div>
                       <div
@@ -300,12 +300,12 @@ function RoomRail({
                   ))}
                 </div>
               ) : (
-                <div className="mt-2 rounded-lg bg-[#F3F7F6] px-2 py-1.5 text-[10px] text-neutral-400" style={body}>
+                <div className="mt-2 rounded-lg bg-[#F3F7F6] px-2 py-1.5 text-[11px] text-[#4F6B73]" style={body}>
                   {t({ en: "No readings, controller in maintenance", id: "Tidak ada bacaan, pengendali dalam pemeliharaan" })}
                 </div>
               )}
 
-              <div className="mt-2 flex items-center gap-1.5 text-[10px] text-neutral-400" style={body}>
+              <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[#4F6B73]" style={body}>
                 <Sprout className="w-3 h-3 shrink-0" />
                 {system.label} ·{" "}
                 {t({
@@ -353,7 +353,7 @@ function RoomLayoutPanel({
     <Panel
       title={`${zone.name} · ${t({ en: "planting layout", id: "layout tanam" })}`}
       action={
-        <span className="text-[11px] text-neutral-400" style={body}>
+        <span className="text-[11px] text-[#4F6B73]" style={body}>
           {system.label} · {layout.rows} {system.rowPlural.toLowerCase()} ·{" "}
           {lang === "id"
             ? `masing-masing ${layout.perRow} ${system.slotPlural.toLowerCase()}`
@@ -371,7 +371,7 @@ function RoomLayoutPanel({
             {plantHealthLabel(h, lang)}
           </span>
         ))}
-        <span className="ml-auto text-[11px] text-neutral-400 tabular-nums" style={body}>
+        <span className="ml-auto text-[11px] text-[#4F6B73] tabular-nums" style={body}>
           {t({
             en: `${Math.round(summary.occupancy * 100)}% occupied · ${summary.ready} ready`,
             id: `${Math.round(summary.occupancy * 100)}% terisi · ${summary.ready} siap`,
@@ -384,7 +384,7 @@ function RoomLayoutPanel({
           {rows.map((cells, r) => (
             <div key={r} className="flex items-center gap-2">
               <span
-                className="w-16 shrink-0 truncate text-[10px] text-neutral-400"
+                className="w-16 shrink-0 truncate text-[11px] text-[#4F6B73]"
                 style={body}
               >
                 {system.rowLabel} {r + 1}
@@ -417,7 +417,7 @@ function RoomLayoutPanel({
         </div>
       </div>
 
-      <p className="mt-3 text-[11px] text-neutral-400" style={body}>
+      <p className="mt-3 text-[11px] text-[#4F6B73]" style={body}>
         {system.note}{" "}
         {lang === "id"
           ? `Pilih ${system.slotLabel.toLowerCase()} mana pun untuk menelusuri batch, umur, dan masa panennya.`
@@ -450,7 +450,7 @@ function PlantDetail({ zone, plant }: { zone: Zone; plant: Plant }) {
       }
     >
       {plant.health === "empty" ? (
-        <p className="py-6 text-center text-[13px] text-neutral-400" style={body}>
+        <p className="py-6 text-center text-[13px] text-[#4F6B73]" style={body}>
           {t({
             en: "This position is empty and available for the next transplant.",
             id: "Posisi ini kosong dan siap untuk pindah tanam berikutnya.",
@@ -466,7 +466,7 @@ function PlantDetail({ zone, plant }: { zone: Zone; plant: Plant }) {
               { label: t({ en: "Age", id: "Umur" }), value: t({ en: `${plant.age} days`, id: `${plant.age} hari` }) },
             ].map((f) => (
               <div key={f.label} className="rounded-xl bg-[#FAFCFB] border border-[#0B6477]/8 px-3 py-2.5">
-                <div className="text-[10px] text-neutral-400" style={body}>
+                <div className="text-[11px] text-[#4F6B73]" style={body}>
                   {f.label}
                 </div>
                 <div className="mt-0.5 text-[13px] font-medium text-neutral-800" style={display}>
@@ -497,7 +497,7 @@ function PlantDetail({ zone, plant }: { zone: Zone; plant: Plant }) {
                 }}
               />
             </div>
-            <div className="mt-1 flex justify-between text-[10px] text-neutral-400 tabular-nums" style={body}>
+            <div className="mt-1 flex justify-between text-[11px] text-[#4F6B73] tabular-nums" style={body}>
               <span>{t({ en: "Day 0", id: "Hari 0" })}</span>
               <span>
                 {t({ en: "Day", id: "Hari" })} {plant.cycle}
@@ -523,13 +523,13 @@ function RoomReadings({ zone, tick }: { zone: Zone; tick: number }) {
     <Panel
       title={`${t({ en: "All readings", id: "Semua bacaan" })} · ${zone.short}`}
       action={
-        <span className="text-[11px] text-neutral-400" style={body}>
+        <span className="text-[11px] text-[#4F6B73]" style={body}>
           {zone.crop}
         </span>
       }
     >
       {!zone.online ? (
-        <p className="py-6 text-center text-[13px] text-neutral-400" style={body}>
+        <p className="py-6 text-center text-[13px] text-[#4F6B73]" style={body}>
           {t({ en: "This room is offline, so there is nothing to report.", id: "Ruang ini offline, jadi tidak ada yang bisa dilaporkan." })}
         </p>
       ) : (
@@ -553,10 +553,10 @@ function RoomReadings({ zone, tick }: { zone: Zone; tick: number }) {
                   <metric.icon className="w-4 h-4" style={{ color: metric.tone }} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] text-neutral-400 truncate" style={body}>
+                  <div className="text-[11px] text-[#4F6B73] truncate" style={body}>
                     {metric.label}
                   </div>
-                  <div className="text-[10px] text-neutral-400" style={body}>
+                  <div className="text-[11px] text-[#4F6B73]" style={body}>
                     {lang === "id"
                       ? scheduled
                         ? `Terjadwal · ${num(lo, lang)} sampai ${num(hi, lang)} ${metric.unit} saat berjalan`

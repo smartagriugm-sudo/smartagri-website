@@ -121,7 +121,7 @@ export default function AccessSettings() {
 
 function Page({ children }: { children: ReactNode }) {
   return (
-    <main className="flex min-h-[100dvh] flex-col bg-[#EEF3F1]" style={body}>
+    <main className="agro-focus flex min-h-[100dvh] flex-col bg-[#EEF3F1]" style={body}>
       <AgroHeader />
       <div className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-14 sm:px-6">{children}</div>
     </main>
@@ -414,7 +414,7 @@ function AccountsTable({ rows, sites, busy, change }: { rows: AccessRow[]; sites
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative sm:w-[240px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4F6B73]" />
             <input
               type="search"
               value={query}
@@ -459,7 +459,7 @@ function AccountsTable({ rows, sites, busy, change }: { rows: AccessRow[]; sites
               type="button"
               onClick={() => toggleSort(h.sort!)}
               aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-              className={`${cls} transition-colors ${active ? "text-[#0B6477]" : "text-neutral-400 hover:text-neutral-700"}`}
+              className={`${cls} transition-colors ${active ? "text-[#0B6477]" : "text-[#4F6B73] hover:text-neutral-700"}`}
             >
               {t(h.label)}
               {active ? (
@@ -471,7 +471,7 @@ function AccountsTable({ rows, sites, busy, change }: { rows: AccessRow[]; sites
               )}
             </button>
           ) : (
-            <span key={h.label.en} className={`${cls} text-neutral-400`}>
+            <span key={h.label.en} className={`${cls} text-[#4F6B73]`}>
               {t(h.label)}
             </span>
           );
@@ -741,7 +741,7 @@ function Cell({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Muted({ children }: { children: ReactNode }) {
-  return <span className="text-[13px] text-neutral-400">{children}</span>;
+  return <span className="text-[13px] text-[#4F6B73]">{children}</span>;
 }
 
 function Toggle({
@@ -767,7 +767,7 @@ function Toggle({
       aria-label={label}
       disabled={disabled || busy}
       onClick={() => onChange(!on)}
-      className="group inline-flex min-h-[44px] items-center gap-2.5 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-[#45DFB1]/40 disabled:cursor-not-allowed"
+      className="group inline-flex min-h-[44px] items-center gap-2.5 rounded-full disabled:cursor-not-allowed"
     >
       <span className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 ${on ? "bg-[#14919B]" : "bg-[#0B6477]/15"} ${disabled ? "opacity-50" : ""}`}>
         <span
@@ -790,12 +790,12 @@ function SiteChip({ site, on, busy = false, disabled = false, onToggle }: { site
       onClick={onToggle}
       title={site.location || site.name}
       className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 ${
-        on ? "border-[#14919B] bg-[#14919B] text-white" : "border-[#0B6477]/15 bg-white text-neutral-600 hover:border-[#14919B]/50 hover:text-[#0B6477]"
+        on ? "border-[#0B6477] bg-[#0B6477] text-white" : "border-[#0B6477]/15 bg-white text-neutral-600 hover:border-[#14919B]/50 hover:text-[#0B6477]"
       }`}
     >
       {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : on ? <Check className="h-3.5 w-3.5" /> : null}
       {site.name}
-      {site.kind === "open-field" && <span className={on ? "text-white/75" : "text-[#14919B]"}>· Open Field</span>}
+      {site.kind === "open-field" && <span className={on ? "text-white/80" : "text-[#0B6477]"}>· Open Field</span>}
     </button>
   );
 }

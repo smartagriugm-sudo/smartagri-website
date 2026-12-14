@@ -82,7 +82,7 @@ export function DashboardSidebar({
               >
                 agrosphere
               </span>
-              <span className="block truncate text-[11px] font-medium text-[#14919B]" style={body}>
+              <span className="block truncate text-[11px] font-medium text-[#0B6477]" style={body}>
                 {APP_LABEL[app]}
               </span>
             </span>
@@ -94,7 +94,7 @@ export function DashboardSidebar({
             onClick={onToggle}
             aria-label={collapsed ? t({ en: "Expand sidebar", id: "Buka sidebar" }) : t({ en: "Collapse sidebar", id: "Ciutkan sidebar" })}
             title={collapsed ? t({ en: "Expand sidebar", id: "Buka sidebar" }) : t({ en: "Collapse sidebar", id: "Ciutkan sidebar" })}
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-neutral-400 hover:bg-[#0B6477]/8 hover:text-[#0B6477] transition-colors ${
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#4F6B73] hover:bg-[#0B6477]/8 hover:text-[#0B6477] transition-colors ${
               collapsed ? "" : "ml-auto"
             }`}
           >
@@ -105,7 +105,7 @@ export function DashboardSidebar({
       {!collapsed && (
         <Link
           to="/agrosphere"
-          className="flex items-center gap-1.5 px-2 pb-3 text-[11px] font-medium text-neutral-400 hover:text-[#0B6477] transition-colors"
+          className="flex items-center gap-1.5 px-2 pb-3 text-[11px] font-medium text-[#4F6B73] hover:text-[#0B6477] transition-colors"
           style={body}
         >
           <ArrowLeft className="w-3 h-3" />
@@ -185,7 +185,7 @@ export function DashboardSidebar({
                 <div className="text-[12px] font-medium text-neutral-800 truncate" style={body}>
                   {t({ en: "Facility operator", id: "Operator fasilitas" })}
                 </div>
-                <div className="text-[10px] text-neutral-400" style={body}>
+                <div className="text-[11px] text-[#4F6B73]" style={body}>
                   {t({ en: "Demo account", id: "Akun demo" })}
                 </div>
               </div>
@@ -246,7 +246,7 @@ function SidebarAccount({ collapsed }: { collapsed: boolean }) {
           <div className="truncate text-[12px] font-medium text-neutral-800" style={body}>
             {name}
           </div>
-          <div className="truncate text-[10px] text-neutral-400" style={body}>
+          <div className="truncate text-[11px] text-[#4F6B73]" style={body}>
             {role}
           </div>
         </div>
@@ -283,10 +283,10 @@ export function DashboardTopBar() {
           {playing ? t({ en: "Pause", id: "Jeda" }) : t({ en: "Play", id: "Putar" })}
         </button>
         <span className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl border border-[#0B6477]/10 bg-white">
-          <Bell className="w-4 h-4 text-neutral-400" />
+          <Bell className="w-4 h-4 text-[#4F6B73]" />
         </span>
         <span className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl border border-[#0B6477]/10 bg-white">
-          <Settings className="w-4 h-4 text-neutral-400" />
+          <Settings className="w-4 h-4 text-[#4F6B73]" />
         </span>
       </div>
     </div>
@@ -304,7 +304,7 @@ export function DashboardMobileNav({ app, activeTo }: { app: DashboardApp; activ
       <Link to="/agrosphere" className="flex min-w-0 items-center gap-2">
         <img src={A.agrosphereIcon} alt="" className="h-6 w-6 shrink-0" />
         <span className="truncate text-[14px] font-semibold tracking-[-0.02em] text-neutral-900" style={display}>
-          agrosphere <span className="font-medium text-[#14919B]">{APP_LABEL[app]}</span>
+          agrosphere <span className="font-medium text-[#0B6477]">{APP_LABEL[app]}</span>
         </span>
       </Link>
       <div className="flex shrink-0 items-center gap-1">
@@ -377,7 +377,7 @@ export function DashboardShell({
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-white">
+    <div className="agro-focus flex min-h-screen bg-white">
       <DashboardSidebar
         app={app}
         activeTo={activeTo}

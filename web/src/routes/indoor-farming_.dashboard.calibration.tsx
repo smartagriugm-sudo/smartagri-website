@@ -93,7 +93,7 @@ function CalibrationScreen() {
       <Panel
         title={t({ en: "Calibration schedule", id: "Jadwal kalibrasi" })}
         action={
-          <span className="text-[11px] text-neutral-400" style={body}>
+          <span className="text-[11px] text-[#4F6B73]" style={body}>
             {t({ en: "Sorted by what falls due first", id: "Diurutkan dari yang paling dulu jatuh tempo" })}
           </span>
         }
@@ -101,7 +101,7 @@ function CalibrationScreen() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] border-collapse text-left">
             <thead>
-              <tr className="text-[11px] text-neutral-400">
+              <tr className="text-[11px] text-[#4F6B73]">
                 <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Parameter", id: "Parameter" })}</th>
                 <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Instrument", id: "Instrumen" })}</th>
                 <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Interval", id: "Interval" })}</th>

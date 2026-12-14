@@ -49,7 +49,7 @@ function NutritionScreen() {
                       <div className="text-[11px] text-neutral-500 truncate" style={body}>
                         {METRICS[k].short}
                       </div>
-                      <div className="text-[10px] text-neutral-400" style={body}>
+                      <div className="text-[11px] text-[#4F6B73]" style={body}>
                         {num(targetFor(k, z)[0], lang)} {t({ en: "to", id: "sampai" })} {num(targetFor(k, z)[1], lang)}{" "}
                         {METRICS[k].unit}
                       </div>
@@ -66,7 +66,7 @@ function NutritionScreen() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse text-left">
             <thead>
-              <tr className="text-[11px] text-neutral-400">
+              <tr className="text-[11px] text-[#4F6B73]">
                 <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Room", id: "Ruang" })}</th>
                 <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Feed strength", id: "Kepekatan nutrisi" })}</th>
                 <th className="pb-2 pr-3 font-medium" style={body}>pH</th>
