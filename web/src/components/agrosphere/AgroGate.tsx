@@ -6,14 +6,16 @@ import { accent, body, display } from "../../lib/fonts";
 import {
   AGROSPHERE_HOME,
   AGROSPHERE_SIGN_IN,
-  accessErrorText,
   agroAppsFor,
   canOpen,
+  reloadAgroAccess,
   useAgroAccess,
   type AgroApp,
 } from "../../lib/agrosphere";
 import { useLang, useT } from "../../lib/i18n";
 import AuthGate from "../AuthGate";
+import { useAuth } from "../../lib/auth/auth";
+import { DataError } from "./DataError";
 
 // The door of every agrosphere page: signed in (on agrosphere's own sign-in page),
 // onboarded and approved (AuthGate), and, when `app` is given, given that dashboard
@@ -36,6 +38,7 @@ export default function AgroGate({ app, children }: { app?: AgroApp | readonly A
 
 function AppCheck({ app, children }: { app: AgroApp | readonly AgroApp[]; children: ReactNode }) {
   const access = useAgroAccess();
+  const { account } = useAuth();
   const lang = useLang();
   const t = useT();
   const apps: readonly AgroApp[] = typeof app === "string" ? [app] : app;
@@ -59,11 +62,12 @@ function AppCheck({ app, children }: { app: AgroApp | readonly AgroApp[]; childr
   if (access.state === "error") {
     return (
       <AgroFrame>
-        <Notice
-          title={t({ en: "Access could not be", id: "Akses tidak dapat" })}
-          accentWord={t({ en: "checked", id: "diperiksa" })}
-          text={accessErrorText(access, lang)}
-        />
+        <div className="w-full max-w-[440px] text-center">
+          <h1 className="mb-4 text-[24px] font-semibold leading-tight tracking-[-0.025em] text-neutral-900" style={display}>
+            {t({ en: "Access could not be", id: "Akses tidak dapat" })} <span style={accent}>{t({ en: "checked", id: "diperiksa" })}</span>
+          </h1>
+          <DataError raw={access.message} onRetry={reloadAgroAccess} showDetail={!!account?.isAdmin} align="center" />
+        </div>
       </AgroFrame>
     );
   }

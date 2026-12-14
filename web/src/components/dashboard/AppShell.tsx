@@ -31,6 +31,9 @@ const APP_LABEL: Record<DashboardApp, string> = { indoor: "Indoor", greenhouse: 
 
 type NavItem = { label: string; icon: LucideIcon; to: string };
 
+// Section links keep the field dashboard's selected site (?site=), and only that.
+const keepSite = (prev: Record<string, unknown>) => (typeof prev.site === "string" ? { site: prev.site } : {});
+
 // Each dashboard has its own screens: the Indoor demo's simulated ones, or the
 // Greenhouse sections built on measured data (Manage sites for lab admins only).
 function useNav(app: DashboardApp): NavItem[] {
@@ -117,6 +120,7 @@ export function DashboardSidebar({
             <Link
               key={item.to}
               to={item.to}
+              search={keepSite as never}
               title={collapsed ? item.label : undefined}
               className={`flex items-center rounded-xl py-2 text-[13px] font-medium transition-colors ${
                 collapsed ? "justify-center px-2" : "gap-2.5 px-3"
@@ -322,6 +326,7 @@ export function DashboardMobileNav({ app, activeTo }: { app: DashboardApp; activ
           <Link
             key={item.to}
             to={item.to}
+            search={keepSite as never}
             className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
               active
                 ? "bg-[#0B6477] text-white"

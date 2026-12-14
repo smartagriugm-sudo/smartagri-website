@@ -6,7 +6,9 @@ import { sampleSeries, sampleSites, sampleSnapshot } from "../../lib/edge/field-
 // Shared state for the Greenhouse sections: which sites this account may read
 // (Row Level Security decides, supabase/edge-sync.sql), the selected one, and its
 // latest snapshot. It lives in the /field layout so switching sections keeps the
-// selected site and does not reload it.
+// selected site and does not reload it. The selected site lives in the address
+// (?site=<code>), so a refresh, a shared link, the back button and signing in again
+// all open the same site.
 
 // New averages arrive once per 10 minutes; checking every 2 minutes shows them soon after.
 const REFRESH_MS = 120_000;
@@ -46,31 +48,40 @@ export function useSiteData(): FieldData & { site: EdgeSite; snap: SiteSnapshot 
   return v as FieldData & { site: EdgeSite; snap: SiteSnapshot };
 }
 
-export function FieldDataProvider({ wantedSite, children }: { wantedSite?: string; children: ReactNode }) {
+/** Put a site in the address: `replace` fills in the site already shown (keeping the
+ *  rest of the address); otherwise it is a new choice, a step the back button undoes. */
+export type SiteChange = (code: string, replace: boolean) => void;
+
+export function FieldDataProvider({
+  wantedSite,
+  onSiteChange,
+  children,
+}: {
+  wantedSite?: string;
+  onSiteChange: SiteChange;
+  children: ReactNode;
+}) {
   const { account, isConfigured } = useAuth();
   const sample = !isConfigured && import.meta.env.DEV;
   const active = !account || account.status === "active";
   const [sites, setSites] = useState<EdgeSite[] | null>(null);
-  const [siteId, setSiteId] = useState<string | null>(null);
-  const [snap, setSnap] = useState<SiteSnapshot | null>(null);
+  const [snapOf, setSnapOf] = useState<{ siteId: string; data: SiteSnapshot } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [reloadKey, setReloadKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
-  const pickFrom = useCallback(
-    (list: EdgeSite[]) =>
-      setSiteId((cur) =>
-        cur && list.some((s) => s.id === cur) ? cur : (list.find((s) => s.code === wantedSite) ?? list[0])?.id ?? null,
-      ),
-    [wantedSite],
-  );
+  // The site in the address, or the first one this account may read.
+  const site = sites ? (sites.find((s) => s.code === wantedSite) ?? sites[0] ?? null) : null;
+  const siteId = site?.id ?? null;
+  const siteCode = site?.code ?? null;
+  useEffect(() => {
+    if (siteCode && siteCode !== wantedSite) onSiteChange(siteCode, true);
+  }, [siteCode, wantedSite, onSiteChange]);
 
   useEffect(() => {
     if (sample) {
-      const list = sampleSites(Date.now());
-      setSites(list);
-      pickFrom(list);
+      setSites(sampleSites(Date.now()));
       return;
     }
     if (!isConfigured || !active) return;
@@ -79,12 +90,11 @@ export function FieldDataProvider({ wantedSite, children }: { wantedSite?: strin
       if (stop) return;
       setSites(r.data);
       setError(r.error);
-      pickFrom(r.data);
     });
     return () => {
       stop = true;
     };
-  }, [sample, isConfigured, active, pickFrom, reloadKey]);
+  }, [sample, isConfigured, active, reloadKey]);
 
   // Latest values every two minutes while the tab is visible.
   useEffect(() => {
@@ -95,14 +105,16 @@ export function FieldDataProvider({ wantedSite, children }: { wantedSite?: strin
       setRefreshing(true);
       if (sample) {
         const at = Date.now();
-        setSnap(sampleSnapshot(siteId, at));
+        setSnapOf({ siteId, data: sampleSnapshot(siteId, at) });
         setNow(at);
         setRefreshing(false);
         return;
       }
       const [r, s] = await Promise.all([loadSnapshot(siteId), loadSites()]);
       if (stop) return;
-      setSnap(r.data);
+      // A failed read keeps the last snapshot that loaded instead of an empty one, so a
+      // dropped connection never looks like a site without devices.
+      if (r.error === null) setSnapOf({ siteId, data: r.data });
       if (s.error === null) setSites(s.data);
       setError(r.error);
       setNow(Date.now());
@@ -119,10 +131,13 @@ export function FieldDataProvider({ wantedSite, children }: { wantedSite?: strin
     };
   }, [siteId, sample, reloadKey]);
 
-  const selectSite = useCallback((id: string) => {
-    setSnap(null);
-    setSiteId(id);
-  }, []);
+  const selectSite = useCallback(
+    (id: string) => {
+      const code = sites?.find((s) => s.id === id)?.code;
+      if (code) onSiteChange(code, false);
+    },
+    [sites, onSiteChange],
+  );
   const refresh = useCallback(() => setReloadKey((k) => k + 1), []);
   const series = useCallback<SeriesLoader>(
     async (deviceId, metric, hours, at = Date.now()) =>
@@ -130,7 +145,7 @@ export function FieldDataProvider({ wantedSite, children }: { wantedSite?: strin
     [sample],
   );
 
-  const site = sites?.find((s) => s.id === siteId) ?? null;
+  const snap = snapOf && snapOf.siteId === siteId ? snapOf.data : null;
   const value = useMemo<FieldData>(
     () => ({
       available: isConfigured || sample,
@@ -140,7 +155,7 @@ export function FieldDataProvider({ wantedSite, children }: { wantedSite?: strin
       sites,
       site,
       selectSite,
-      snap: snap && site ? snap : null,
+      snap,
       error,
       now,
       refreshing,

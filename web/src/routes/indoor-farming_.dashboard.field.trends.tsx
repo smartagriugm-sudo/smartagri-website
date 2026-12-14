@@ -1,34 +1,39 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
 import { body } from "../lib/fonts";
 import { Panel, Pill } from "../components/dashboard/parts";
 import { useSiteData } from "../components/greenhouse/FieldData";
-import { SeriesChart, metricLabel, rangeLabel } from "../components/greenhouse/parts";
+import { Notice, SeriesChart, metricLabel, rangeLabel } from "../components/greenhouse/parts";
 import { headLang, useLang, useT } from "../lib/i18n";
 import { RANGES, metricMeta, type RangeKey } from "../lib/edge/field";
 
 const ID = /^[A-Za-z0-9_:.-]{1,80}$/;
 
 export const Route = createFileRoute("/indoor-farming_/dashboard/field/trends")({
-  // ?device=<id>&metric=<key>: a reading picked on Overview or Sensors.
+  // ?device=<id>&metric=<key>: a reading picked on Overview or Sensors; ?range=: the
+  // period shown. All in the address, so a shared link shows the same chart.
   validateSearch: (search: Record<string, unknown>) => ({
     device: typeof search.device === "string" && ID.test(search.device) ? search.device : undefined,
     metric: typeof search.metric === "string" && ID.test(search.metric) ? search.metric : undefined,
+    range: RANGES.some((r) => r.key === search.range) ? (search.range as RangeKey) : undefined,
   }),
   component: GreenhouseTrends,
   head: ({ matches }) => ({ meta: [{ title: headLang(matches) === "id" ? "Tren · Greenhouse | agrosphere" : "Trends · Greenhouse | agrosphere" }] }),
 });
 
 function GreenhouseTrends() {
-  const { snap } = useSiteData();
+  const { snap, site } = useSiteData();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const [range, setRange] = useState<RangeKey>("24h");
+  const range: RangeKey = search.range ?? "24h";
+  const setRange = (r: RangeKey) => void navigate({ search: (prev) => ({ ...prev, range: r === "24h" ? undefined : r }), replace: true });
   const t = useT();
   const lang = useLang();
 
   const withMetrics = snap.devices.filter((d) => d.metrics.length > 0);
-  const device = withMetrics.find((d) => d.id === search.device) ?? withMetrics[0] ?? null;
+  const asked = search.device ? withMetrics.find((d) => d.id === search.device) : undefined;
+  // A link to a device this site does not have (another site's, or one removed).
+  const missing = !!search.device && !asked;
+  const device = asked ?? withMetrics[0] ?? null;
   const metric = device ? (device.metrics.includes(search.metric ?? "") ? search.metric! : device.metrics[0]) : null;
 
   const choose = (deviceId: string, m: string) =>
@@ -45,6 +50,17 @@ function GreenhouseTrends() {
   }
 
   return (
+    <>
+    {missing && (
+      <div className="mb-4">
+        <Notice>
+          {t({
+            en: `The device in this link is not at ${site.name}, so the first device of this site is shown.`,
+            id: `Perangkat dalam tautan ini tidak ada di ${site.name}, jadi yang tampil perangkat pertama lokasi ini.`,
+          })}
+        </Notice>
+      </div>
+    )}
     <Panel
       title={`${metricLabel(metric, lang)} · ${device.name || device.source_id}`}
       action={
@@ -83,5 +99,6 @@ function GreenhouseTrends() {
       </div>
       <SeriesChart deviceId={device.id} deviceName={device.name || device.source_id} metric={metric} range={range} height={300} withStats />
     </Panel>
+    </>
   );
 }

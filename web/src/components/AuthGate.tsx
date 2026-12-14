@@ -37,7 +37,7 @@ export default function AuthGate({
     isConfigured && !allowPending && !!account && (!account.onboarded || account.status !== "active");
 
   useEffect(() => {
-    const here = router.state.location.pathname;
+    const here = router.state.location.pathname + router.state.location.searchStr;
     if (signedOut) window.location.assign(`${signInPath}?redirect=${encodeURIComponent(here)}`);
     else if (needsWelcome) window.location.assign(`/welcome?redirect=${encodeURIComponent(here)}`);
   }, [signedOut, needsWelcome, router, signInPath]);
