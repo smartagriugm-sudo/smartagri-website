@@ -7,8 +7,10 @@
 --   - researchers (active, lab_role not 'mitra'): only what an admin gave them
 --       Plant Factory  a role in pf_user_role (/erp/settings/roles)
 --       Greenhouse     a site in edge_site_member (per site)
+--       Open Field     the same, for sites whose edge_site.kind is 'open-field'
 --       Indoor         a row in agro_app_member
---   - partners (lab_role 'mitra'): Greenhouse sites they were given, nothing else.
+--   - partners (lab_role 'mitra'): Greenhouse and Open Field sites they were given,
+--     nothing else.
 --     Never the Plant Factory, not even read only, and never Indoor, whose data
 --     is still a simulation.
 --   - pending, suspended or rejected accounts and visitors: nothing
@@ -190,7 +192,10 @@ set search_path = public
 as $$
   select case app
     when 'plant-factory' then public.pf_is_member()
-    when 'greenhouse' then exists (select 1 from public.edge_readable_sites())
+    when 'greenhouse' then exists (
+      select 1 from public.edge_site s where s.kind = 'greenhouse' and s.id in (select public.edge_readable_sites()))
+    when 'open-field' then exists (
+      select 1 from public.edge_site s where s.kind = 'open-field' and s.id in (select public.edge_readable_sites()))
     when 'indoor' then exists (
       select 1 from public.profiles p
        where p.id = auth.uid() and p.status = 'active'
@@ -203,7 +208,7 @@ as $$
 $$;
 
 -- What the agrosphere launcher shows: one row per dashboard the account may open,
--- and for the greenhouse one row per site.
+-- and for the greenhouse and the open field one row per site.
 create or replace function public.agro_my_apps()
 returns table (app text, site_id uuid, site_code text, site_name text)
 language sql
@@ -213,7 +218,7 @@ set search_path = public
 as $$
   select 'plant-factory'::text, null::uuid, null::text, null::text where public.agro_can('plant-factory')
   union all
-  select 'greenhouse'::text, s.id, s.code, s.name
+  select s.kind, s.id, s.code, s.name
     from public.edge_site s
    where s.id in (select public.edge_readable_sites())
   union all

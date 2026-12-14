@@ -20,7 +20,7 @@ import AuthGate from "../AuthGate";
 // (agro_my_apps). Without `app` it only checks the account, which is what the
 // launcher needs. Turning away here is a courtesy: Row Level Security still guards
 // the data behind every dashboard.
-export default function AgroGate({ app, children }: { app?: AgroApp; children: ReactNode }) {
+export default function AgroGate({ app, children }: { app?: AgroApp | readonly AgroApp[]; children: ReactNode }) {
   const t = useT();
   return (
     <AuthGate
@@ -34,11 +34,15 @@ export default function AgroGate({ app, children }: { app?: AgroApp; children: R
   );
 }
 
-function AppCheck({ app, children }: { app: AgroApp; children: ReactNode }) {
+function AppCheck({ app, children }: { app: AgroApp | readonly AgroApp[]; children: ReactNode }) {
   const access = useAgroAccess();
   const lang = useLang();
   const t = useT();
-  const name = agroAppsFor(lang).find((a) => a.app === app)?.name ?? t({ en: "This dashboard", id: "Dashboard ini" });
+  const apps: readonly AgroApp[] = typeof app === "string" ? [app] : app;
+  const name =
+    apps.length === 1
+      ? (agroAppsFor(lang).find((a) => a.app === apps[0])?.name ?? t({ en: "This dashboard", id: "Dashboard ini" }))
+      : t({ en: "This dashboard", id: "Dashboard ini" });
 
   if (access.state === "loading") {
     return (

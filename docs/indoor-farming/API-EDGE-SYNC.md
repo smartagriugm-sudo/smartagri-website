@@ -4,6 +4,23 @@ Layar **Field sites** (`/indoor-farming/dashboard/field`) menampilkan data teruk
 misalnya Smart Greenhouse Grabag. Data dikirim oleh **PC edge** di lokasi (dashboard lokal SGH), bukan oleh
 tiap sensor. Website hanya membaca: tidak ada perintah yang dikirim balik ke lokasi.
 
+Setiap lokasi punya **jenis** (`edge_site.kind`): `greenhouse` atau `open-field`. Jenis dipilih admin di
+Manage sites dan hanya menentukan di kartu mana lokasi tampil di agrosphere (Greenhouse atau Open Field);
+kontrak kiriman PC edge sama persis untuk keduanya.
+
+### Satu perangkat, satu token, atau keduanya?
+
+Token `edg_...` adalah identitas **lokasi** (PC edge-nya), bukan identitas sensor. Server mengenali
+lokasi dari token saja, jadi id lokasi tidak perlu ditulis di kode. Yang tetap wajib dikirim adalah
+`source_id` tiap perangkat di dalam lokasi itu (`devices[].source_id`, dirujuk oleh `readings[].device`),
+supaya bacaan dari dua sensor dengan metrik yang sama tidak tercampur. `source_id` bebas dipilih
+(mis. `dev-1`, `soil-a`) asal tetap sama untuk perangkat yang sama; perangkat baru otomatis terdaftar
+pada kiriman pertamanya. Untuk ERP Plant Factory (`/api/pf/ingest`, `docs/erp-plant-factory/API-SENSOR.md`)
+lain: di sana token dibuat **per perangkat**, sehingga token saja sudah cukup.
+
+Sensor tanpa PC edge (ESP32/ESP8266 yang mengirim sendiri) memakai kontrak yang sama: ESP itulah edge-nya.
+Langkah lengkap bergambar, contoh firmware, dan uji token: [docs/setup/SETUP-ESP-OPEN-FIELD.md](../setup/SETUP-ESP-OPEN-FIELD.md).
+
 ```
 [Engrow / Nutrigrow / AWS / relay] -> [PC edge: dashboard lokal + Postgres]
                                             |  HTTPS keluar, rata-rata 10 menit, sekali tiap 10 menit
@@ -77,7 +94,7 @@ Content-Type: application/json
 | `actuators[].mode` | `auto`, `manual` (override manual aktif), atau `pause` (node dijeda) |
 | `actuators_complete` | `true` = daftar aktuator lengkap; aktuator yang tidak ada di daftar dihapus dari website |
 | `readings[].device` | `source_id` perangkat (harus ada di `devices` kiriman ini atau sebelumnya) |
-| `readings[].metric` | huruf kecil/angka/garis bawah. Dipakai: `temperature`, `humidity`, `co2`, `vpd`, `battery`, `water_temp`, `ph`, `ec`, `do`, `pressure`, `wind_speed`, `wind_dir` |
+| `readings[].metric` | huruf kecil/angka/garis bawah. Dipakai: `temperature`, `humidity`, `co2`, `vpd`, `battery`, `water_temp`, `ph`, `ec`, `do`, `pressure`, `wind_speed`, `wind_dir`; untuk open field juga `soil_moisture` (%), `soil_temp` (°C), `rainfall` (mm), `solar_radiation` (W/m²) |
 | `readings[].ts` | waktu ukur ISO 8601 dengan zona (UTC disarankan); maks 5 menit ke depan, maks 90 hari lalu |
 
 Batas: 2000 bacaan dan 200 perangkat/aktuator per kiriman. Bacaan dengan perangkat, metrik, dan `ts`

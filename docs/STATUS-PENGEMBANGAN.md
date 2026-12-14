@@ -108,9 +108,10 @@ setup: `docs/setup/SETUP-AGROSPHERE.md`.
 - **Login sendiri**: `/sign-in`, `/sign-up` (pendaftaran mitra) dengan animasi logo
   agrosphere (`AgrosphereMark`). Login sekali berlaku di semua subdomain smart-agri.id.
 - **Launcher** (`/`): kartu per dashboard yang diberikan, berisi data live (status dan
-  bacaan terbaru tiap lokasi greenhouse, batch dan alarm plant factory, Indoor ditandai simulasi).
+  bacaan terbaru tiap lokasi greenhouse dan open field, batch dan alarm plant factory, Indoor ditandai simulasi).
 - **Dashboard**: Plant Factory (ERP, `/plant-factory` = `/erp`, rencana di
-  `docs/erp-plant-factory/`), Greenhouse (`/greenhouse`), Indoor (`/indoor`).
+  `docs/erp-plant-factory/`), Greenhouse (`/greenhouse`), Open Field (lokasi edge berjenis
+  `open-field`, dibuka di dashboard lapangan yang sama), Indoor (`/indoor`).
 - **Plant Factory showcase** (`/plant-factory-showcase`, di situs utama `/erp-showcase`;
   alamat lama `/plant-factory-demo` dan `/erp-demo` dialihkan ke sini): layar ERP yang sama,
   diisi data contoh di browser (`lib/pf/demo/`: batch, sensor, alarm, stok, penjualan,

@@ -9,11 +9,12 @@ import {
   RefreshCw,
   ShieldCheck,
   Sprout,
+  Wheat,
   type LucideIcon,
 } from "lucide-react";
 import { accent, body, display } from "../../lib/fonts";
 import { useAuth } from "../../lib/auth/auth";
-import { ago } from "../../lib/edge/field";
+import { ago, type SiteKind } from "../../lib/edge/field";
 import {
   accessErrorText,
   agroAppsFor,
@@ -46,7 +47,8 @@ const appInfo = (a: AgroApp, lang: Lang) =>
 
 type Card =
   | { kind: "plant-factory"; key: string }
-  | { kind: "greenhouse"; key: string; code: string | null; name: string }
+  // A field site: a greenhouse or an open field (edge_site.kind), with live readings.
+  | { kind: "site"; site: SiteKind; key: string; code: string | null; name: string }
   | { kind: "indoor"; key: string };
 
 function cardsFor(
@@ -60,24 +62,33 @@ function cardsFor(
       { kind: "plant-factory", key: "plant-factory" },
       ...(sites.length
         ? sites.map((s) => ({
-            kind: "greenhouse" as const,
-            key: `gh-${s.site.id}`,
+            kind: "site" as const,
+            site: s.site.kind ?? ("greenhouse" as const),
+            key: `site-${s.site.id}`,
             code: s.site.code,
             name: s.site.name,
           }))
         : [
             {
-              kind: "greenhouse" as const,
+              kind: "site" as const,
+              site: "greenhouse" as const,
               key: "gh",
               code: null,
               name: "Greenhouse",
+            },
+            {
+              kind: "site" as const,
+              site: "open-field" as const,
+              key: "of",
+              code: null,
+              name: "Open Field",
             },
           ]),
       { kind: "indoor", key: "indoor" },
     ];
   }
   if (access.state !== "ready") return [];
-  const order: AgroApp[] = ["plant-factory", "greenhouse", "indoor"];
+  const order: AgroApp[] = ["plant-factory", "greenhouse", "open-field", "indoor"];
   return [...access.entries]
     .sort(
       (x, y) =>
@@ -85,14 +96,15 @@ function cardsFor(
         (x.site_name ?? "").localeCompare(y.site_name ?? ""),
     )
     .map((e): Card =>
-      e.app === "greenhouse"
+      e.app === "greenhouse" || e.app === "open-field"
         ? {
-            kind: "greenhouse",
-            key: `gh-${e.site_id}`,
+            kind: "site",
+            site: e.app,
+            key: `site-${e.site_id}`,
             code: e.site_code,
             name:
               e.site_name ??
-              (lang === "id" ? "Lokasi greenhouse" : "Greenhouse site"),
+              (lang === "id" ? "Lokasi lapangan" : "Field site"),
           }
         : { kind: e.app, key: e.app },
     );
@@ -109,7 +121,7 @@ function spans(cards: Card[]): string[] {
       out.push("lg:col-span-12");
       continue;
     }
-    const rich = (c: Card) => c.kind === "greenhouse";
+    const rich = (c: Card) => c.kind === "site";
     if (rich(a) === rich(b)) out.push("lg:col-span-6", "lg:col-span-6");
     else if (rich(a)) out.push("lg:col-span-7", "lg:col-span-5");
     else out.push("lg:col-span-5", "lg:col-span-7");
@@ -170,7 +182,7 @@ function finding(
     parts.push(
       data.sites.length === 1
         ? `${data.sites[0].site.name} is ${online ? "reporting" : "offline"}`
-        : `${online} of ${plural(data.sites.length, "greenhouse site")} reporting`,
+        : `${online} of ${plural(data.sites.length, siteNoun(data.sites, "en"))} reporting`,
     );
   }
   if (data.plantFactory) {
@@ -186,6 +198,23 @@ function finding(
   return `${line[0].toUpperCase()}${line.slice(1)}.`;
 }
 
+// What to call a set of field sites: by their kind when they share one.
+function siteNoun(sites: SiteLive[], lang: Lang): string {
+  const kinds = new Set(sites.map((s) => s.site.kind ?? "greenhouse"));
+  const only = kinds.size === 1 ? [...kinds][0] : null;
+  if (lang === "id")
+    return only === "greenhouse"
+      ? "lokasi greenhouse"
+      : only === "open-field"
+        ? "lokasi open field"
+        : "lokasi lapangan";
+  return only === "greenhouse"
+    ? "greenhouse site"
+    : only === "open-field"
+      ? "open-field site"
+      : "field site";
+}
+
 // Indonesian has no plural endings, so the counts read as they are.
 function findingId(cards: Card[], data: LauncherData | null): string {
   if (!cards.length)
@@ -197,7 +226,7 @@ function findingId(cards: Card[], data: LauncherData | null): string {
     parts.push(
       data.sites.length === 1
         ? `${data.sites[0].site.name} ${online ? "sedang mengirim data" : "offline"}`
-        : `${online} dari ${data.sites.length} lokasi greenhouse mengirim data`,
+        : `${online} dari ${data.sites.length} ${siteNoun(data.sites, "id")} mengirim data`,
     );
   }
   if (data.plantFactory) {
@@ -353,8 +382,8 @@ export default function AgroLauncher() {
                         loading={!data}
                         row={row}
                       />
-                    ) : c.kind === "greenhouse" ? (
-                      <GreenhouseCard
+                    ) : c.kind === "site" ? (
+                      <SiteCard
                         card={c}
                         live={
                           data?.sites.find((s) => s.site.code === c.code) ??
@@ -517,20 +546,21 @@ function OpenLine({ text }: { text: string }) {
   );
 }
 
-function GreenhouseCard({
+function SiteCard({
   card,
   live,
   loading,
   row,
 }: {
-  card: Extract<Card, { kind: "greenhouse" }>;
+  card: Extract<Card, { kind: "site" }>;
   live: SiteLive | null;
   loading: boolean;
   row: boolean;
 }) {
   const lang = useLang();
   const t = useT();
-  const info = appInfo("greenhouse", lang);
+  const info = appInfo(card.site, lang);
+  const openField = card.site === "open-field";
   const href = card.code
     ? `${info.to}?site=${encodeURIComponent(card.code)}`
     : info.to;
@@ -539,16 +569,16 @@ function GreenhouseCard({
     <CardShell
       href={href}
       label={t({
-        en: `Open greenhouse ${card.name}`,
-        id: `Buka greenhouse ${card.name}`,
+        en: `Open ${card.name} (${info.name})`,
+        id: `Buka ${card.name} (${info.name})`,
       })}
       tone="mint"
       row={row}
       head={
         <>
           <CardHead
-            icon={Sprout}
-            eyebrow="Greenhouse"
+            icon={openField ? Wheat : Sprout}
+            eyebrow={info.name}
             title={card.name}
             aside={
               live && (

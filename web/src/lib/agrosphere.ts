@@ -16,9 +16,15 @@ export const AGROSPHERE_SIGN_IN = '/agrosphere/sign-in'
 /** Put in a new account's metadata when it signs up on agrosphere, so onboarding suggests the Partner role. */
 export const AGROSPHERE_SIGNUP = 'agrosphere'
 
-export type AgroApp = 'plant-factory' | 'greenhouse' | 'indoor'
+export type AgroApp = 'plant-factory' | 'greenhouse' | 'open-field' | 'indoor'
 
-/** One row of agro_my_apps(): a dashboard, and for the greenhouse one row per site. */
+/**
+ * The dashboards made of edge field sites (edge_site.kind). Both open the same
+ * field dashboard; agrosphere names and grants each site under its own kind.
+ */
+export const FIELD_APPS: readonly AgroApp[] = ['greenhouse', 'open-field']
+
+/** One row of agro_my_apps(): a dashboard, and for the greenhouse and the open field one row per site. */
 export type AgroEntry = {
   app: AgroApp
   site_id: string | null
@@ -40,6 +46,12 @@ export const AGRO_APPS: { app: AgroApp; name: string; to: string; blurb: string 
     blurb: 'Climate, nutrient and weather readings measured on site and pushed by its edge computer.',
   },
   {
+    app: 'open-field',
+    name: 'Open Field',
+    to: '/indoor-farming/dashboard/field',
+    blurb: 'Weather, soil and irrigation readings from open-field sites, pushed by their edge computer.',
+  },
+  {
     app: 'indoor',
     name: 'Indoor Farming',
     to: '/indoor-farming/dashboard',
@@ -56,6 +68,10 @@ const AGRO_APPS_ID: Record<AgroApp, { name: string; blurb: string }> = {
   greenhouse: {
     name: 'Greenhouse',
     blurb: 'Data iklim, nutrisi dan cuaca yang diukur di lokasi dan dikirim oleh komputer edge-nya.',
+  },
+  'open-field': {
+    name: 'Open Field',
+    blurb: 'Data cuaca, tanah dan irigasi dari lokasi lahan terbuka, dikirim oleh komputer edge-nya.',
   },
   indoor: {
     name: 'Indoor Farming',
@@ -126,14 +142,15 @@ export function useAgroAccess(): AgroAccess {
   return access
 }
 
-/** Whether the access answer lets the account open this dashboard (open counts as yes). */
 /** The error text to show for an access answer that failed. */
 export function accessErrorText(access: { message: string; notInstalled?: boolean }, lang: Lang): string {
   if (lang === 'id' && access.notInstalled) return 'Aturan akses belum dipasang (supabase/agrosphere.sql).'
   return access.message
 }
 
-export function canOpen(access: AgroAccess, app: AgroApp): boolean {
+/** Whether the access answer lets the account open this dashboard, or any of several (open counts as yes). */
+export function canOpen(access: AgroAccess, app: AgroApp | readonly AgroApp[]): boolean {
   if (access.state === 'open') return true
-  return access.state === 'ready' && access.entries.some((e) => e.app === app)
+  const apps: readonly AgroApp[] = typeof app === 'string' ? [app] : app
+  return access.state === 'ready' && access.entries.some((e) => apps.includes(e.app))
 }

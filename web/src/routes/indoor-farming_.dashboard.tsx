@@ -3,6 +3,7 @@ import { DashboardProvider } from "../lib/dashboard-state";
 import { DashboardShell } from "../components/dashboard/AppShell";
 import AgroGate from "../components/agrosphere/AgroGate";
 import { isGreenhousePath } from "../components/greenhouse/nav";
+import { FIELD_APPS } from "../lib/agrosphere";
 
 // Layout for the dashboard application. Everything under
 // /indoor-farming/dashboard renders inside this shell.
@@ -27,13 +28,14 @@ function DashboardLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const activeTo = pathname.replace(/\/$/, "") || "/indoor-farming/dashboard";
 
-  // Part of agrosphere: everything under /field is the Greenhouse dashboard (measured
-  // data, components/greenhouse), every other screen is Indoor (still simulated, so
-  // never shown to partners). Each is checked on its own and has its own menu.
+  // Part of agrosphere: everything under /field is the field dashboard (measured data,
+  // components/greenhouse) that greenhouse and open-field sites share, so either grant
+  // opens it; every other screen is Indoor (still simulated, so never shown to
+  // partners). Each is checked on its own and has its own menu.
   const app = isGreenhousePath(activeTo) ? "greenhouse" : "indoor";
 
   return (
-    <AgroGate app={app}>
+    <AgroGate app={app === "greenhouse" ? FIELD_APPS : app}>
       <DashboardProvider>
         <DashboardShell app={app} activeTo={activeTo}>
           <Outlet />
