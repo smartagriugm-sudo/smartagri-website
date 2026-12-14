@@ -1,6 +1,7 @@
 -- Field sites: data pushed from an on-site edge PC (the SGH greenhouse dashboard at
 -- Grabag and any later site) so lab members and partners can read it on
--- /indoor-farming/dashboard/field. Contract for the edge PC:
+-- /indoor-farming/dashboard/field. A site is a greenhouse or an open field
+-- (edge_site.kind); agrosphere shows each under its own name, the data is the same. Contract for the edge PC:
 -- docs/indoor-farming/API-EDGE-SYNC.md. Run manually in the Supabase SQL editor
 -- after accounts.sql. Safe to run again.
 --
@@ -19,6 +20,8 @@ create table if not exists public.edge_site (
   code         text not null unique check (code ~ '^[a-z0-9][a-z0-9-]{1,39}$'),
   name         text not null,
   location     text not null default '',
+  -- 'greenhouse' or 'open-field': which agrosphere dashboard the site belongs to.
+  kind         text not null default 'greenhouse' check (kind in ('greenhouse', 'open-field')),
   -- Expected push interval of the edge PC (it sends closed 10-minute averages once per
   -- window). A site counts as offline after 3 intervals.
   interval_s   integer not null default 600 check (interval_s between 10 and 3600),
@@ -344,7 +347,10 @@ $$;
 
 -- 5. Admin (lab admins only) -----------------------------------------------------
 
-create or replace function public.edge_admin_save_site(site uuid, site_code text, site_name text, site_location text, push_interval integer)
+-- The site's kind came later: the old five-argument form is dropped so the API has one.
+drop function if exists public.edge_admin_save_site(uuid, text, text, text, integer);
+create or replace function public.edge_admin_save_site(site uuid, site_code text, site_name text, site_location text,
+                                                       push_interval integer, site_kind text default null)
 returns uuid
 language plpgsql
 security definer
@@ -357,13 +363,14 @@ begin
     raise exception 'Only lab admins can manage field sites.' using errcode = '42501';
   end if;
   if site is null then
-    insert into public.edge_site (code, name, location, interval_s)
-    values (lower(trim(site_code)), trim(site_name), trim(coalesce(site_location, '')), coalesce(push_interval, 60))
+    insert into public.edge_site (code, name, location, interval_s, kind)
+    values (lower(trim(site_code)), trim(site_name), trim(coalesce(site_location, '')), coalesce(push_interval, 600),
+            coalesce(site_kind, 'greenhouse'))
     returning id into saved;
   else
     update public.edge_site
        set code = lower(trim(site_code)), name = trim(site_name), location = trim(coalesce(site_location, '')),
-           interval_s = coalesce(push_interval, interval_s)
+           interval_s = coalesce(push_interval, interval_s), kind = coalesce(site_kind, kind)
      where id = site
     returning id into saved;
     if saved is null then raise exception 'Site not found'; end if;
@@ -485,7 +492,7 @@ begin
   grant execute on function public.edge_readable_sites() to authenticated;
   foreach fn in array array[
     'edge_series(uuid, text, timestamptz, timestamptz, integer)',
-    'edge_admin_save_site(uuid, text, text, text, integer)',
+    'edge_admin_save_site(uuid, text, text, text, integer, text)',
     'edge_admin_issue_token(uuid)',
     'edge_admin_site_access(uuid)',
     'edge_admin_add_member(uuid, text)',
@@ -514,3 +521,13 @@ on conflict (code) do nothing;
 -- Installs from before the 10-minute push: the old default was 60 s.
 alter table public.edge_site alter column interval_s set default 600;
 update public.edge_site set interval_s = 600 where interval_s = 60;
+
+-- Installs from before open-field sites: every existing site is a greenhouse.
+alter table public.edge_site add column if not exists kind text not null default 'greenhouse';
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'edge_site_kind_check') then
+    alter table public.edge_site add constraint edge_site_kind_check check (kind in ('greenhouse', 'open-field'));
+  end if;
+end;
+$$;

@@ -10,6 +10,7 @@ import {
   saveSite,
   validSiteCode,
   type EdgeSite,
+  type SiteKind,
   type SiteMember,
 } from "../../lib/edge/field";
 import { useT } from "../../lib/i18n";
@@ -25,8 +26,8 @@ const BUTTON =
 const PRIMARY = `${BUTTON} bg-[#45DFB1] text-[#0B2A22] hover:bg-[#80ED99]`;
 const SECONDARY = `${BUTTON} border border-[#0B6477]/15 text-[#0B6477] hover:bg-[#0B6477]/6`;
 
-type Draft = { id: string | null; code: string; name: string; location: string; interval_s: number };
-const BLANK: Draft = { id: null, code: "", name: "", location: "", interval_s: 600 };
+type Draft = { id: string | null; code: string; name: string; location: string; interval_s: number; kind: SiteKind };
+const BLANK: Draft = { id: null, code: "", name: "", location: "", interval_s: 600, kind: "greenhouse" };
 
 export default function FieldAdmin({ sites, onChanged }: { sites: EdgeSite[]; onChanged: () => void }) {
   const [selected, setSelected] = useState<string | "new">(sites[0]?.id ?? "new");
@@ -58,7 +59,11 @@ export default function FieldAdmin({ sites, onChanged }: { sites: EdgeSite[]; on
       </div>
       <SiteForm
         key={site?.id ?? "new"}
-        initial={site ? { id: site.id, code: site.code, name: site.name, location: site.location, interval_s: site.interval_s } : BLANK}
+        initial={
+          site
+            ? { id: site.id, code: site.code, name: site.name, location: site.location, interval_s: site.interval_s, kind: site.kind ?? "greenhouse" }
+            : BLANK
+        }
         onSaved={(id) => {
           setSelected(id);
           onChanged();
@@ -95,7 +100,7 @@ function SiteForm({ initial, onSaved }: { initial: Draft; onSaved: (id: string) 
   }
 
   return (
-    <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_1.4fr_110px_auto] lg:items-end" style={body}>
+    <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.3fr_1.3fr_130px_110px_auto] lg:items-end" style={body}>
       <Field label={t({ en: "Code (lower case, dashes)", id: "Kode (huruf kecil, tanda hubung)" })}>
         <input className={INPUT} value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value })} placeholder="sgh-grabag" required />
       </Field>
@@ -104,6 +109,12 @@ function SiteForm({ initial, onSaved }: { initial: Draft; onSaved: (id: string) 
       </Field>
       <Field label={t({ en: "Location", id: "Lokasi" })}>
         <input className={INPUT} value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} placeholder="Grabag, Magelang" />
+      </Field>
+      <Field label={t({ en: "Kind", id: "Jenis" })}>
+        <select className={INPUT} value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as SiteKind })}>
+          <option value="greenhouse">Greenhouse</option>
+          <option value="open-field">Open Field</option>
+        </select>
       </Field>
       <Field label={t({ en: "Push every (s)", id: "Kirim tiap (detik)" })}>
         <input

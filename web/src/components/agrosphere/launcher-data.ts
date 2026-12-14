@@ -20,6 +20,8 @@ export type LauncherData = {
 
 // The readings a grower looks at first, in this order; the card shows up to three.
 const FIRST_METRICS = ["temperature", "humidity", "vpd", "ec", "ph", "co2", "water_temp"];
+// On an open field the soil and the weather come first.
+const FIRST_METRICS_OPEN_FIELD = ["soil_moisture", "temperature", "humidity", "rainfall", "soil_temp", "wind_speed"];
 // Card labels are short so three fit side by side on a phone.
 const SHORT_LABEL: Record<string, Bi> = {
   temperature: { en: "Air temp", id: "Suhu udara" },
@@ -29,6 +31,10 @@ const SHORT_LABEL: Record<string, Bi> = {
   ph: { en: "pH", id: "pH" },
   co2: { en: "CO₂", id: "CO₂" },
   water_temp: { en: "Water temp", id: "Suhu air" },
+  soil_moisture: { en: "Soil moisture", id: "Lengas tanah" },
+  soil_temp: { en: "Soil temp", id: "Suhu tanah" },
+  rainfall: { en: "Rainfall", id: "Hujan" },
+  wind_speed: { en: "Wind", id: "Angin" },
 };
 
 /** A reading's card label in the given language (the edge library's own label otherwise). */
@@ -45,7 +51,8 @@ async function siteLive(site: EdgeSite): Promise<SiteLive> {
     if (!Number.isFinite(r.value)) continue;
     byMetric.set(r.metric, [...(byMetric.get(r.metric) ?? []), r.value]);
   }
-  const readings = FIRST_METRICS.filter((m) => byMetric.has(m))
+  const order = site.kind === "open-field" ? FIRST_METRICS_OPEN_FIELD : FIRST_METRICS;
+  const readings = order.filter((m) => byMetric.has(m))
     .slice(0, 3)
     .map((metric) => {
       const values = byMetric.get(metric)!;
@@ -94,6 +101,16 @@ function sampleData(): LauncherData {
           { metric: "vpd", label: "VPD", unit: "kPa", decimals: 2, value: 0.81 },
         ],
       },
+      {
+        site: { id: "sample-of", code: "open-field-sample", name: "Sample open field", kind: "open-field", location: "Sample site", interval_s: 600, last_seen_at: now },
+        online: true,
+        sensors: 2,
+        readings: [
+          { metric: "soil_moisture", label: "Soil moisture", unit: "%", decimals: 0, value: 34 },
+          { metric: "temperature", label: "Air temp", unit: "°C", decimals: 1, value: 31.2 },
+          { metric: "rainfall", label: "Rainfall", unit: "mm", decimals: 1, value: 0.4 },
+        ],
+      },
     ],
   };
 }
@@ -104,7 +121,8 @@ export function useLauncherData(access: AgroAccess): { data: LauncherData | null
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
-  const wantsSites = access.state === "ready" && access.entries.some((e) => e.app === "greenhouse");
+  const wantsSites =
+    access.state === "ready" && access.entries.some((e) => e.app === "greenhouse" || e.app === "open-field");
   const wantsPf = access.state === "ready" && access.entries.some((e) => e.app === "plant-factory");
 
   useEffect(() => {

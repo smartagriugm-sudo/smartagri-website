@@ -5,10 +5,15 @@
 // all of them, researchers and partners only the ones a lab admin shared with them.
 import { supabase } from "../auth/supabase";
 
+/** Which agrosphere dashboard a site belongs to (edge_site.kind). */
+export type SiteKind = "greenhouse" | "open-field";
+
 export type EdgeSite = {
   id: string;
   code: string;
   name: string;
+  /** Missing on a database from before open-field sites, where every site is a greenhouse. */
+  kind?: SiteKind;
   location: string;
   interval_s: number;
   last_seen_at: string | null;
@@ -66,6 +71,10 @@ const METRIC_META: Record<string, MetricMeta> = {
   ec: { label: "EC", unit: "mS/cm", decimals: 2, color: "#2F855A" },
   do: { label: "Dissolved oxygen", unit: "mg/L", decimals: 1, color: "#3B82F6" },
   pressure: { label: "Air pressure", unit: "hPa", decimals: 1, color: "#6B7280" },
+  soil_moisture: { label: "Soil moisture", unit: "%", decimals: 0, color: "#8B5E34" },
+  soil_temp: { label: "Soil temperature", unit: "°C", decimals: 1, color: "#B7791F" },
+  rainfall: { label: "Rainfall", unit: "mm", decimals: 1, color: "#2563EB" },
+  solar_radiation: { label: "Solar radiation", unit: "W/m²", decimals: 0, color: "#D69E2E" },
   wind_speed: { label: "Wind speed", unit: "m/s", decimals: 1, color: "#0E9F6E" },
   wind_dir: { label: "Wind direction", unit: "°", decimals: 0, color: "#9CA3AF" },
 };
@@ -140,11 +149,11 @@ const fail = <T,>(data: T, error: string): Result<T> => ({ data, error });
 
 export async function loadSites(): Promise<Result<EdgeSite[]>> {
   if (!supabase) return fail([], "Sign-in is not configured on this deployment.");
-  const { data, error } = await supabase
-    .from("edge_site")
-    .select("id,code,name,location,interval_s,last_seen_at")
-    .order("name");
-  return { data: (data as EdgeSite[] | null) ?? [], error: error?.message ?? null };
+  const cols = "id,code,name,location,interval_s,last_seen_at";
+  const first = await supabase.from("edge_site").select(`${cols},kind`).order("name");
+  // A database from before open-field sites has no kind column yet: read without it.
+  const res = first.error && /kind/.test(first.error.message) ? await supabase.from("edge_site").select(cols).order("name") : first;
+  return { data: (res.data as EdgeSite[] | null) ?? [], error: res.error?.message ?? null };
 }
 
 export type SiteSnapshot = { devices: EdgeDevice[]; latest: EdgeLatest[]; actuators: EdgeActuator[] };
@@ -186,7 +195,7 @@ export async function loadSeries(deviceId: string, metric: string, hours: number
 
 /* ------------------------------------------------------------------ admin */
 
-export async function saveSite(site: { id: string | null; code: string; name: string; location: string; interval_s: number }): Promise<Result<string | null>> {
+export async function saveSite(site: { id: string | null; code: string; name: string; location: string; interval_s: number; kind: SiteKind }): Promise<Result<string | null>> {
   if (!supabase) return fail(null, "Sign-in is not configured on this deployment.");
   const { data, error } = await supabase.rpc("edge_admin_save_site", {
     site: site.id,
@@ -194,6 +203,7 @@ export async function saveSite(site: { id: string | null; code: string; name: st
     site_name: site.name,
     site_location: site.location,
     push_interval: site.interval_s,
+    site_kind: site.kind,
   });
   return { data: (data as string | null) ?? null, error: error?.message ?? null };
 }

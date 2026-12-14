@@ -52,6 +52,10 @@ const METRIC_LABEL_ID: Record<string, string> = {
   pressure: "Tekanan udara",
   wind_speed: "Kecepatan angin",
   wind_dir: "Arah angin",
+  soil_moisture: "Kelembapan tanah",
+  soil_temp: "Suhu tanah",
+  rainfall: "Curah hujan",
+  solar_radiation: "Radiasi matahari",
 };
 
 /** A measured value's name in the reader's language. */
@@ -182,6 +186,11 @@ export function SiteBar() {
             <h2 className="text-[17px] font-semibold tracking-[-0.025em] text-neutral-900" style={display}>
               {site.name}
             </h2>
+            {site.kind === "open-field" && (
+              <span className="rounded-full bg-[#45DFB1]/20 px-2 py-0.5 text-[11px] font-medium text-[#0B6477]" style={body}>
+                Open Field
+              </span>
+            )}
             {sample && (
               <span className="rounded-full bg-[#B7791F]/12 px-2 py-0.5 text-[11px] font-medium text-[#8A5A12]" style={body}>
                 {t({ en: "Sample data", id: "Data contoh" })}

@@ -39,7 +39,7 @@ Ringkasan naratif semua fitur yang sudah dibangun ada di `docs/STATUS-PENGEMBANG
 - Komponen di `src/components/`, aset di `src/lib/assets.ts`
 
 ## agrosphere (merek dashboard)
-- Semua dashboard operasional (ERP Plant Factory, dashboard indoor, lokasi greenhouse) bermerek
+- Semua dashboard operasional (ERP Plant Factory, dashboard indoor, lokasi greenhouse dan open field) bermerek
   **agrosphere** dan dibuka di `agrosphere.smart-agri.id`; situs publik tetap smartagri.
   Rencana: `docs/agrosphere/RENCANA-AGROSPHERE.md`, setup: `docs/setup/SETUP-AGROSPHERE.md`.
 - Wordmark selalu huruf kecil `agrosphere`; logo lewat `A.agrosphereLogo`/`agrosphereIcon`/
@@ -53,6 +53,9 @@ Ringkasan naratif semua fitur yang sudah dibangun ada di `docs/STATUS-PENGEMBANG
   melihat semua; peneliti hanya yang diberikan; mitra (`lab_role` `mitra`) tidak pernah
   mendapat Plant Factory atau Indoor. Halaman memakai `AgroGate app="..."`; dashboard baru
   didaftarkan di `AGRO_APPS` (`lib/agrosphere.ts`), `agro_my_apps()`, dan peta host.
+- Greenhouse dan Open Field sama-sama lokasi edge (`edge_site.kind` = `greenhouse`/`open-field`,
+  `supabase/edge-sync.sql`), berbagi dashboard lapangan yang sama (`/greenhouse?site=...`) dan
+  izin per lokasi; launcher memberi tiap jenis kartu dan nama sendiri.
 - Plant Factory punya dua versi. Operasional (`/plant-factory`) hanya menampilkan data asli
   Supabase: tanpa angka contoh, dengan keadaan kosong yang jujur bila belum ada sensor atau
   catatan. Showcase (`/plant-factory-showcase` di agrosphere, `/erp-showcase` di situs utama

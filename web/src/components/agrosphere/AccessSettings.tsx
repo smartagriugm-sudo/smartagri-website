@@ -308,7 +308,7 @@ function PendingCard({ row, sites, onDone, onError }: { row: AccessRow; sites: E
       {partner && sites.length > 0 && (
         <div className="mt-4">
           <p className="text-[13px] text-neutral-600">
-            {t({ en: "Greenhouse sites to share on approval", id: "Lokasi greenhouse yang dibagikan saat disetujui" })}
+            {t({ en: "Greenhouse and open field sites to share on approval", id: "Lokasi greenhouse dan open field yang dibagikan saat disetujui" })}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {sites.map((s) => (
@@ -388,7 +388,7 @@ function AccountsTable({ rows, sites, busy, change }: { rows: AccessRow[]; sites
     { label: { en: "Account", id: "Akun" }, sort: "name" },
     { label: { en: "Role", id: "Peran" }, sort: "role" },
     { label: { en: "Plant Factory", id: "Plant Factory" } },
-    { label: { en: "Greenhouse sites", id: "Lokasi greenhouse" } },
+    { label: { en: "Field sites", id: "Lokasi lapangan" } },
     { label: { en: "Indoor", id: "Indoor" } },
   ];
 
@@ -406,8 +406,8 @@ function AccountsTable({ rows, sites, busy, change }: { rows: AccessRow[]; sites
             </span>
             <span className="block text-[13px] text-neutral-500">
               {t({
-                en: `${activeCount} active, ${sites.length} greenhouse ${sites.length === 1 ? "site" : "sites"} to share`,
-                id: `${activeCount} aktif, ${sites.length} lokasi greenhouse untuk dibagikan`,
+                en: `${activeCount} active, ${sites.length} field ${sites.length === 1 ? "site" : "sites"} to share`,
+                id: `${activeCount} aktif, ${sites.length} lokasi lapangan untuk dibagikan`,
               })}
             </span>
           </span>
@@ -630,7 +630,7 @@ function AccountRow({
             )}
           </Cell>
 
-          <Cell label={t({ en: "Greenhouse sites", id: "Lokasi greenhouse" })}>
+          <Cell label={t({ en: "Field sites", id: "Lokasi lapangan" })}>
             {sites.length === 0 ? (
               <Muted>{t({ en: "No site registered yet", id: "Belum ada lokasi terdaftar" })}</Muted>
             ) : (
@@ -795,6 +795,7 @@ function SiteChip({ site, on, busy = false, disabled = false, onToggle }: { site
     >
       {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : on ? <Check className="h-3.5 w-3.5" /> : null}
       {site.name}
+      {site.kind === "open-field" && <span className={on ? "text-white/75" : "text-[#14919B]"}>· Open Field</span>}
     </button>
   );
 }
