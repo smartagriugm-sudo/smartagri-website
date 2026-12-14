@@ -16,7 +16,8 @@ export type AiCaller = { ok: true; token: string; userId: string | null } | { ok
 /**
  * Authorize a request to the AI routes from its Authorization header. A signed-in
  * account is not enough: sign-up is open, so only an active lab member (the same
- * is_lab_member() the database uses) may use the on-prem models and the knowledge base.
+ * is_lab_member() the database uses: approved and not a partner) may use the
+ * on-prem models and the knowledge base.
  */
 export async function authorizeAi(authHeader: string | undefined): Promise<AiCaller> {
   if (!url || !anonKey) return { ok: true, token: '', userId: null } // auth disabled until configured

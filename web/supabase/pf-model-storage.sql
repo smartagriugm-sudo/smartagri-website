@@ -22,4 +22,4 @@ create policy "pf_model_read_lab_members"
 drop policy if exists "pf_model_read_demo_viewers" on storage.objects;
 create policy "pf_model_read_demo_viewers"
   on storage.objects for select to authenticated
-  using (bucket_id = 'pf-model' and public.is_lab_member());
+  using (bucket_id = 'pf-model' and public.is_approved_account());

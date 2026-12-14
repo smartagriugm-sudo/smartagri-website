@@ -43,7 +43,26 @@ alter table public.profiles add constraint profiles_lab_role_check
   check (lab_role in ('', 'dosen', 'peneliti', 'staf', 's3', 's2', 's1', 'alumni', 'mitra'));
 
 -- 2. Who is who ----------------------------------------------------------------
+-- A lab member is an approved account that is not a partner (lab_role 'mitra').
+-- Partners use agrosphere only; the lab's own tools (guest book, inventory,
+-- Kanban, knowledge base, AI Assistant, member list) refuse them. An admin is
+-- always a member.
 create or replace function public.is_lab_member()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+     where id = auth.uid() and status = 'active'
+       and (is_admin or coalesce(lab_role, '') <> 'mitra'));
+$$;
+
+-- Any approved account, partners included. Only for what partners may see too
+-- (the Plant Factory showcase model).
+create or replace function public.is_approved_account()
 returns boolean
 language sql
 stable
@@ -52,6 +71,8 @@ set search_path = public
 as $$
   select exists (select 1 from public.profiles where id = auth.uid() and status = 'active');
 $$;
+revoke all on function public.is_approved_account() from public, anon;
+grant execute on function public.is_approved_account() to authenticated;
 
 create or replace function public.is_lab_admin()
 returns boolean

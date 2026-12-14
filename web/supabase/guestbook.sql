@@ -1,6 +1,6 @@
--- NOTE: this file's policies are the first, open version. accounts.sql and
--- security-hardening.sql tighten them to active lab members. If you ever run this
--- file again, run accounts.sql and security-hardening.sql again right after it.
+-- NOTE: once accounts.sql is installed, the read policy below asks for a lab member
+-- (an approved account that is not a partner), so running this file again does
+-- not open the entries up.
 
 -- Exhibition guest book. Visitors sign at the booth on /guestbook; the entries
 -- are read only by signed-in team members on /guestbook/admin. Run once in the
@@ -28,7 +28,18 @@ drop policy if exists "anyone can sign the guest book" on public.guestbook_entri
 create policy "anyone can sign the guest book" on public.guestbook_entries
   for insert to anon, authenticated with check (true);
 
--- Only signed-in team members may read the collected entries.
+-- Only lab members read these rows (is_lab_member() from accounts.sql). Before
+-- accounts.sql is installed nobody reads them, so running this file again never
+-- opens them up.
 drop policy if exists "authenticated can read guestbook" on public.guestbook_entries;
-create policy "authenticated can read guestbook" on public.guestbook_entries
-  for select to authenticated using (true);
+do $$
+begin
+  if to_regprocedure('public.is_lab_member()') is not null then
+    create policy "authenticated can read guestbook" on public.guestbook_entries
+      for select to authenticated using (public.is_lab_member());
+  else
+    create policy "authenticated can read guestbook" on public.guestbook_entries
+      for select to authenticated using (false);
+  end if;
+end;
+$$;

@@ -51,7 +51,9 @@ Ringkasan naratif semua fitur yang sudah dibangun ada di `docs/STATUS-PENGEMBANG
   Untuk `<a href>` biasa, pakai `router.buildLocation(...).publicHref`.
 - Izin per dashboard dijaga RLS (`supabase/agrosphere.sql`): hanya admin lab yang otomatis
   melihat semua; peneliti hanya yang diberikan; mitra (`lab_role` `mitra`) tidak pernah
-  mendapat Plant Factory atau Indoor. Halaman memakai `AgroGate app="..."`; dashboard baru
+  mendapat Plant Factory atau Indoor, dan tidak dihitung anggota lab (`is_lab_member()` false), jadi alat
+  lab (buku tamu, inventaris, Kanban, knowledge base, AI) menolaknya; yang boleh untuk semua akun
+  disetujui memakai `is_approved_account()`. Halaman memakai `AgroGate app="..."`; dashboard baru
   didaftarkan di `AGRO_APPS` (`lib/agrosphere.ts`), `agro_my_apps()`, dan peta host.
 - Greenhouse dan Open Field sama-sama lokasi edge (`edge_site.kind` = `greenhouse`/`open-field`,
   `supabase/edge-sync.sql`), berbagi dashboard lapangan yang sama (`/greenhouse?site=...`) dan
