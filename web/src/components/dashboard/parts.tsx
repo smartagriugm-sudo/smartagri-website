@@ -58,7 +58,7 @@ export function Panel({
 }) {
   return (
     <div
-      className={`min-w-0 rounded-2xl border border-[#0B6477]/10 bg-white shadow-[0_1px_2px_rgba(8,49,58,0.04),0_10px_30px_rgba(8,49,58,0.06)] ${
+      className={`min-w-0 rounded-2xl border border-[#0B6477]/10 bg-white ${
         padded ? "p-5" : ""
       } ${className}`}
     >

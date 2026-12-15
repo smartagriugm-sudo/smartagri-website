@@ -163,7 +163,7 @@ export function Notice({ children, tone = "info" }: { children: ReactNode; tone?
 export function Loading({ text }: { text?: string }) {
   const t = useT();
   return (
-    <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-neutral-500" style={body}>
+    <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-[#4F6B73]" style={body}>
       <Loader2 className="h-4 w-4 animate-spin text-[#0B6477]" /> {text ?? t({ en: "Loading field data...", id: "Memuat data lapangan..." })}
     </div>
   );
@@ -206,7 +206,7 @@ export function SiteBar() {
               </span>
             )}
           </div>
-          <p className="text-[13px] text-neutral-500" style={body}>
+          <p className="text-[13px] text-[#4F6B73]" style={body}>
             {site.location || site.code}
           </p>
         </div>
@@ -218,7 +218,7 @@ export function SiteBar() {
             <CircleDot className="h-3.5 w-3.5" />
             {online ? t({ en: "Edge PC online", id: "Edge PC online" }) : t({ en: "Edge PC offline", id: "Edge PC offline" })}
           </span>
-          <span className="text-[12px] text-neutral-500" style={body}>
+          <span className="text-[12px] text-[#4F6B73]" style={body}>
             {t({ en: "Last push", id: "Kiriman terakhir" })} {agoText(site.last_seen_at, now, lang)}
           </span>
           <button
@@ -241,14 +241,14 @@ export function SiteBar() {
 export function StatTile({ label, value, note, tone }: { label: string; value: ReactNode; note?: ReactNode; tone?: string }) {
   return (
     <div className="min-w-0 rounded-2xl border border-[#0B6477]/10 bg-white p-4 shadow-[0_1px_2px_rgba(8,49,58,0.04)]">
-      <div className="text-[12px] text-neutral-500" style={body}>
+      <div className="text-[12px] text-[#4F6B73]" style={body}>
         {label}
       </div>
       <div className="mt-1 text-[22px] font-semibold tracking-[-0.025em] tabular-nums" style={{ ...display, color: tone ?? "#171717" }}>
         {value}
       </div>
       {note && (
-        <div className="mt-0.5 truncate text-[12px] text-neutral-500" style={body}>
+        <div className="mt-0.5 truncate text-[12px] text-[#4F6B73]" style={body}>
           {note}
         </div>
       )}
@@ -345,7 +345,7 @@ export function DeviceCard({ device, latest, now }: { device: EdgeDevice; latest
           <div className="truncate text-[14px] font-medium text-neutral-900" style={display}>
             {device.name || device.source_id}
           </div>
-          <div className="truncate text-[12px] text-neutral-500" style={body}>
+          <div className="truncate text-[12px] text-[#4F6B73]" style={body}>
             {kindLabel(device.kind, lang)}
           </div>
         </div>
@@ -358,7 +358,7 @@ export function DeviceCard({ device, latest, now }: { device: EdgeDevice; latest
         </span>
       </div>
       {device.metrics.length === 0 ? (
-        <p className="text-[12px] text-neutral-500" style={body}>
+        <p className="text-[12px] text-[#4F6B73]" style={body}>
           {t({ en: "This device reports no measured values.", id: "Perangkat ini tidak mengirim nilai terukur." })}
         </p>
       ) : (
@@ -379,7 +379,7 @@ export function ActuatorTable({ actuators, now }: { actuators: EdgeActuator[]; n
   const lang = useLang();
   if (actuators.length === 0) {
     return (
-      <p className="text-[13px] text-neutral-500" style={body}>
+      <p className="text-[13px] text-[#4F6B73]" style={body}>
         {t({ en: "No actuators reported by this site.", id: "Lokasi ini tidak melaporkan aktuator." })}
       </p>
     );
@@ -388,7 +388,7 @@ export function ActuatorTable({ actuators, now }: { actuators: EdgeActuator[]; n
     <div className="overflow-x-auto">
       <table className="w-full min-w-[560px] border-collapse text-left">
         <thead>
-          <tr className="text-[11px] text-neutral-500">
+          <tr className="text-[11px] text-[#4F6B73]">
             <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Actuator", id: "Aktuator" })}</th>
             <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Zone", id: "Zona" })}</th>
             <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "State", id: "Kondisi" })}</th>
@@ -401,7 +401,7 @@ export function ActuatorTable({ actuators, now }: { actuators: EdgeActuator[]; n
             <tr key={a.id} className="border-t border-[#0B6477]/8 text-[13px]" style={body}>
               <td className="py-2.5 pr-3">
                 <div className="font-medium text-neutral-800">{a.name}</div>
-                {a.kind && <div className="text-[11px] text-neutral-500">{a.kind}</div>}
+                {a.kind && <div className="text-[11px] text-[#4F6B73]">{a.kind}</div>}
               </td>
               <td className="py-2.5 pr-3 text-neutral-600">{a.zone || "–"}</td>
               <td className="py-2.5 pr-3">
@@ -411,7 +411,7 @@ export function ActuatorTable({ actuators, now }: { actuators: EdgeActuator[]; n
               <td className="py-2.5 pr-3" style={{ color: a.mode === "auto" ? "#525252" : WARN }}>
                 {modeLabel(a.mode, lang)}
               </td>
-              <td className="py-2.5 pr-3 text-right text-neutral-500">{agoText(a.changed_at, now, lang)}</td>
+              <td className="py-2.5 pr-3 text-right text-[#4F6B73]">{agoText(a.changed_at, now, lang)}</td>
             </tr>
           ))}
         </tbody>

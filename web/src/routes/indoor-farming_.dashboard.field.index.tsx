@@ -77,7 +77,7 @@ function GreenhouseOverview() {
           action={<SectionLink to={`${FIELD_BASE}/sensors`}>{t({ en: "All sensors", id: "Semua sensor" })}</SectionLink>}
         >
           {headlines.length === 0 ? (
-            <p className="text-[13px] text-neutral-500" style={body}>
+            <p className="text-[13px] text-[#4F6B73]" style={body}>
               {t({ en: "No readings yet.", id: "Belum ada bacaan." })}
             </p>
           ) : (
