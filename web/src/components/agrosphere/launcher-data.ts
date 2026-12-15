@@ -93,6 +93,8 @@ async function plantFactoryLive(): Promise<PlantFactoryLive | null> {
 // be seen at full density. Never shown on a deployment with settings.
 function sampleData(): LauncherData {
   const now = new Date().toISOString();
+  // The open-field sample is offline, so both states of a site card can be seen.
+  const threeHoursAgo = new Date(Date.now() - 3 * 3_600_000).toISOString();
   return {
     sample: true,
     loadedAt: Date.now(),
@@ -109,8 +111,8 @@ function sampleData(): LauncherData {
         ],
       },
       {
-        site: { id: "sample-of", code: "open-field-sample", name: "Sample open field", kind: "open-field", location: "Sample site", interval_s: 600, last_seen_at: now },
-        online: true,
+        site: { id: "sample-of", code: "awlr-sample", name: "Sample open field", kind: "open-field", location: "Sample site", interval_s: 600, last_seen_at: threeHoursAgo },
+        online: false,
         sensors: 2,
         readings: [
           { metric: "distance", label: "Distance", unit: "cm", decimals: 1, value: 142.6 },
