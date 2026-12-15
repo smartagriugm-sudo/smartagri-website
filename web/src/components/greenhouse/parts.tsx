@@ -254,30 +254,69 @@ export function StatTile({ label, value, note, tone }: { label: string; value: R
   );
 }
 
-/** A metric's latest value; opens it in Trends. */
-export function ReadingTile({ device, metric, value, caption, stale }: { device: string; metric: string; value: number | undefined; caption?: string; stale?: boolean }) {
+/**
+ * A metric's latest value; opens it in Trends. `large` is the Overview's size, where
+ * the conditions are the page's main figures. A stale value (its device has gone
+ * quiet) is greyed and says how old it is, so it is never read as the current one.
+ */
+export function ReadingTile({
+  device,
+  metric,
+  value,
+  caption,
+  stale,
+  ts,
+  large = false,
+}: {
+  device: string;
+  metric: string;
+  value: number | undefined;
+  caption?: string;
+  stale?: boolean;
+  /** When the value was measured; with `stale`, the tile says how long ago. */
+  ts?: string;
+  large?: boolean;
+}) {
   const meta = metricMeta(metric);
   const lang = useLang();
+  const { now } = useFieldData();
   const label = metricLabel(metric, lang);
+  const old = stale && ts ? agoText(ts, now, lang) : null;
   return (
     <TrendLink
       device={device}
       metric={metric}
       title={lang === "id" ? `${label}: buka tren` : `${label}: open trend`}
-      className="group block rounded-xl border border-[#0B6477]/10 bg-[#FAFCFB] px-3 py-2.5 transition-colors hover:border-[#14919B]/50 hover:bg-white"
+      className={`group block rounded-xl border border-[#0B6477]/10 bg-[#FAFCFB] transition-colors hover:border-[#14919B]/50 hover:bg-white ${large ? "px-4 py-3" : "px-3 py-2.5"}`}
     >
       <div className="flex items-center gap-1.5">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: meta.color }} />
-        <span className="truncate text-[11px] text-neutral-500" style={body}>
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: meta.color }} aria-hidden="true" />
+        <span className={`truncate text-[#4F6B73] ${large ? "text-[12px]" : "text-[11px]"}`} style={body}>
           {label}
         </span>
-        <ArrowUpRight className="ml-auto h-3 w-3 shrink-0 text-neutral-300 transition-colors group-hover:text-[#14919B]" />
+        <ArrowUpRight className="ml-auto h-3 w-3 shrink-0 text-[#4F6B73]/50 transition-colors group-hover:text-[#14919B]" aria-hidden="true" />
       </div>
-      <div className="mt-0.5 text-[17px] font-semibold tabular-nums" style={{ ...display, color: stale ? QUIET : "#171717" }}>
-        {fmtMetric(metric, value, lang)}
+      <div
+        className={`tabular-nums ${large ? "mt-1.5 text-[26px] font-medium leading-none tracking-[-0.02em]" : "mt-0.5 text-[17px] font-semibold"}`}
+        style={{ ...display, color: stale ? QUIET : "#171717" }}
+      >
+        {large ? (
+          <>
+            {fmtMetric(metric, value, lang, false)}
+            {meta.unit && value !== undefined && <span className="ml-1 text-[13px] font-normal text-[#4F6B73]">{meta.unit}</span>}
+          </>
+        ) : (
+          fmtMetric(metric, value, lang)
+        )}
       </div>
-      {caption && (
-        <div className="truncate text-[11px] text-neutral-500" style={body}>
+      {(caption || old) && (
+        <div className={`truncate text-[#4F6B73] ${large ? "mt-1.5 text-[12px]" : "text-[11px]"}`} style={body}>
+          {old && (
+            <span className="font-medium text-[#8A5A07]">
+              {lang === "id" ? `Basi, ${old}` : `Stale, ${old}`}
+              {caption ? " · " : ""}
+            </span>
+          )}
           {caption}
         </div>
       )}
