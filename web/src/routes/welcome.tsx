@@ -15,10 +15,12 @@ import {
 } from '../lib/account'
 import type { AccountProfile, LabRole, OnboardingFields } from '../lib/account'
 import { DEFAULT_SIGNED_IN_PATH } from '../lib/features'
-import { AGROSPHERE_SIGNUP } from '../lib/agrosphere'
+import { AGROSPHERE_SIGNUP, AGROSPHERE_SIGN_IN } from '../lib/agrosphere'
+import { isAgrosphereHost, isAgrospherePath } from '../lib/agrosphere-host'
 import { accent, body, display } from '../lib/fonts'
 import { headLang, useLang, useT } from '../lib/i18n'
 import SiteHeader from '../components/SiteHeader'
+import AgroHeader from '../components/agrosphere/AgroHeader'
 import AuthGate from '../components/AuthGate'
 
 export const Route = createFileRoute('/welcome')({
@@ -44,6 +46,11 @@ export const Route = createFileRoute('/welcome')({
 // First stop after signing in: a short onboarding (who you are, and for
 // students their cohort, NIM, topic and supervisor), then a waiting room until
 // a lab admin approves the account (supabase/accounts.sql).
+//
+// An account that came through agrosphere (signed up there, is on its host, or is
+// on its way to one of its dashboards) sees the page as agrosphere's: its header,
+// its name in the title, wording for partners rather than students, and signing
+// out returns to agrosphere's sign-in instead of the smartagri landing page.
 
 const inputClass =
   'w-full rounded-xl border border-[#0B6477]/20 bg-white px-3 py-2.5 text-[15px] text-neutral-800 outline-none transition-colors placeholder:text-neutral-400 focus:border-[#0B6477]'
@@ -58,20 +65,46 @@ const EMPTY: OnboardingFields = {
   supervisor_id: null,
 }
 
+/** Whether this visit belongs to agrosphere rather than the smartagri lab tools. */
+function useAgroWelcome(): boolean {
+  const { user } = useAuth()
+  const { redirect } = Route.useSearch()
+  const onHost = typeof window !== 'undefined' && isAgrosphereHost(window.location.hostname)
+  return onHost || user?.user_metadata?.signup_via === AGROSPHERE_SIGNUP || (!!redirect && isAgrospherePath(redirect.split('?')[0]))
+}
+
 function WelcomePage() {
   return (
     <AuthGate allowPending>
-      <main>
-        <SiteHeader />
-        <section className="flex min-h-[calc(100vh-76px)] items-center justify-center bg-[#F3F7F6] px-4 py-12 sm:px-6 sm:py-16">
-          <WelcomeContent />
-        </section>
-      </main>
+      <WelcomeFrame />
     </AuthGate>
   )
 }
 
-function WelcomeContent() {
+function WelcomeFrame() {
+  const agro = useAgroWelcome()
+  const lang = useLang()
+  useEffect(() => {
+    if (agro) document.title = lang === 'id' ? 'Selamat datang | agrosphere' : 'Welcome | agrosphere'
+  }, [agro, lang])
+  return agro ? (
+    <main className="agro-focus flex min-h-[100dvh] flex-col bg-[#EEF3F1]" style={body}>
+      <AgroHeader />
+      <section className="flex flex-1 items-start justify-center px-4 pb-16 pt-6 sm:items-center sm:px-6 sm:pt-0">
+        <WelcomeContent agro />
+      </section>
+    </main>
+  ) : (
+    <main>
+      <SiteHeader />
+      <section className="flex min-h-[calc(100vh-76px)] items-center justify-center bg-[#F3F7F6] px-4 py-12 sm:px-6 sm:py-16">
+        <WelcomeContent agro={false} />
+      </section>
+    </main>
+  )
+}
+
+function WelcomeContent({ agro }: { agro: boolean }) {
   const t = useT()
   const { redirect } = Route.useSearch()
   const { user, account, refreshAccount, signOut } = useAuth()
@@ -101,7 +134,7 @@ function WelcomeContent() {
     return <Loader2 className="h-6 w-6 animate-spin text-[#0B6477]" />
   }
 
-  const leave = () => void signOut().then(() => window.location.assign('/'))
+  const leave = () => void signOut().then(() => window.location.assign(agro ? AGROSPHERE_SIGN_IN : '/'))
 
   if (account.status === 'rejected' || account.status === 'suspended') {
     const rejected = account.status === 'rejected'
@@ -137,6 +170,7 @@ function WelcomeContent() {
         userId={user.id}
         initial={profile}
         suggestPartner={user.user_metadata?.signup_via === AGROSPHERE_SIGNUP}
+        agro={agro}
         canCancel={account.onboarded}
         onCancel={() => setEditing(false)}
         onSaved={async (saved) => {
@@ -148,7 +182,7 @@ function WelcomeContent() {
     )
   }
 
-  return <Waiting profile={profile} onEdit={() => setEditing(true)} onRefresh={refreshAccount} onSignOut={leave} />
+  return <Waiting agro={agro} profile={profile} onEdit={() => setEditing(true)} onRefresh={refreshAccount} onSignOut={leave} />
 }
 
 function Panel({ icon, title, accentWord, subtitle, children }: { icon: ReactNode; title: string; accentWord: string; subtitle?: string; children: ReactNode }) {
@@ -218,6 +252,7 @@ function OnboardingForm({
   userId,
   initial,
   suggestPartner = false,
+  agro = false,
   canCancel,
   onCancel,
   onSaved,
@@ -226,6 +261,7 @@ function OnboardingForm({
   initial: AccountProfile | null
   /** Signed up on agrosphere: start with the Partner role picked. */
   suggestPartner?: boolean
+  agro?: boolean
   canCancel: boolean
   onCancel: () => void
   onSaved: (saved: OnboardingFields) => Promise<void>
@@ -285,14 +321,16 @@ function OnboardingForm({
     <Panel
       icon={<Sprout className="h-6 w-6 text-[#45DFB1]" />}
       title={t({ en: 'Welcome to', id: 'Selamat datang di' })}
-      accentWord="smartagri"
+      accentWord={agro ? 'agrosphere' : 'smartagri'}
       subtitle={
         steps > 1
           ? t({
               en: `Step ${step} of ${steps} · tell the lab who you are`,
               id: `Langkah ${step} dari ${steps} · perkenalkan diri Anda kepada lab`,
             })
-          : t({ en: 'Tell the lab who you are', id: 'Perkenalkan diri Anda kepada lab' })
+          : agro
+            ? t({ en: 'Tell the smartagri team who you are', id: 'Perkenalkan diri Anda kepada tim smartagri' })
+            : t({ en: 'Tell the lab who you are', id: 'Perkenalkan diri Anda kepada lab' })
       }
     >
       {steps > 1 && (
@@ -316,17 +354,28 @@ function OnboardingForm({
                 value={f.full_name}
                 onChange={(e) => set('full_name', e.target.value)}
                 autoComplete="name"
-                placeholder={t({ en: 'As on your student or staff card', id: 'Sesuai kartu mahasiswa atau kartu pegawai' })}
+                placeholder={
+                  f.lab_role === 'mitra' || (agro && !f.lab_role)
+                    ? t({ en: 'Your full name', id: 'Nama lengkap Anda' })
+                    : t({ en: 'As on your student or staff card', id: 'Sesuai kartu mahasiswa atau kartu pegawai' })
+                }
                 className={inputClass}
                 style={body}
               />
             </Field>
             <Field
               label={t({ en: 'Preferred name', id: 'Nama panggilan' })}
-              hint={t({
-                en: 'Shown on Kanban cards and comments. Leave empty to use your full name.',
-                id: 'Ditampilkan di kartu Kanban dan komentar. Kosongkan untuk memakai nama lengkap.',
-              })}
+              hint={
+                agro
+                  ? t({
+                      en: 'How we greet you on your dashboards. Leave empty to use your full name.',
+                      id: 'Sapaan untuk Anda di dashboard. Kosongkan untuk memakai nama lengkap.',
+                    })
+                  : t({
+                      en: 'Shown on Kanban cards and comments. Leave empty to use your full name.',
+                      id: 'Ditampilkan di kartu Kanban dan komentar. Kosongkan untuk memakai nama lengkap.',
+                    })
+              }
             >
               <input
                 value={f.preferred_name}
@@ -456,11 +505,13 @@ function OnboardingForm({
 }
 
 function Waiting({
+  agro,
   profile,
   onEdit,
   onRefresh,
   onSignOut,
 }: {
+  agro: boolean
   profile: AccountProfile | null
   onEdit: () => void
   onRefresh: () => Promise<void>
@@ -486,10 +537,17 @@ function Waiting({
       icon={<Clock className="h-6 w-6 text-[#45DFB1]" />}
       title={t({ en: 'Waiting for', id: 'Menunggu' })}
       accentWord={t({ en: 'approval', id: 'persetujuan' })}
-      subtitle={t({
-        en: 'A lab admin reviews new accounts. You can use Kanban, Inventory and the other tools once it is approved.',
-        id: 'Admin lab meninjau setiap akun baru. Anda dapat memakai Kanban, Inventaris, dan fitur lainnya setelah akun disetujui.',
-      })}
+      subtitle={
+        agro
+          ? t({
+              en: 'A smartagri lab admin reviews your account and chooses which dashboards and sites to share with you. Once that is done, they appear on your agrosphere page; use Check again to look.',
+              id: 'Admin lab smartagri meninjau akun Anda dan memilih dashboard serta lokasi yang dibagikan kepada Anda. Setelah itu, semuanya tampil di halaman agrosphere Anda; tekan Periksa lagi untuk melihat.',
+            })
+          : t({
+              en: 'A lab admin reviews new accounts. You can use Kanban, Inventory and the other tools once it is approved.',
+              id: 'Admin lab meninjau setiap akun baru. Anda dapat memakai Kanban, Inventaris, dan fitur lainnya setelah akun disetujui.',
+            })
+      }
     >
       <dl className="divide-y divide-[#0B6477]/8 rounded-2xl border border-[#0B6477]/10 bg-[#F7FAF9] px-4">
         {rows.map(([k, v]) => (
