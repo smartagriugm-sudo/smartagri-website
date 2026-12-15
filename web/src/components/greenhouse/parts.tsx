@@ -8,7 +8,9 @@ import { mergeSeries } from "../../lib/pf/conditions";
 import { niceTicks } from "../../lib/pf/monitoring";
 import {
   KIND_LABEL,
+  METRIC_BAND,
   MODE_LABEL,
+  SERIES_COLOR,
   RANGES,
   ago,
   deviceFresh,
@@ -474,17 +476,35 @@ export function SeriesChart({
   }, [deviceId, metric, r.hours, loadSeries, attempt]);
 
   if (error) return <DataError raw={error} onRetry={() => setAttempt((n) => n + 1)} showDetail={isAdmin} />;
-  if (points === null) return <Loading text={t({ en: "Loading readings...", id: "Memuat bacaan..." })} />;
-  if (points.length === 0) {
+  // Loading and empty keep the chart's own frame (stats row, chart, footnote), so the
+  // page does not jump when the readings arrive.
+  if (points === null || points.length === 0) {
     return (
-      <p className="py-10 text-center text-[13px] text-neutral-500" style={body}>
-        {t({ en: "No readings in this range.", id: "Tidak ada bacaan dalam rentang ini." })}
-      </p>
+      <>
+        {withStats && <div className="mb-4 h-[58px] rounded-xl bg-[#0B6477]/[0.04]" aria-hidden="true" />}
+        <div
+          className="flex items-center justify-center gap-2 rounded-xl bg-[#0B6477]/[0.04] text-[13px] text-[#4F6B73]"
+          style={{ ...body, height }}
+          role="status"
+        >
+          {points === null ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin text-[#0B6477] motion-reduce:animate-none" aria-hidden="true" />
+              {t({ en: "Loading readings...", id: "Memuat bacaan..." })}
+            </>
+          ) : (
+            t({ en: "No readings in this range.", id: "Tidak ada bacaan dalam rentang ini." })
+          )}
+        </div>
+        <p className="mt-2 h-4" aria-hidden="true" />
+      </>
     );
   }
 
   const stats = seriesStats(points)!;
-  const yTicks = niceTicks(stats.min, stats.max);
+  const band = METRIC_BAND[metric] ?? null;
+  // The scale takes in the reference range too, so the band is always in view.
+  const yTicks = niceTicks(band ? Math.min(stats.min, band.low) : stats.min, band ? Math.max(stats.max, band.high) : stats.max);
   const step = stepMinutesFor(r.hours);
   const label = metricLabel(metric, lang);
   const f = (v: number) => fmtMetric(metric, v, lang);
@@ -506,7 +526,7 @@ export function SeriesChart({
             ] as const
           ).map(([label, v]) => (
             <div key={label} className="rounded-xl bg-[#F3F7F6] px-3 py-2">
-              <div className="text-[11px] text-neutral-600" style={body}>
+              <div className="text-[12px] text-[#4F6B73]" style={body}>
                 {label}
               </div>
               <div className="text-[15px] font-semibold tabular-nums text-neutral-900" style={display}>
@@ -517,7 +537,8 @@ export function SeriesChart({
         </div>
       )}
       <TrendChart
-        lines={[{ key: metric, label, color: meta.color, format: (v) => fmtMetric(metric, v, lang) }]}
+        lines={[{ key: metric, label, color: SERIES_COLOR, format: (v) => fmtMetric(metric, v, lang) }]}
+        band={band}
         rows={mergeSeries([{ key: metric, points }], step)}
         from={end - r.hours * 3_600_000}
         to={end}
@@ -526,10 +547,20 @@ export function SeriesChart({
         formatTick={(v) => fmtMetric(metric, v, lang, false)}
         summary={summary}
       />
-      <p className="mt-2 text-[11px] text-neutral-500" style={body}>
-        {lang === "id"
-          ? `Rata-rata per ${step < 60 ? `${Math.round(step)} menit` : `${String(Math.round(step / 6) / 10).replace(".", ",")} jam`} · waktu dalam WIB`
-          : `Averages of ${step < 60 ? `${Math.round(step)} minutes` : `${Math.round(step / 6) / 10} hours`} · times in WIB`}
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#4F6B73]" style={body}>
+        <span>
+          {lang === "id"
+            ? `Rata-rata per ${step < 60 ? `${Math.round(step)} menit` : `${String(Math.round(step / 6) / 10).replace(".", ",")} jam`} · waktu dalam WIB`
+            : `Averages of ${step < 60 ? `${Math.round(step)} minutes` : `${Math.round(step / 6) / 10} hours`} · times in WIB`}
+        </span>
+        {band && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-4 rounded-sm bg-[#14919B]/20" aria-hidden="true" />
+            {lang === "id"
+              ? `Rentang acuan umum ${fmtMetric(metric, band.low, lang, false)}–${fmtMetric(metric, band.high, lang)}`
+              : `General reference range ${fmtMetric(metric, band.low, lang, false)}–${fmtMetric(metric, band.high, lang)}`}
+          </span>
+        )}
       </p>
     </>
   );

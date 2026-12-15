@@ -60,26 +60,49 @@ export type SiteMember = {
 
 export type MetricMeta = { label: string; unit: string; decimals: number; color: string };
 
+// A reading's colour marks its family, not the reading itself: heat warm, water and
+// air moisture teal, soil earth, the rest the brand's deep teal or grey. Five hues in
+// all, from the brand palette plus one warm and one earth tone, so a page of readings
+// stays calm. A chart of one reading draws in SERIES_COLOR whatever its family.
+const HEAT = "#C2622D";
+const WATER = "#0E7C86";
+const SOIL = "#8B5E34";
+const AIR = "#0B6477";
+const QUIET_TONE = "#6B7A7F";
+
 const METRIC_META: Record<string, MetricMeta> = {
-  temperature: { label: "Air temperature", unit: "°C", decimals: 1, color: "#E0763C" },
-  humidity: { label: "Relative humidity", unit: "%", decimals: 0, color: "#0AA2C0" },
-  co2: { label: "CO₂", unit: "ppm", decimals: 0, color: "#7A5AF8" },
-  vpd: { label: "VPD", unit: "kPa", decimals: 2, color: "#0B6477" },
-  battery: { label: "Battery", unit: "V", decimals: 2, color: "#8A9A9E" },
-  water_temp: { label: "Solution temperature", unit: "°C", decimals: 1, color: "#D9534F" },
-  ph: { label: "pH", unit: "", decimals: 2, color: "#14919B" },
-  ec: { label: "EC", unit: "mS/cm", decimals: 2, color: "#2F855A" },
-  do: { label: "Dissolved oxygen", unit: "mg/L", decimals: 1, color: "#3B82F6" },
-  pressure: { label: "Air pressure", unit: "hPa", decimals: 1, color: "#6B7280" },
-  soil_moisture: { label: "Soil moisture", unit: "%", decimals: 0, color: "#8B5E34" },
-  soil_temp: { label: "Soil temperature", unit: "°C", decimals: 1, color: "#B7791F" },
-  rainfall: { label: "Rainfall", unit: "mm", decimals: 1, color: "#2563EB" },
-  solar_radiation: { label: "Solar radiation", unit: "W/m²", decimals: 0, color: "#D69E2E" },
-  wind_speed: { label: "Wind speed", unit: "m/s", decimals: 1, color: "#0E9F6E" },
-  wind_dir: { label: "Wind direction", unit: "°", decimals: 0, color: "#9CA3AF" },
+  temperature: { label: "Air temperature", unit: "°C", decimals: 1, color: HEAT },
+  humidity: { label: "Relative humidity", unit: "%", decimals: 0, color: WATER },
+  co2: { label: "CO₂", unit: "ppm", decimals: 0, color: AIR },
+  vpd: { label: "VPD", unit: "kPa", decimals: 2, color: AIR },
+  battery: { label: "Battery", unit: "V", decimals: 2, color: QUIET_TONE },
+  water_temp: { label: "Solution temperature", unit: "°C", decimals: 1, color: HEAT },
+  ph: { label: "pH", unit: "", decimals: 2, color: WATER },
+  ec: { label: "EC", unit: "mS/cm", decimals: 2, color: WATER },
+  do: { label: "Dissolved oxygen", unit: "mg/L", decimals: 1, color: WATER },
+  pressure: { label: "Air pressure", unit: "hPa", decimals: 1, color: QUIET_TONE },
+  soil_moisture: { label: "Soil moisture", unit: "%", decimals: 0, color: SOIL },
+  soil_temp: { label: "Soil temperature", unit: "°C", decimals: 1, color: SOIL },
+  rainfall: { label: "Rainfall", unit: "mm", decimals: 1, color: WATER },
+  solar_radiation: { label: "Solar radiation", unit: "W/m²", decimals: 0, color: HEAT },
+  wind_speed: { label: "Wind speed", unit: "m/s", decimals: 1, color: AIR },
+  wind_dir: { label: "Wind direction", unit: "°", decimals: 0, color: QUIET_TONE },
   // Water level recorders (AWLR): the ultrasonic sensor's distance to the water, or the level worked out from it.
-  distance: { label: "Distance", unit: "cm", decimals: 1, color: "#0891B2" },
-  water_level: { label: "Water level", unit: "cm", decimals: 1, color: "#1D4ED8" },
+  distance: { label: "Distance", unit: "cm", decimals: 1, color: WATER },
+  water_level: { label: "Water level", unit: "cm", decimals: 1, color: WATER },
+};
+
+/** The line of a chart that shows one reading. */
+export const SERIES_COLOR = "#14919B";
+
+/**
+ * General reference ranges drawn behind a reading's chart, so a reader can tell a
+ * good value from a worrying one. Textbook ranges for leafy crops, not a site's own
+ * targets: VPD for active growth, pH of a hydroponic nutrient solution.
+ */
+export const METRIC_BAND: Record<string, { low: number; high: number }> = {
+  vpd: { low: 0.8, high: 1.2 },
+  ph: { low: 5.5, high: 6.5 },
 };
 
 export function metricMeta(metric: string): MetricMeta {

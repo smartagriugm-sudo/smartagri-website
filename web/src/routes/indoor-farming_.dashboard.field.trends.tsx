@@ -4,7 +4,7 @@ import { Panel, Pill } from "../components/dashboard/parts";
 import { useSiteData } from "../components/greenhouse/FieldData";
 import { Notice, SeriesChart, metricLabel, rangeLabel } from "../components/greenhouse/parts";
 import { headLang, useLang, useT } from "../lib/i18n";
-import { RANGES, metricMeta, type RangeKey } from "../lib/edge/field";
+import { RANGES, type RangeKey } from "../lib/edge/field";
 
 const ID = /^[A-Za-z0-9_:.-]{1,80}$/;
 
@@ -91,7 +91,7 @@ function GreenhouseTrends() {
             {t({ en: "Reading", id: "Bacaan" })}
           </span>
           {device.metrics.map((m) => (
-            <Pill key={m} tone={metricMeta(m).color} active={m === metric} onClick={() => choose(device.id, m)}>
+            <Pill key={m} active={m === metric} onClick={() => choose(device.id, m)}>
               {metricLabel(m, lang)}
             </Pill>
           ))}
