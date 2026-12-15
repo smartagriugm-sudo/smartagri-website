@@ -619,7 +619,7 @@ function SiteCard({
       }
       body={
         loading ? (
-          <FigureSkeleton count={3} />
+          <FigureSkeleton count={3} strip />
         ) : live && live.readings.length ? (
           // One white strip split by hairlines, not a tile per reading inside the card.
           <dl
@@ -868,35 +868,45 @@ function Freshness({ at }: { at: number }) {
   );
 }
 
-function FigureSkeleton({ count }: { count: number }) {
+// Placeholders take the shape of what they stand for (a label over a number, in the
+// card's strip or bare), so the card does not change size when the figures arrive.
+const BAR = "rounded-full bg-[#0B6477]/[0.08] motion-safe:animate-pulse";
+
+function FigureSkeleton({ count, strip = false }: { count: number; strip?: boolean }) {
   return (
     <div
-      className="mt-6 grid gap-3"
+      className={`mt-6 grid ${strip ? "divide-x divide-[#0B6477]/10 rounded-2xl bg-white/85" : "gap-4"}`}
       style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
       aria-hidden="true"
     >
       {Array.from({ length: count }, (_, i) => (
-        <div
-          key={i}
-          className="h-[62px] animate-pulse rounded-2xl bg-[#0B6477]/[0.06]"
-        />
+        <div key={i} className={strip ? "px-4 py-3" : ""}>
+          <div className={`h-3 w-14 ${BAR}`} />
+          <div className={`mt-2.5 h-6 w-16 ${BAR}`} />
+        </div>
       ))}
     </div>
   );
 }
 
+// The dashboards' own grid with card-shaped placeholders: icon and eyebrow, title,
+// a strip of figures, the link at the foot.
 function SkeletonGrid() {
   const t = useT();
   return (
-    <div
-      className="grid grid-cols-1 gap-4 lg:grid-cols-12"
-      aria-label={t({
-        en: "Loading your dashboards",
-        id: "Memuat dashboard Anda",
-      })}
-    >
-      <div className="h-[230px] animate-pulse rounded-[22px] bg-white/70 lg:col-span-5" />
-      <div className="h-[230px] animate-pulse rounded-[22px] bg-white/70 lg:col-span-7" />
+    <div role="status" className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12">
+      <span className="sr-only">{t({ en: "Loading your dashboards", id: "Memuat dashboard Anda" })}</span>
+      {["lg:col-span-5", "lg:col-span-7", "lg:col-span-7", "lg:col-span-5"].map((span, i) => (
+        <div key={i} className={`${span} flex min-h-[230px] flex-col rounded-[22px] border p-6 ${i % 2 ? "border-[#14919B]/15 bg-[#E3F4EE]" : "border-[#0B6477]/10 bg-white"}`} aria-hidden="true">
+          <div className="flex items-center gap-2">
+            <div className="h-7 w-7 rounded-lg bg-[#0B6477]/[0.08] motion-safe:animate-pulse" />
+            <div className={`h-3 w-20 ${BAR}`} />
+          </div>
+          <div className={`mt-3 h-6 w-40 ${BAR}`} />
+          <FigureSkeleton count={i % 2 ? 3 : 2} strip={i % 2 === 1} />
+          <div className={`mt-auto h-3 w-28 pt-0 ${BAR}`} />
+        </div>
+      ))}
     </div>
   );
 }

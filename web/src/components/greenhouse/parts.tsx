@@ -169,6 +169,54 @@ export function Loading({ text }: { text?: string }) {
   );
 }
 
+const SKEL = "rounded-full bg-[#0B6477]/[0.08] motion-safe:animate-pulse";
+
+/** The site header's shape while the site list loads. */
+export function SiteBarSkeleton() {
+  return (
+    <div className="flex min-h-[78px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#0B6477]/10 bg-white p-5" aria-hidden="true">
+      <div>
+        <div className="flex items-center gap-2">
+          <div className={`h-5 w-40 ${SKEL}`} />
+          <div className={`h-5 w-24 ${SKEL}`} />
+        </div>
+        <div className={`mt-2 h-3 w-32 ${SKEL}`} />
+      </div>
+      <div className={`h-7 w-36 ${SKEL}`} />
+    </div>
+  );
+}
+
+/**
+ * A section's shape while the site's readings load: a panel of reading tiles over a
+ * second panel, the way most sections open, instead of a lone spinner.
+ */
+export function SectionSkeleton() {
+  const t = useT();
+  return (
+    <div role="status" className="flex flex-col gap-3">
+      <span className="sr-only">{t({ en: "Loading field data...", id: "Memuat data lapangan..." })}</span>
+      <div className="rounded-2xl border border-[#0B6477]/10 bg-white p-5" aria-hidden="true">
+        <div className={`mb-4 h-4 w-32 ${SKEL}`} />
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="rounded-xl border border-[#0B6477]/10 bg-[#FAFCFB] px-4 py-3">
+              <div className={`h-3 w-20 ${SKEL}`} />
+              <div className={`mt-2.5 h-6 w-16 ${SKEL}`} />
+              <div className={`mt-2.5 h-3 w-24 ${SKEL}`} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="rounded-2xl border border-[#0B6477]/10 bg-white p-5" aria-hidden="true">
+        <div className={`mb-4 h-4 w-28 ${SKEL}`} />
+        <div className={`h-3 w-3/5 ${SKEL}`} />
+        <div className={`mt-3 h-3 w-2/5 ${SKEL}`} />
+      </div>
+    </div>
+  );
+}
+
 /** Link to the Trends section with a device and metric already chosen. */
 export function TrendLink({ device, metric, className, children, title }: { device: string; metric: string; className?: string; children: ReactNode; title?: string }) {
   return (
