@@ -8,7 +8,7 @@ import { headLang, useLang, useT } from "../lib/i18n";
 
 export const Route = createFileRoute("/indoor-farming_/dashboard/field/sensors")({
   component: GreenhouseSensors,
-  head: ({ matches }) => ({ meta: [{ title: headLang(matches) === "id" ? "Sensor · Greenhouse | agrosphere" : "Sensors · Greenhouse | agrosphere" }] }),
+  head: ({ matches }) => ({ meta: [{ title: headLang(matches) === "id" ? "Sensor | agrosphere" : "Sensors | agrosphere" }] }),
 });
 
 function GreenhouseSensors() {

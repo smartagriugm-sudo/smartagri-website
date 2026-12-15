@@ -21,7 +21,9 @@ export type LauncherData = {
 // The readings a grower looks at first, in this order; the card shows up to three.
 const FIRST_METRICS = ["temperature", "humidity", "vpd", "ec", "ph", "co2", "water_temp"];
 // On an open field the soil and the weather come first.
-const FIRST_METRICS_OPEN_FIELD = ["soil_moisture", "temperature", "humidity", "rainfall", "soil_temp", "wind_speed"];
+const FIRST_METRICS_OPEN_FIELD = ["water_level", "distance", "soil_moisture", "temperature", "humidity", "rainfall", "soil_temp", "wind_speed"];
+// Never a headline: the device's own state, not the field's.
+const NOT_HEADLINE = new Set(["battery"]);
 // Card labels are short so three fit side by side on a phone.
 const SHORT_LABEL: Record<string, Bi> = {
   temperature: { en: "Air temp", id: "Suhu udara" },
@@ -35,6 +37,8 @@ const SHORT_LABEL: Record<string, Bi> = {
   soil_temp: { en: "Soil temp", id: "Suhu tanah" },
   rainfall: { en: "Rainfall", id: "Hujan" },
   wind_speed: { en: "Wind", id: "Angin" },
+  distance: { en: "Distance", id: "Jarak" },
+  water_level: { en: "Water level", id: "Muka air" },
 };
 
 /** A reading's card label in the given language (the edge library's own label otherwise). */
@@ -52,7 +56,10 @@ async function siteLive(site: EdgeSite): Promise<SiteLive> {
     byMetric.set(r.metric, [...(byMetric.get(r.metric) ?? []), r.value]);
   }
   const order = site.kind === "open-field" ? FIRST_METRICS_OPEN_FIELD : FIRST_METRICS;
-  const readings = order.filter((m) => byMetric.has(m))
+  // The usual readings first, then whatever else the site measures (a water level
+  // recorder's distance, a sensor added later), so a card is never left with one figure.
+  const others = [...byMetric.keys()].filter((m) => !order.includes(m) && !NOT_HEADLINE.has(m)).sort();
+  const readings = [...order.filter((m) => byMetric.has(m)), ...others]
     .slice(0, 3)
     .map((metric) => {
       const values = byMetric.get(metric)!;
@@ -106,9 +113,8 @@ function sampleData(): LauncherData {
         online: true,
         sensors: 2,
         readings: [
-          { metric: "soil_moisture", label: "Soil moisture", unit: "%", decimals: 0, value: 34 },
+          { metric: "distance", label: "Distance", unit: "cm", decimals: 1, value: 142.6 },
           { metric: "temperature", label: "Air temp", unit: "°C", decimals: 1, value: 31.2 },
-          { metric: "rainfall", label: "Rainfall", unit: "mm", decimals: 1, value: 0.4 },
         ],
       },
     ],

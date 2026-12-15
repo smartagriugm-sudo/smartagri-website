@@ -109,6 +109,7 @@ import { Route as IndoorFarmingDashboardRoomsRouteImport } from './routes/indoor
 import { Route as IndoorFarmingDashboardSensorsRouteImport } from './routes/indoor-farming_.dashboard.sensors'
 import { Route as IndoorFarmingDashboardFieldIndexRouteImport } from './routes/indoor-farming_.dashboard.field.index'
 import { Route as IndoorFarmingDashboardFieldActuatorsRouteImport } from './routes/indoor-farming_.dashboard.field.actuators'
+import { Route as IndoorFarmingDashboardFieldDataRouteImport } from './routes/indoor-farming_.dashboard.field.data'
 import { Route as IndoorFarmingDashboardFieldManageRouteImport } from './routes/indoor-farming_.dashboard.field.manage'
 import { Route as IndoorFarmingDashboardFieldSensorsRouteImport } from './routes/indoor-farming_.dashboard.field.sensors'
 import { Route as IndoorFarmingDashboardFieldTrendsRouteImport } from './routes/indoor-farming_.dashboard.field.trends'
@@ -627,6 +628,12 @@ const IndoorFarmingDashboardFieldActuatorsRoute =
     path: '/actuators',
     getParentRoute: () => IndoorFarmingDashboardFieldRoute,
   } as any)
+const IndoorFarmingDashboardFieldDataRoute =
+  IndoorFarmingDashboardFieldDataRouteImport.update({
+    id: '/data',
+    path: '/data',
+    getParentRoute: () => IndoorFarmingDashboardFieldRoute,
+  } as any)
 const IndoorFarmingDashboardFieldManageRoute =
   IndoorFarmingDashboardFieldManageRouteImport.update({
     id: '/manage',
@@ -751,6 +758,7 @@ export interface FileRoutesByFullPath {
   '/erp/stock/': typeof ErpStockIndexRoute
   '/indoor-farming/dashboard/': typeof IndoorFarmingDashboardIndexRoute
   '/indoor-farming/dashboard/field/actuators': typeof IndoorFarmingDashboardFieldActuatorsRoute
+  '/indoor-farming/dashboard/field/data': typeof IndoorFarmingDashboardFieldDataRoute
   '/indoor-farming/dashboard/field/manage': typeof IndoorFarmingDashboardFieldManageRoute
   '/indoor-farming/dashboard/field/sensors': typeof IndoorFarmingDashboardFieldSensorsRoute
   '/indoor-farming/dashboard/field/trends': typeof IndoorFarmingDashboardFieldTrendsRoute
@@ -852,6 +860,7 @@ export interface FileRoutesByTo {
   '/erp/stock': typeof ErpStockIndexRoute
   '/indoor-farming/dashboard': typeof IndoorFarmingDashboardIndexRoute
   '/indoor-farming/dashboard/field/actuators': typeof IndoorFarmingDashboardFieldActuatorsRoute
+  '/indoor-farming/dashboard/field/data': typeof IndoorFarmingDashboardFieldDataRoute
   '/indoor-farming/dashboard/field/manage': typeof IndoorFarmingDashboardFieldManageRoute
   '/indoor-farming/dashboard/field/sensors': typeof IndoorFarmingDashboardFieldSensorsRoute
   '/indoor-farming/dashboard/field/trends': typeof IndoorFarmingDashboardFieldTrendsRoute
@@ -959,6 +968,7 @@ export interface FileRoutesById {
   '/erp/stock/': typeof ErpStockIndexRoute
   '/indoor-farming_/dashboard/': typeof IndoorFarmingDashboardIndexRoute
   '/indoor-farming_/dashboard/field/actuators': typeof IndoorFarmingDashboardFieldActuatorsRoute
+  '/indoor-farming_/dashboard/field/data': typeof IndoorFarmingDashboardFieldDataRoute
   '/indoor-farming_/dashboard/field/manage': typeof IndoorFarmingDashboardFieldManageRoute
   '/indoor-farming_/dashboard/field/sensors': typeof IndoorFarmingDashboardFieldSensorsRoute
   '/indoor-farming_/dashboard/field/trends': typeof IndoorFarmingDashboardFieldTrendsRoute
@@ -1067,6 +1077,7 @@ export interface FileRouteTypes {
     | '/erp/stock/'
     | '/indoor-farming/dashboard/'
     | '/indoor-farming/dashboard/field/actuators'
+    | '/indoor-farming/dashboard/field/data'
     | '/indoor-farming/dashboard/field/manage'
     | '/indoor-farming/dashboard/field/sensors'
     | '/indoor-farming/dashboard/field/trends'
@@ -1168,6 +1179,7 @@ export interface FileRouteTypes {
     | '/erp/stock'
     | '/indoor-farming/dashboard'
     | '/indoor-farming/dashboard/field/actuators'
+    | '/indoor-farming/dashboard/field/data'
     | '/indoor-farming/dashboard/field/manage'
     | '/indoor-farming/dashboard/field/sensors'
     | '/indoor-farming/dashboard/field/trends'
@@ -1274,6 +1286,7 @@ export interface FileRouteTypes {
     | '/erp/stock/'
     | '/indoor-farming_/dashboard/'
     | '/indoor-farming_/dashboard/field/actuators'
+    | '/indoor-farming_/dashboard/field/data'
     | '/indoor-farming_/dashboard/field/manage'
     | '/indoor-farming_/dashboard/field/sensors'
     | '/indoor-farming_/dashboard/field/trends'
@@ -2032,6 +2045,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndoorFarmingDashboardFieldActuatorsRouteImport
       parentRoute: typeof IndoorFarmingDashboardFieldRoute
     }
+    '/indoor-farming_/dashboard/field/data': {
+      id: '/indoor-farming_/dashboard/field/data'
+      path: '/data'
+      fullPath: '/indoor-farming/dashboard/field/data'
+      preLoaderRoute: typeof IndoorFarmingDashboardFieldDataRouteImport
+      parentRoute: typeof IndoorFarmingDashboardFieldRoute
+    }
     '/indoor-farming_/dashboard/field/manage': {
       id: '/indoor-farming_/dashboard/field/manage'
       path: '/manage'
@@ -2180,6 +2200,7 @@ const ErpRouteWithChildren = ErpRoute._addFileChildren(ErpRouteChildren)
 
 interface IndoorFarmingDashboardFieldRouteChildren {
   IndoorFarmingDashboardFieldActuatorsRoute: typeof IndoorFarmingDashboardFieldActuatorsRoute
+  IndoorFarmingDashboardFieldDataRoute: typeof IndoorFarmingDashboardFieldDataRoute
   IndoorFarmingDashboardFieldManageRoute: typeof IndoorFarmingDashboardFieldManageRoute
   IndoorFarmingDashboardFieldSensorsRoute: typeof IndoorFarmingDashboardFieldSensorsRoute
   IndoorFarmingDashboardFieldTrendsRoute: typeof IndoorFarmingDashboardFieldTrendsRoute
@@ -2190,6 +2211,7 @@ const IndoorFarmingDashboardFieldRouteChildren: IndoorFarmingDashboardFieldRoute
   {
     IndoorFarmingDashboardFieldActuatorsRoute:
       IndoorFarmingDashboardFieldActuatorsRoute,
+    IndoorFarmingDashboardFieldDataRoute: IndoorFarmingDashboardFieldDataRoute,
     IndoorFarmingDashboardFieldManageRoute:
       IndoorFarmingDashboardFieldManageRoute,
     IndoorFarmingDashboardFieldSensorsRoute:

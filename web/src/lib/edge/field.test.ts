@@ -99,3 +99,20 @@ describe("site summaries", () => {
     expect(seriesStats([{ t: "", v: 2, lo: 1, hi: 3 }, { t: "", v: 4, lo: 4, hi: 6 }])).toEqual({ last: 4, min: 2, max: 4, mean: 3 });
   });
 });
+
+describe("headline readings beyond the usual list", () => {
+  it("shows a water level recorder's distance, but never a battery", () => {
+    const dev = (id: string, metrics: string[]) => ({ id, site_id: "s", source_id: id, name: id, kind: "other", zone: "", metrics, last_seen_at: null });
+    const snap = {
+      devices: [dev("a", ["distance", "battery"]), dev("b", ["temperature"])],
+      latest: [
+        { device_id: "a", metric: "distance", ts: "2026-12-15T08:00:00Z", value: 142.6 },
+        { device_id: "a", metric: "battery", ts: "2026-12-15T08:00:00Z", value: 3.9 },
+        { device_id: "b", metric: "temperature", ts: "2026-12-15T08:00:00Z", value: 34.4 },
+      ],
+      actuators: [],
+    };
+    expect(headlineReadings(snap).map((h) => h.metric)).toEqual(["temperature", "distance"]);
+    expect(metricMeta("distance").unit).toBe("cm");
+  });
+});

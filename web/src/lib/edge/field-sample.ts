@@ -9,15 +9,25 @@ export function sampleSites(now: number): EdgeSite[] {
   return [
     { id: "sample-lab", code: "sgh-lab", name: "SGH Lab (sample)", location: "Sample data for development", interval_s: 600, last_seen_at: iso(now, 5) },
     { id: "sample-grabag", code: "sgh-grabag", name: "SGH Grabag (sample)", location: "Grabag, Magelang", interval_s: 600, last_seen_at: iso(now, 48) },
+    { id: "sample-awlr", code: "awlr-sample", name: "AWLR (sample)", kind: "open-field", location: "Sample water level recorder", interval_s: 600, last_seen_at: iso(now, 6) },
   ];
 }
 
 const BASE: Record<string, number> = {
   temperature: 27.3, humidity: 56, co2: 513, vpd: 1.81, battery: 9.34,
-  water_temp: 24.6, ph: 6.12, ec: 1.84, wind_speed: 1.9, pressure: 1008.4,
+  water_temp: 24.6, ph: 6.12, ec: 1.84, wind_speed: 1.9, pressure: 1008.4, distance: 142.6,
 };
 
 export function sampleSnapshot(siteId: string, now: number): SiteSnapshot {
+  // The open-field sample is a water level recorder: an ultrasonic distance and the air.
+  if (siteId === "sample-awlr") {
+    const devices = [
+      { id: `${siteId}-1`, site_id: siteId, source_id: "awlr-1", name: "AWLR 1", kind: "other", zone: "Saluran", metrics: ["distance"], last_seen_at: iso(now, 6) },
+      { id: `${siteId}-2`, site_id: siteId, source_id: "awlr-2", name: "AWLR 2", kind: "other", zone: "Saluran", metrics: ["temperature"], last_seen_at: iso(now, 6) },
+    ];
+    const latest = devices.flatMap((d) => d.metrics.map((metric) => ({ device_id: d.id, metric, ts: d.last_seen_at, value: BASE[metric] ?? 1 })));
+    return { devices, latest, actuators: [] };
+  }
   const devices = [
     { id: `${siteId}-engrow`, site_id: siteId, source_id: "engrow-1", name: "Engrow Lab 1", kind: "engrow", zone: "Bay A", metrics: ["temperature", "humidity", "co2", "vpd", "battery"], last_seen_at: iso(now, 14) },
     { id: `${siteId}-nutri`, site_id: siteId, source_id: "nutrigrow-1", name: "Nutrigrow tank", kind: "nutrigrow", zone: "Bay A", metrics: ["water_temp", "ph", "ec"], last_seen_at: iso(now, 16) },
