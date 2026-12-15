@@ -3,7 +3,7 @@ import { Link, Outlet, createFileRoute, useRouterState } from "@tanstack/react-r
 import { ArrowRight } from "lucide-react";
 import { ScreenHeading } from "../components/dashboard/AppShell";
 import { useFieldData } from "../components/greenhouse/FieldData";
-import { Loading, Notice, SiteBar } from "../components/greenhouse/parts";
+import { Notice, SectionSkeleton, SiteBar, SiteBarSkeleton } from "../components/greenhouse/parts";
 import { DataError } from "../components/agrosphere/DataError";
 import { greenhouseSection } from "../components/greenhouse/nav";
 import { greenhouseNavCopy } from "../components/greenhouse/parts";
@@ -89,7 +89,12 @@ function FieldFrame() {
         </div>
       )}
       {sites === null ? (
-        error ? null : <Loading />
+        error ? null : (
+          <>
+            <SiteBarSkeleton />
+            <SectionSkeleton />
+          </>
+        )
       ) : sites.length === 0 ? (
         error ? null : (
         <Notice>{t({ en: "No field site is shared with this account yet. Ask a smartagri lab admin to give your account access to your site.", id: "Belum ada lokasi lapangan yang dibagikan ke akun ini. Minta admin lab smartagri memberi akun Anda akses ke lokasi Anda." })}</Notice>
@@ -106,7 +111,7 @@ function FieldFrame() {
               <Outlet />
             )
           ) : error ? null : (
-            <Loading />
+            <SectionSkeleton />
           )}
         </>
       )}
