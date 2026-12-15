@@ -1,13 +1,13 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { AlertTriangle, ArrowRight, CheckCircle2 } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
-import { body } from "../lib/fonts";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { body, display } from "../lib/fonts";
 import { Panel } from "../components/dashboard/parts";
 import { useSiteData } from "../components/greenhouse/FieldData";
-import { BAD, GOOD, WARN, ReadingTile, SeriesChart, StatTile, agoText, deviceState, metricLabel, modeLabel } from "../components/greenhouse/parts";
+import { BAD, GOOD, WARN, ReadingTile, SeriesChart, agoText, deviceState, metricLabel, modeLabel } from "../components/greenhouse/parts";
 import { headLang, useLang, useT } from "../lib/i18n";
 import { FIELD_BASE } from "../components/greenhouse/nav";
-import { headlineReadings, siteOnline, summarize } from "../lib/edge/field";
+import { deviceFresh, headlineReadings, siteOnline, summarize } from "../lib/edge/field";
 
 export const Route = createFileRoute("/indoor-farming_/dashboard/field/")({
   component: GreenhouseOverview,
@@ -43,28 +43,33 @@ function GreenhouseOverview() {
         ),
     });
 
+  // The site's status and last push live in the header above; these are the counts
+  // behind it, in one strip. A site without relays (most open fields) has no relay column.
+  const stats: { label: string; value: string; note: string; tone?: string }[] = [
+    {
+      label: t({ en: "Sensors reporting", id: "Sensor mengirim" }),
+      value: `${sum.reporting} ${t({ en: "of", id: "dari" })} ${sum.devices}`,
+      tone: sum.silent.length ? BAD : undefined,
+      note: sum.silent.length ? `${sum.silent.length} ${t({ en: "silent", id: "diam" })}` : t({ en: "All reporting", id: "Semua mengirim" }),
+    },
+    ...(sum.actuators
+      ? [
+          {
+            label: t({ en: "Actuators on", id: "Aktuator nyala" }),
+            value: `${sum.on} ${t({ en: "of", id: "dari" })} ${sum.actuators}`,
+            note: sum.relaysOffline.length ? `${sum.relaysOffline.length} relay offline` : t({ en: "All relays online", id: "Semua relay online" }),
+          },
+        ]
+      : []),
+    {
+      label: t({ en: "Newest reading", id: "Bacaan terbaru" }),
+      value: sum.newest ? since(sum.newest) : t({ en: "None", id: "Belum ada" }),
+      note: t({ en: "10-minute averages", id: "Rata-rata 10 menit" }),
+    },
+  ];
+
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatTile label="Edge PC" value={online ? "Online" : "Offline"} tone={online ? GOOD : BAD} note={`${t({ en: "Last push", id: "Kiriman terakhir" })} ${since(site.last_seen_at)}`} />
-        <StatTile
-          label={t({ en: "Sensors reporting", id: "Sensor mengirim" })}
-          value={`${sum.reporting} ${t({ en: "of", id: "dari" })} ${sum.devices}`}
-          tone={sum.silent.length ? BAD : undefined}
-          note={sum.silent.length ? `${sum.silent.length} ${t({ en: "silent", id: "diam" })}` : t({ en: "All reporting", id: "Semua mengirim" })}
-        />
-        <StatTile
-          label={t({ en: "Actuators on", id: "Aktuator nyala" })}
-          value={`${sum.on} ${t({ en: "of", id: "dari" })} ${sum.actuators}`}
-          note={sum.relaysOffline.length ? `${sum.relaysOffline.length} relay offline` : t({ en: "All relays online", id: "Semua relay online" })}
-        />
-        <StatTile
-          label={t({ en: "Newest reading", id: "Bacaan terbaru" })}
-          value={sum.newest ? since(sum.newest) : t({ en: "None", id: "Belum ada" })}
-          note={t({ en: "10-minute averages", id: "Rata-rata 10 menit" })}
-        />
-      </div>
-
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
         <Panel
           title={t({ en: "Current conditions", id: "Kondisi terkini" })}
@@ -76,9 +81,18 @@ function GreenhouseOverview() {
               {t({ en: "No readings yet.", id: "Belum ada bacaan." })}
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 2xl:grid-cols-4">
               {headlines.map((h) => (
-                <ReadingTile key={h.metric} device={h.device.id} metric={h.metric} value={h.value} caption={h.device.name || h.device.source_id} />
+                <ReadingTile
+                  key={h.metric}
+                  large
+                  device={h.device.id}
+                  metric={h.metric}
+                  value={h.value}
+                  ts={h.ts}
+                  stale={!deviceFresh(h.ts, now)}
+                  caption={h.device.name || h.device.source_id}
+                />
               ))}
             </div>
           )}
@@ -88,7 +102,9 @@ function GreenhouseOverview() {
           {attention.length === 0 ? (
             <div className="flex items-start gap-2 text-[13px] text-neutral-600" style={body}>
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: GOOD }} />
-              {t({ en: "Every sensor is reporting and every relay is online.", id: "Semua sensor mengirim data dan semua relay online." })}
+              {sum.actuators
+                ? t({ en: "Every sensor is reporting and every relay is online.", id: "Semua sensor mengirim data dan semua relay online." })
+                : t({ en: "Every sensor is reporting.", id: "Semua sensor mengirim data." })}
             </div>
           ) : (
             <ul className="flex flex-col gap-2.5">
@@ -101,6 +117,25 @@ function GreenhouseOverview() {
             </ul>
           )}
         </Panel>
+      </div>
+
+      <div
+        className="grid grid-cols-1 divide-y divide-[#0B6477]/10 rounded-2xl border border-[#0B6477]/10 bg-white sm:divide-x sm:divide-y-0 sm:[grid-template-columns:repeat(var(--cols),minmax(0,1fr))]"
+        style={{ "--cols": stats.length } as CSSProperties}
+      >
+        {stats.map((s) => (
+          <div key={s.label} className="min-w-0 px-4 py-3.5 sm:px-5">
+            <div className="text-[12px] text-[#4F6B73]" style={body}>
+              {s.label}
+            </div>
+            <div className="mt-1 text-[20px] font-semibold tracking-[-0.02em] tabular-nums" style={{ ...display, color: s.tone ?? "#171717" }}>
+              {s.value}
+            </div>
+            <div className="mt-0.5 truncate text-[12px] text-[#4F6B73]" style={body}>
+              {s.note}
+            </div>
+          </div>
+        ))}
       </div>
 
       {main && (

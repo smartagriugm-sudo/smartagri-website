@@ -337,9 +337,16 @@ export function DashboardMobileNav({ app, activeTo }: { app: DashboardApp; activ
           aria-label={t({ en: "agrosphere, all dashboards", id: "agrosphere, semua dashboard" })}
           className="flex min-h-[44px] min-w-0 items-center gap-2"
         >
-          <img src={A.agrosphereIcon} alt="" className="h-6 w-6 shrink-0" />
-          <span className="truncate text-[14px] font-semibold tracking-[-0.02em] text-neutral-900" style={display}>
-            agrosphere <span className="font-medium text-[#0B6477]">{brand.label}</span>
+          <img src={A.agrosphereIcon} alt="" className="h-7 w-7 shrink-0" />
+          {/* Two lines, as in the sidebar, so the kind is never cut off beside the Menu button. */}
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate text-[14px] font-semibold tracking-[-0.02em] text-neutral-900" style={display}>
+              agrosphere
+            </span>
+            <span className="flex min-h-[15px] items-center gap-1 truncate text-[12px] font-medium text-[#0B6477]" style={body}>
+              {brand.kind && <KindIcon kind={brand.kind} className="h-3.5 w-3.5 shrink-0" />}
+              {brand.label}
+            </span>
           </span>
         </Link>
         <div className="flex shrink-0 items-center gap-1">
