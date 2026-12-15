@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   MapPin,
@@ -489,7 +489,6 @@ function DemoStrip() {
 // them side by side as one strip instead of stretching a tall card across the page.
 function CardShell({
   href,
-  label,
   head,
   body,
   foot,
@@ -497,7 +496,6 @@ function CardShell({
   row = false,
 }: {
   href: string;
-  label: string;
   head: ReactNode;
   body: ReactNode;
   foot: ReactNode;
@@ -515,7 +513,6 @@ function CardShell({
   return (
     <a
       href={publicHref}
-      aria-label={label}
       className={`group relative flex h-full flex-col rounded-[22px] border p-6 ${
         row
           ? "min-h-[150px] lg:flex-row lg:items-center lg:gap-10"
@@ -602,10 +599,6 @@ function SiteCard({
   return (
     <CardShell
       href={href}
-      label={t({
-        en: `Open ${card.name} (${info.name})`,
-        id: `Buka ${card.name} (${info.name})`,
-      })}
       tone="mint"
       row={row}
       head={
@@ -617,23 +610,19 @@ function SiteCard({
             aside={
               live && (
                 <span
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-full px-2.5 py-1 text-[12px] font-medium ${online ? "bg-white text-[#0B6477]" : "bg-white/70 text-neutral-500"}`}
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-2.5 py-1 text-[12px] font-medium ${online ? "text-[#0B6477]" : "text-[#C4342F]"}`}
                 >
-                  <span className="relative flex h-2 w-2">
-                    {online && (
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#45DFB1] opacity-70 motion-reduce:hidden" />
-                    )}
-                    <span
-                      className={`relative inline-flex h-2 w-2 rounded-full ${online ? "bg-[#14919B]" : "bg-neutral-400"}`}
-                    />
-                  </span>
+                  <span
+                    className={`inline-flex h-2 w-2 rounded-full ${online ? "bg-[#14919B]" : "bg-[#C4342F]"}`}
+                    aria-hidden="true"
+                  />
                   {online ? t({ en: "Live", id: "Aktif" }) : "Offline"}
                 </span>
               )
             }
           />
           {live?.site.location && (
-            <p className="mt-1 flex items-center gap-1 text-[13px] text-neutral-500">
+            <p className="mt-1 flex items-center gap-1 text-[13px] text-[#4F6B73]">
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
               {live.site.location}
             </p>
@@ -644,22 +633,23 @@ function SiteCard({
         loading ? (
           <FigureSkeleton count={3} />
         ) : live && live.readings.length ? (
-          <dl className="mt-6 grid grid-cols-3 gap-3">
+          // One white strip split by hairlines, not a tile per reading inside the card.
+          <dl
+            className="mt-6 grid divide-x divide-[#0B6477]/10 rounded-2xl bg-white/85 transition-colors group-hover:bg-white"
+            style={{ gridTemplateColumns: `repeat(${live.readings.length}, minmax(0, 1fr))` }}
+          >
             {live.readings.map((r) => (
-              <div
-                key={r.metric}
-                className="rounded-2xl bg-white/80 px-3 py-3 transition-colors group-hover:bg-white"
-              >
-                <dt className="truncate text-[12px] text-neutral-600">
+              <div key={r.metric} className="min-w-0 px-3 py-3 sm:px-4">
+                <dt className="truncate text-[12px] text-[#4F6B73]">
                   {readingLabel(r, lang)}
                 </dt>
                 <dd
                   className="mt-1 text-[26px] font-medium leading-none tracking-[-0.02em] text-neutral-900 tabular-nums"
                   style={display}
                 >
-                  <CountUp value={r.value} decimals={r.decimals} />
+                  {formatNumber(r.value, r.decimals, lang)}
                   {r.unit && (
-                    <span className="ml-0.5 text-[13px] font-normal text-neutral-500">
+                    <span className="ml-0.5 text-[13px] font-normal text-[#4F6B73]">
                       {r.unit}
                     </span>
                   )}
@@ -677,7 +667,7 @@ function SiteCard({
         <div className="flex flex-wrap items-end justify-between gap-2">
           <OpenLine text={t({ en: "Open site", id: "Buka lokasi" })} />
           {live && (
-            <span className="pb-0.5 text-[12px] text-neutral-500">
+            <span className="pb-0.5 text-[12px] text-[#4F6B73]">
               {live.site.last_seen_at
                 ? t({
                     en: `Last reading ${agoText(live.site.last_seen_at, lang)}`,
@@ -711,7 +701,6 @@ function PlantFactoryCard({
   return (
     <CardShell
       href={info.to}
-      label={t({ en: "Open Plant Factory", id: "Buka Plant Factory" })}
       row={row}
       head={
         <CardHead
@@ -763,7 +752,6 @@ function AddSiteCard({ site, row }: { site: SiteKind; row: boolean }) {
   return (
     <CardShell
       href="/indoor-farming/dashboard/field/manage"
-      label={t({ en: `Add a ${info.name} site`, id: `Tambah lokasi ${info.name}` })}
       row={row}
       head={
         <CardHead
@@ -800,7 +788,6 @@ function IndoorCard({ row }: { row: boolean }) {
   return (
     <CardShell
       href={info.to}
-      label={t({ en: "Open Indoor Farming", id: "Buka Indoor Farming" })}
       row={row}
       head={
         <CardHead
@@ -844,17 +831,18 @@ function Figure({
   const lang = useLang();
   return (
     <div>
-      <dt className="text-[12px] text-neutral-500">{label}</dt>
+      <dt className="text-[12px] text-[#4F6B73]">{label}</dt>
       <dd
         className={`mt-1 text-[30px] font-medium leading-none tracking-[-0.025em] tabular-nums ${warn ? "text-[#C4342F]" : "text-neutral-900"}`}
         style={display}
       >
         {value === null ? (
-          <span className="text-neutral-300">
-            {lang === "id" ? "t/a" : "n/a"}
+          // Not known (monitoring is not installed): a short dash, not a figure-sized word.
+          <span className="text-[18px] text-[#4F6B73]" title={lang === "id" ? "Tidak tersedia" : "Not available"}>
+            –
           </span>
         ) : (
-          <CountUp value={value} decimals={0} />
+          formatNumber(value, 0, lang)
         )}
       </dd>
     </div>
@@ -863,38 +851,13 @@ function Figure({
 
 /* ------------------------------------------------------------------ bits */
 
-// Figures count up once when they first arrive, then change in place.
-function CountUp({ value, decimals }: { value: number; decimals: number }) {
-  const reduced = useReducedMotion();
-  const lang = useLang();
-  const [shown, setShown] = useState(reduced ? value : 0);
-  const from = useRef(reduced ? value : 0);
-  useEffect(() => {
-    if (reduced) {
-      setShown(value);
-      return;
-    }
-    const start = performance.now();
-    const a = from.current;
-    let frame = 0;
-    const step = (t: number) => {
-      const k = Math.min(1, (t - start) / 900);
-      const eased = 1 - Math.pow(1 - k, 3);
-      setShown(a + (value - a) * eased);
-      if (k < 1) frame = requestAnimationFrame(step);
-      else from.current = value;
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [value, reduced]);
-  return (
-    <>
-      {shown.toLocaleString(localeOf(lang), {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
-      })}
-    </>
-  );
+// Figures as they are: a reading that counts up from zero would show values the
+// sensor never measured.
+function formatNumber(value: number, decimals: number, lang: Lang): string {
+  return value.toLocaleString(localeOf(lang), {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
 }
 
 function Freshness({ at }: { at: number }) {
