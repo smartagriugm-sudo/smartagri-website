@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { body } from "../lib/fonts";
 import { Panel, Pill } from "../components/dashboard/parts";
 import { useSiteData } from "../components/greenhouse/FieldData";
-import { Notice, SeriesChart, metricLabel, rangeLabel } from "../components/greenhouse/parts";
+import { Notice, SeriesChart, metricLabel, metricLabelUnit, rangeLabel } from "../components/greenhouse/parts";
 import { headLang, useLang, useT } from "../lib/i18n";
 import { RANGES, type RangeKey } from "../lib/edge/field";
 
@@ -62,7 +62,7 @@ function GreenhouseTrends() {
       </div>
     )}
     <Panel
-      title={`${metricLabel(metric, lang)} · ${device.name || device.source_id}`}
+      title={`${metricLabelUnit(metric, lang)} · ${device.name || device.source_id}`}
       action={
         <div className="flex gap-1.5">
           {RANGES.map((r) => (
