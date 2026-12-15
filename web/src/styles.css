@@ -193,9 +193,18 @@ body {
 .auth-fade-rise {
   animation: auth-fade-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+/* The agrosphere launcher: its panel and cards settle into place, visible from the
+   first paint (no fade), short because the page is opened every day. */
+@keyframes agro-rise {
+  from { transform: translateY(8px); }
+}
+.agro-rise {
+  animation: agro-rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 @media (prefers-reduced-motion: reduce) {
   .auth-rise,
-  .auth-fade-rise {
+  .auth-fade-rise,
+  .agro-rise {
     animation: none;
   }
 }

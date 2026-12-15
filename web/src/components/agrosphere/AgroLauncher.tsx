@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
-import { motion } from "framer-motion";
 import {
   ArrowRight,
   MapPin,
@@ -38,7 +37,6 @@ import {
 // instead of an icon and a description. What shows comes from agro_my_apps(),
 // so it always matches what the database lets the account read.
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 const appInfo = (a: AgroApp, lang: Lang) =>
   agroAppsFor(lang).find((x) => x.app === a)!;
 
@@ -286,18 +284,14 @@ export default function AgroLauncher() {
       <AgroHeader />
 
       <div className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-14 sm:px-6">
-        {/* Title panel: the greeting, the screen's question answered in one line, and
-            the agrosphere mark from the sign-in page, still turning with the pointer. */}
-        <motion.section
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: EASE }}
-          className="agro-on-dark relative overflow-hidden rounded-[28px] bg-[#08313A] px-6 py-9 sm:px-10 sm:py-12 lg:min-h-[300px]"
-        >
+        {/* Title panel: the greeting, a title sized for an app screen, and the screen's
+            question answered in one line, read first; the agrosphere mark from the
+            sign-in page, still turning with the pointer. Visible from the first paint. */}
+        <section className="agro-on-dark agro-rise relative overflow-hidden rounded-[28px] bg-[#08313A] px-6 py-7 sm:px-10 sm:py-9">
           <div className="absolute inset-0 hidden md:block">
             <AgrosphereMark
-              at={{ x: 0.82, y: 0.5 }}
-              size={{ w: 0.2, h: 0.5, max: 150 }}
+              at={{ x: 0.85, y: 0.5 }}
+              size={{ w: 0.16, h: 0.62, max: 120 }}
               dots={false}
             />
           </div>
@@ -307,7 +301,7 @@ export default function AgroLauncher() {
               {firstName ? `, ${firstName}` : ""}
             </p>
             <h1
-              className="mt-3 text-[36px] font-semibold leading-[1.02] tracking-[-0.035em] text-white sm:text-[52px]"
+              className="mt-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] text-white sm:text-[34px]"
               style={display}
             >
               {lang === "id" ? (
@@ -322,10 +316,10 @@ export default function AgroLauncher() {
                 </>
               )}
             </h1>
-            <p className="mt-4 text-[17px] leading-[1.5] text-white/80">
+            <p className="mt-3 text-[18px] leading-[1.45] text-white">
               {finding(cards, data, lang)}
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-white/60">
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-white/60">
               {account?.isAdmin && (
                 <span className="inline-flex items-center gap-1.5 text-[#80ED99]">
                   <ShieldCheck className="h-4 w-4" />
@@ -362,7 +356,7 @@ export default function AgroLauncher() {
               )}
             </div>
           </div>
-        </motion.section>
+        </section>
 
         <section
           className="mt-5"
@@ -395,16 +389,10 @@ export default function AgroLauncher() {
               {cards.map((c, i) => {
                 const row = cardSpans[i] === "lg:col-span-12";
                 return (
-                  <motion.li
+                  <li
                     key={c.key}
-                    className={`${cardSpans[i]} ${cards.length % 2 === 1 && i === cards.length - 1 ? "md:col-span-2" : ""}`}
-                    initial={{ opacity: 0, y: 22 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.6,
-                      ease: EASE,
-                      delay: 0.2 + i * 0.08,
-                    }}
+                    className={`agro-rise ${cardSpans[i]} ${cards.length % 2 === 1 && i === cards.length - 1 ? "md:col-span-2" : ""}`}
+                    style={{ animationDelay: `${0.05 + i * 0.04}s` }}
                   >
                     {c.kind === "plant-factory" ? (
                       <PlantFactoryCard
@@ -427,7 +415,7 @@ export default function AgroLauncher() {
                     ) : (
                       <IndoorCard row={row} />
                     )}
-                  </motion.li>
+                  </li>
                 );
               })}
             </ul>
