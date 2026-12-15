@@ -3,12 +3,14 @@ import { useAuth } from "../../lib/auth/auth";
 import { loadReadings, loadSeries, loadSites, loadSnapshot, type EdgePoint, type EdgeSite, type ReadingRow, type SiteSnapshot } from "../../lib/edge/field";
 import { sampleReadings, sampleSeries, sampleSites, sampleSnapshot } from "../../lib/edge/field-sample";
 
-// Shared state for the Greenhouse sections: which sites this account may read
-// (Row Level Security decides, supabase/edge-sync.sql), the selected one, and its
-// latest snapshot. It lives in the /field layout so switching sections keeps the
-// selected site and does not reload it. The selected site lives in the address
-// (?site=<code>), so a refresh, a shared link, the back button and signing in again
-// all open the same site.
+// Shared state for a field site's dashboard (Greenhouse or Open Field): the sites this
+// account may read (Row Level Security decides, supabase/edge-sync.sql), the one this
+// dashboard is for, and its latest snapshot. It wraps the whole dashboard shell, so the
+// corner of the sidebar can name the site's kind and switching sections does not
+// reload it. The site lives in the address (?site=<code>), chosen on the agrosphere
+// launcher; a dashboard shows that one site only and has no picker of its own. An
+// account with a single site may leave the code out. A code this account may not read
+// (another partner's site, a mistyped link) is never swapped for another site.
 
 // New averages arrive once per 10 minutes; checking every 2 minutes shows them soon after.
 const REFRESH_MS = 120_000;
@@ -23,13 +25,15 @@ type ReadingsLoader = (
 export type FieldData = {
   /** Sign-in is configured, or the development sample stands in for it. */
   available: boolean;
+  /** Why no site is shown, once the sites have loaded: the address names one this
+   *  account may not read, or names none while the account may read several. */
+  siteProblem: "not-found" | "choose" | null;
   sample: boolean;
   /** The account is approved (or there is no account model to wait on). */
   active: boolean;
   isAdmin: boolean;
   sites: EdgeSite[] | null;
   site: EdgeSite | null;
-  selectSite: (id: string) => void;
   snap: SiteSnapshot | null;
   error: string | null;
   now: number;
@@ -46,6 +50,11 @@ export function useFieldData(): FieldData {
   const v = useContext(Ctx);
   if (!v) throw new Error("useFieldData outside FieldDataProvider");
   return v;
+}
+
+/** The field data when inside a field site's dashboard, null elsewhere (the Indoor demo). */
+export function useOptionalFieldData(): FieldData | null {
+  return useContext(Ctx);
 }
 
 /** For sections rendered only once a site and its snapshot are loaded. */
@@ -78,8 +87,10 @@ export function FieldDataProvider({
   const [reloadKey, setReloadKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
-  // The site in the address, or the first one this account may read.
-  const site = sites ? (sites.find((s) => s.code === wantedSite) ?? sites[0] ?? null) : null;
+  // The site in the address; with none, the account's only site.
+  const site = sites ? (wantedSite ? (sites.find((s) => s.code === wantedSite) ?? null) : sites.length === 1 ? sites[0] : null) : null;
+  const siteProblem: FieldData["siteProblem"] =
+    !sites || site ? null : wantedSite ? "not-found" : sites.length > 1 ? "choose" : null;
   const siteId = site?.id ?? null;
   const siteCode = site?.code ?? null;
   useEffect(() => {
@@ -138,13 +149,6 @@ export function FieldDataProvider({
     };
   }, [siteId, sample, reloadKey]);
 
-  const selectSite = useCallback(
-    (id: string) => {
-      const code = sites?.find((s) => s.id === id)?.code;
-      if (code) onSiteChange(code, false);
-    },
-    [sites, onSiteChange],
-  );
   const refresh = useCallback(() => setReloadKey((k) => k + 1), []);
   const series = useCallback<SeriesLoader>(
     async (deviceId, metric, hours, at = Date.now()) =>
@@ -172,7 +176,7 @@ export function FieldDataProvider({
       isAdmin: !!account?.isAdmin,
       sites,
       site,
-      selectSite,
+      siteProblem,
       snap,
       error,
       now,
@@ -181,7 +185,7 @@ export function FieldDataProvider({
       loadSeries: series,
       loadReadings: readings,
     }),
-    [isConfigured, sample, active, account?.isAdmin, sites, site, selectSite, snap, error, now, refreshing, refresh, series, readings],
+    [isConfigured, sample, active, account?.isAdmin, sites, site, siteProblem, snap, error, now, refreshing, refresh, series, readings],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

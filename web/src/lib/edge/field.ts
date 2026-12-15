@@ -77,6 +77,9 @@ const METRIC_META: Record<string, MetricMeta> = {
   solar_radiation: { label: "Solar radiation", unit: "W/m²", decimals: 0, color: "#D69E2E" },
   wind_speed: { label: "Wind speed", unit: "m/s", decimals: 1, color: "#0E9F6E" },
   wind_dir: { label: "Wind direction", unit: "°", decimals: 0, color: "#9CA3AF" },
+  // Water level recorders (AWLR): the ultrasonic sensor's distance to the water, or the level worked out from it.
+  distance: { label: "Distance", unit: "cm", decimals: 1, color: "#0891B2" },
+  water_level: { label: "Water level", unit: "cm", decimals: 1, color: "#1D4ED8" },
 };
 
 export function metricMeta(metric: string): MetricMeta {
@@ -289,7 +292,11 @@ export type Headline = { device: EdgeDevice; metric: string; value: number; ts: 
 export function headlineReadings(snap: SiteSnapshot, limit = 8): Headline[] {
   const latest = latestByKey(snap.latest);
   const out: Headline[] = [];
-  for (const metric of HEADLINE_METRICS) {
+  // The usual readings first, then anything else the site measures (an open field's
+  // soil, a water level recorder's distance), but never a device's own battery.
+  const listed = new Set(snap.devices.flatMap((d) => d.metrics));
+  const others = [...listed].filter((m) => !HEADLINE_METRICS.includes(m) && m !== "battery").sort();
+  for (const metric of [...HEADLINE_METRICS, ...others]) {
     for (const device of snap.devices) {
       if (!device.metrics.includes(metric)) continue;
       const v = latest.get(`${device.id}:${metric}`);

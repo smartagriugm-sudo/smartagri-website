@@ -3,14 +3,9 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
-  Factory,
-  Layers,
   MapPin,
   RefreshCw,
   ShieldCheck,
-  Sprout,
-  Wheat,
-  type LucideIcon,
 } from "lucide-react";
 import { accent, body, display } from "../../lib/fonts";
 import { useAuth } from "../../lib/auth/auth";
@@ -25,6 +20,7 @@ import {
 import { localeOf, useLang, useT, type Lang } from "../../lib/i18n";
 import AgrosphereMark from "../AgrosphereMark";
 import AgroHeader from "./AgroHeader";
+import { KindIcon } from "./KindIcon";
 import { DataError } from "./DataError";
 import { demoHref } from "../../lib/agrosphere-host";
 import {
@@ -544,12 +540,12 @@ function CardShell({
 }
 
 function CardHead({
-  icon: Icon,
+  kind,
   eyebrow,
   title,
   aside,
 }: {
-  icon: LucideIcon;
+  kind: AgroApp;
   eyebrow: string;
   title: string;
   aside?: ReactNode;
@@ -557,8 +553,10 @@ function CardHead({
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
-        <p className="flex items-center gap-1.5 text-[13px] font-medium tracking-[0.03em] text-[#0B6477]">
-          <Icon className="h-4 w-4" aria-hidden="true" />
+        <p className="flex items-center gap-2 text-[13px] font-medium tracking-[0.03em] text-[#0B6477]">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0B6477]/[0.08]">
+            <KindIcon kind={kind} className="h-[18px] w-[18px]" />
+          </span>
           {eyebrow}
         </p>
         <h2
@@ -613,7 +611,7 @@ function SiteCard({
       head={
         <>
           <CardHead
-            icon={openField ? Wheat : Sprout}
+            kind={openField ? "open-field" : "greenhouse"}
             eyebrow={info.name}
             title={card.name}
             aside={
@@ -717,7 +715,7 @@ function PlantFactoryCard({
       row={row}
       head={
         <CardHead
-          icon={Factory}
+          kind="plant-factory"
           eyebrow={t({ en: "Operations", id: "Operasional" })}
           title={info.name}
         />
@@ -769,7 +767,7 @@ function AddSiteCard({ site, row }: { site: SiteKind; row: boolean }) {
       row={row}
       head={
         <CardHead
-          icon={openField ? Wheat : Sprout}
+          kind={openField ? "open-field" : "greenhouse"}
           eyebrow={info.name}
           title={t({
             en: openField ? "No open-field site yet" : "No greenhouse site yet",
@@ -806,7 +804,7 @@ function IndoorCard({ row }: { row: boolean }) {
       row={row}
       head={
         <CardHead
-          icon={Layers}
+          kind="indoor"
           eyebrow={t({ en: "Facility", id: "Fasilitas" })}
           title={info.name}
           aside={

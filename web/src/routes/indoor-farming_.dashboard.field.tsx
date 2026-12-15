@@ -1,53 +1,38 @@
-import { useCallback } from "react";
-import { Link, Outlet, createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { Link, Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 import { ScreenHeading } from "../components/dashboard/AppShell";
-import { FieldDataProvider, useFieldData, type SiteChange } from "../components/greenhouse/FieldData";
+import { useFieldData } from "../components/greenhouse/FieldData";
 import { Loading, Notice, SiteBar } from "../components/greenhouse/parts";
 import { DataError } from "../components/agrosphere/DataError";
 import { greenhouseSection } from "../components/greenhouse/nav";
 import { greenhouseNavCopy } from "../components/greenhouse/parts";
 import { useLang, useT } from "../lib/i18n";
 
-// The Greenhouse dashboard (agrosphere /greenhouse): measured data pushed by each
-// field site's edge PC (supabase/edge-sync.sql). This layout loads the sites the
-// account may read and the selected site's snapshot once; the sections below it
-// (Overview, Sensors, Trends, Actuators, Manage sites) each show one part of it.
+// A field site's dashboard (agrosphere /greenhouse, for Greenhouse and Open Field
+// sites): measured data pushed by the site's edge PC or ESP (supabase/edge-sync.sql).
+// The site's data is loaded once by FieldDataProvider in the dashboard layout; the
+// sections below (Overview, Sensors, Trends, Data, Actuators, Manage sites) each show
+// one part of it. The site is picked on the agrosphere launcher, not here.
 export const Route = createFileRoute("/indoor-farming_/dashboard/field")({
-  // ?site=<code>: the selected site. The launcher links each site this way, and
-  // choosing another site changes it, so the address always names the site shown.
+  // ?site=<code>: the site this dashboard is for. The launcher links each site this way.
   validateSearch: (search: Record<string, unknown>) => ({
     site: typeof search.site === "string" && /^[a-z0-9-]{2,40}$/.test(search.site) ? search.site : undefined,
   }),
-  component: FieldLayout,
+  component: FieldFrame,
 });
-
-function FieldLayout() {
-  const { site } = Route.useSearch();
-  const navigate = useNavigate();
-  // Filling in the site keeps the rest of the address (?device=&metric= on Trends);
-  // choosing another site starts that section afresh, since devices differ per site.
-  const onSiteChange = useCallback<SiteChange>(
-    (code, replace) =>
-      void navigate({
-        to: ".",
-        search: replace ? (prev: Record<string, unknown>) => ({ ...prev, site: code }) : { site: code },
-        replace,
-      } as never),
-    [navigate],
-  );
-  return (
-    <FieldDataProvider wantedSite={site} onSiteChange={onSiteChange}>
-      <FieldFrame />
-    </FieldDataProvider>
-  );
-}
 
 function FieldFrame() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const section = greenhouseSection(pathname);
-  const { available, active, isAdmin, sites, site, snap, error, refresh } = useFieldData();
+  const { available, active, isAdmin, sites, site, siteProblem, snap, error, refresh } = useFieldData();
   const t = useT();
   const copy = greenhouseNavCopy(section, useLang());
+
+  // The tab names the site once it is known ("Trends · AWLR Sewon | agrosphere").
+  useEffect(() => {
+    if (site) document.title = `${copy.label} · ${site.name} | agrosphere`;
+  }, [copy.label, site, pathname]);
 
   const heading = <ScreenHeading title={copy.label} blurb={copy.blurb} />;
 
@@ -109,6 +94,8 @@ function FieldFrame() {
         error ? null : (
         <Notice>{t({ en: "No field site is shared with this account yet. Ask a smartagri lab admin to give your account access to your site.", id: "Belum ada lokasi lapangan yang dibagikan ke akun ini. Minta admin lab smartagri memberi akun Anda akses ke lokasi Anda." })}</Notice>
         )
+      ) : siteProblem ? (
+        <SiteProblem problem={siteProblem} />
       ) : (
         <>
           <SiteBar />
@@ -124,5 +111,39 @@ function FieldFrame() {
         </>
       )}
     </>
+  );
+}
+
+// No site to show: the address names a site this account may not read (or one that
+// does not exist), or names none while the account has several. Either way the
+// launcher is where a site is chosen.
+function SiteProblem({ problem }: { problem: "not-found" | "choose" }) {
+  const t = useT();
+  return (
+    <div className="rounded-2xl border border-[#0B6477]/10 bg-white p-6 sm:p-8">
+      <h2 className="text-[17px] font-semibold tracking-[-0.025em] text-neutral-900">
+        {problem === "not-found"
+          ? t({ en: "This site is not open to your account", id: "Lokasi ini tidak terbuka untuk akun Anda" })
+          : t({ en: "Choose a site first", id: "Pilih lokasi dulu" })}
+      </h2>
+      <p className="mt-2 max-w-[60ch] text-[14px] leading-[1.5] text-neutral-600">
+        {problem === "not-found"
+          ? t({
+              en: "The link names a site that does not exist or was not shared with this account. Your dashboards list every site you may open; ask a smartagri lab admin if one is missing.",
+              id: "Tautan ini menunjuk lokasi yang tidak ada atau tidak dibagikan ke akun ini. Daftar dashboard Anda memuat semua lokasi yang boleh Anda buka; hubungi admin lab smartagri bila ada yang belum muncul.",
+            })
+          : t({
+              en: "Each site has its own dashboard. Pick the one to open from your dashboards.",
+              id: "Setiap lokasi punya dashboard sendiri. Pilih lokasi yang ingin dibuka dari daftar dashboard Anda.",
+            })}
+      </p>
+      <Link
+        to="/agrosphere"
+        className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#45DFB1] px-4 text-[14px] font-medium text-[#0B2A22] transition-colors hover:bg-[#80ED99] lg:min-h-[40px]"
+      >
+        {t({ en: "Your dashboards", id: "Dashboard Anda" })}
+        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </Link>
+    </div>
   );
 }

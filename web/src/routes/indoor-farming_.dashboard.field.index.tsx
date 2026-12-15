@@ -11,7 +11,7 @@ import { headlineReadings, siteOnline, summarize } from "../lib/edge/field";
 
 export const Route = createFileRoute("/indoor-farming_/dashboard/field/")({
   component: GreenhouseOverview,
-  head: ({ matches }) => ({ meta: [{ title: headLang(matches) === "id" ? "Ringkasan · Greenhouse | agrosphere" : "Overview · Greenhouse | agrosphere" }] }),
+  head: ({ matches }) => ({ meta: [{ title: headLang(matches) === "id" ? "Ringkasan | agrosphere" : "Overview | agrosphere" }] }),
 });
 
 function GreenhouseOverview() {

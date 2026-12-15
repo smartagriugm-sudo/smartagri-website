@@ -9,7 +9,7 @@ import { headLang, useT } from "../lib/i18n";
 
 export const Route = createFileRoute("/indoor-farming_/dashboard/field/actuators")({
   component: GreenhouseActuators,
-  head: ({ matches }) => ({ meta: [{ title: headLang(matches) === "id" ? "Aktuator · Greenhouse | agrosphere" : "Actuators · Greenhouse | agrosphere" }] }),
+  head: ({ matches }) => ({ meta: [{ title: headLang(matches) === "id" ? "Aktuator | agrosphere" : "Actuators | agrosphere" }] }),
 });
 
 function GreenhouseActuators() {

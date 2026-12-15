@@ -1,4 +1,4 @@
-import { Activity, Gauge, Power, Radio, Settings2, type LucideIcon } from "lucide-react";
+import { Activity, Gauge, Power, Radio, Settings2, Table2, type LucideIcon } from "lucide-react";
 
 // The Greenhouse dashboard (agrosphere /greenhouse): measured data from each field
 // site's edge PC. It has its own sections, separate from the Indoor demo's screens.
@@ -20,7 +20,7 @@ export const GREENHOUSE_NAV: GreenhouseNavItem[] = [
     label: "Overview",
     icon: Gauge,
     to: FIELD_BASE,
-    blurb: "The selected site right now: whether it is reporting, its latest conditions, and anything that needs a look.",
+    blurb: "This site right now: whether it is reporting, its latest conditions, and anything that needs a look.",
   },
   {
     label: "Sensors",
@@ -32,7 +32,13 @@ export const GREENHOUSE_NAV: GreenhouseNavItem[] = [
     label: "Trends",
     icon: Activity,
     to: `${FIELD_BASE}/trends`,
-    blurb: "Any measured value over the last day, week, or month, and every stored reading to download as CSV.",
+    blurb: "Any measured value over the last day, week, or month.",
+  },
+  {
+    label: "Data",
+    icon: Table2,
+    to: `${FIELD_BASE}/data`,
+    blurb: "Every stored reading as a table, newest first, and downloadable as CSV.",
   },
   {
     label: "Actuators",

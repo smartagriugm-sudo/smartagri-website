@@ -1,9 +1,11 @@
-import { Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
+import { useCallback, type ReactNode } from "react";
+import { Outlet, createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { DashboardProvider } from "../lib/dashboard-state";
 import { DashboardShell } from "../components/dashboard/AppShell";
 import AgroGate from "../components/agrosphere/AgroGate";
 import { isGreenhousePath } from "../components/greenhouse/nav";
 import { FIELD_APPS } from "../lib/agrosphere";
+import { FieldDataProvider, type SiteChange } from "../components/greenhouse/FieldData";
 
 // Layout for the dashboard application. Everything under
 // /indoor-farming/dashboard renders inside this shell.
@@ -34,13 +36,32 @@ function DashboardLayout() {
   // partners). Each is checked on its own and has its own menu.
   const app = isGreenhousePath(activeTo) ? "greenhouse" : "indoor";
 
+  const shell = (
+    <DashboardShell app={app} activeTo={activeTo}>
+      <Outlet />
+    </DashboardShell>
+  );
   return (
     <AgroGate app={app === "greenhouse" ? FIELD_APPS : app}>
-      <DashboardProvider>
-        <DashboardShell app={app} activeTo={activeTo}>
-          <Outlet />
-        </DashboardShell>
-      </DashboardProvider>
+      <DashboardProvider>{app === "greenhouse" ? <FieldSite>{shell}</FieldSite> : shell}</DashboardProvider>
     </AgroGate>
+  );
+}
+
+// A field site's dashboard: its data wraps the shell, so the sidebar's corner can say
+// whether the site is a Greenhouse or an Open Field. The site is the address's ?site=.
+function FieldSite({ children }: { children: ReactNode }) {
+  const wanted = useRouterState({ select: (s) => (s.location.search as { site?: unknown }).site });
+  const navigate = useNavigate();
+  // Fills in the code of an account's only site, keeping the rest of the address.
+  const onSiteChange = useCallback<SiteChange>(
+    (code) =>
+      void navigate({ to: ".", search: (prev: Record<string, unknown>) => ({ ...prev, site: code }), replace: true } as never),
+    [navigate],
+  );
+  return (
+    <FieldDataProvider wantedSite={typeof wanted === "string" ? wanted : undefined} onSiteChange={onSiteChange}>
+      {children}
+    </FieldDataProvider>
   );
 }

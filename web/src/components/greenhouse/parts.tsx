@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, CircleDot, Loader2, RefreshCw } from "lucide-react";
 import { body, display } from "../../lib/fonts";
-import { Panel, Pill } from "../dashboard/parts";
+import { Panel } from "../dashboard/parts";
 import TrendChart from "../erp/TrendChart";
 import { mergeSeries } from "../../lib/pf/conditions";
 import { niceTicks } from "../../lib/pf/monitoring";
@@ -25,6 +25,7 @@ import {
 import { useFieldData } from "./FieldData";
 import { FIELD_BASE } from "./nav";
 import { DataError } from "../agrosphere/DataError";
+import { KindIcon } from "../agrosphere/KindIcon";
 import { localeOf, useLang, useT, type Lang } from "../../lib/i18n";
 
 export const GOOD = "#0E9F6E";
@@ -57,6 +58,8 @@ const METRIC_LABEL_ID: Record<string, string> = {
   soil_temp: "Suhu tanah",
   rainfall: "Curah hujan",
   solar_radiation: "Radiasi matahari",
+  distance: "Jarak",
+  water_level: "Tinggi muka air",
 };
 
 /** A measured value's name in the reader's language. */
@@ -110,7 +113,7 @@ export function rangeLabel(key: RangeKey, lang: Lang): string {
 const NAV_ID: Record<string, { label: string; blurb: string }> = {
   [FIELD_BASE]: {
     label: "Ringkasan",
-    blurb: "Lokasi terpilih saat ini: apakah masih mengirim data, kondisi terbarunya, dan apa pun yang perlu dicek.",
+    blurb: "Lokasi ini saat ini: apakah masih mengirim data, kondisi terbarunya, dan apa pun yang perlu dicek.",
   },
   [`${FIELD_BASE}/sensors`]: {
     label: "Sensor",
@@ -118,7 +121,11 @@ const NAV_ID: Record<string, { label: string; blurb: string }> = {
   },
   [`${FIELD_BASE}/trends`]: {
     label: "Tren",
-    blurb: "Nilai terukur apa pun selama sehari, seminggu, atau sebulan terakhir, dan semua bacaan tersimpan untuk diunduh sebagai CSV.",
+    blurb: "Nilai terukur apa pun selama sehari, seminggu, atau sebulan terakhir.",
+  },
+  [`${FIELD_BASE}/data`]: {
+    label: "Data",
+    blurb: "Semua bacaan tersimpan dalam bentuk tabel, terbaru di atas, dan bisa diunduh sebagai CSV.",
   },
   [`${FIELD_BASE}/actuators`]: {
     label: "Aktuator",
@@ -174,7 +181,7 @@ export function TrendLink({ device, metric, className, children, title }: { devi
 // The selected site with its edge PC status, shown above every section, and the
 // switcher when the account may read more than one site.
 export function SiteBar() {
-  const { sites, site, selectSite, now, refresh, refreshing, sample } = useFieldData();
+  const { site, now, refresh, refreshing, sample } = useFieldData();
   const t = useT();
   const lang = useLang();
   if (!site) return null;
@@ -187,11 +194,10 @@ export function SiteBar() {
             <h2 className="text-[17px] font-semibold tracking-[-0.025em] text-neutral-900" style={display}>
               {site.name}
             </h2>
-            {site.kind === "open-field" && (
-              <span className="rounded-full bg-[#45DFB1]/20 px-2 py-0.5 text-[11px] font-medium text-[#0B6477]" style={body}>
-                Open Field
-              </span>
-            )}
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#45DFB1]/20 px-2 py-0.5 text-[12px] font-medium text-[#0B6477]" style={body}>
+              <KindIcon kind={site.kind === "open-field" ? "open-field" : "greenhouse"} className="h-3.5 w-3.5" />
+              {site.kind === "open-field" ? "Open Field" : "Greenhouse"}
+            </span>
             {sample && (
               <span className="rounded-full bg-[#B7791F]/12 px-2 py-0.5 text-[11px] font-medium text-[#8A5A12]" style={body}>
                 {t({ en: "Sample data", id: "Data contoh" })}
@@ -224,18 +230,6 @@ export function SiteBar() {
           </button>
         </div>
       </div>
-      {sites && sites.length > 1 && (
-        <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[#0B6477]/8 pt-3">
-          <span className="mr-1 text-[11px] text-neutral-500" style={body}>
-            {t({ en: "Site", id: "Lokasi" })}
-          </span>
-          {sites.map((s) => (
-            <Pill key={s.id} active={s.id === site.id} onClick={() => selectSite(s.id)}>
-              {s.name}
-            </Pill>
-          ))}
-        </div>
-      )}
     </Panel>
   );
 }

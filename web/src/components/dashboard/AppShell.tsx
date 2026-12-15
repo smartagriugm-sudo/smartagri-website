@@ -22,7 +22,9 @@ import { body, display } from "../../lib/fonts";
 import { clockLabel, dashboardNavFor } from "../../lib/indoor-dashboard";
 import { useDashboard } from "../../lib/dashboard-state";
 import { useAuth } from "../../lib/auth/auth";
-import { AGROSPHERE_SIGN_IN } from "../../lib/agrosphere";
+import { AGROSPHERE_SIGN_IN, type AgroApp } from "../../lib/agrosphere";
+import { useOptionalFieldData } from "../greenhouse/FieldData";
+import { KindIcon } from "../agrosphere/KindIcon";
 import { GREENHOUSE_NAV } from "../greenhouse/nav";
 import { greenhouseNavCopy } from "../greenhouse/parts";
 import { useLang, useT } from "../../lib/i18n";
@@ -31,8 +33,15 @@ import LanguageMenu from "../LanguageToggle";
 /** Which agrosphere dashboard this shell frames: the Indoor demo or the measured Greenhouse sites. */
 export type DashboardApp = "indoor" | "greenhouse";
 
-// Product names, the same in both languages.
-const APP_LABEL: Record<DashboardApp, string> = { indoor: "Indoor", greenhouse: "Greenhouse" };
+// The corner's product name, the same in both languages: Indoor Farming, or for a
+// field site its kind (Greenhouse or Open Field), so the corner says which dashboard
+// this is. Empty while a field site is still loading, rather than a wrong guess.
+function useAppLabel(app: DashboardApp): { label: string; kind: AgroApp | null } {
+  const field = useOptionalFieldData();
+  if (app === "indoor") return { label: "Indoor Farming", kind: "indoor" };
+  const kind = field?.site?.kind ?? (field?.site ? "greenhouse" : null);
+  return kind === "open-field" ? { label: "Open Field", kind } : kind ? { label: "Greenhouse", kind } : { label: "", kind: null };
+}
 
 type NavItem = { label: string; icon: LucideIcon; to: string };
 
@@ -72,6 +81,7 @@ export function DashboardSidebar({
   onToggle?: () => void;
 }) {
   const nav = useNav(app);
+  const brand = useAppLabel(app);
   const t = useT();
   return (
     <aside
@@ -90,8 +100,9 @@ export function DashboardSidebar({
               >
                 agrosphere
               </span>
-              <span className="block truncate text-[11px] font-medium text-[#0B6477]" style={body}>
-                {APP_LABEL[app]}
+              <span className="flex min-h-[16px] items-center gap-1 truncate text-[12px] font-medium text-[#0B6477]" style={body}>
+                {brand.kind && <KindIcon kind={brand.kind} className="h-3.5 w-3.5 shrink-0" />}
+                {brand.label}
               </span>
             </span>
           )}
@@ -309,6 +320,7 @@ export function DashboardTopBar() {
 // instead of a scrolling row of pills, so no section hides past the edge.
 export function DashboardMobileNav({ app, activeTo }: { app: DashboardApp; activeTo: string }) {
   const nav = useNav(app);
+  const brand = useAppLabel(app);
   const t = useT();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -327,7 +339,7 @@ export function DashboardMobileNav({ app, activeTo }: { app: DashboardApp; activ
         >
           <img src={A.agrosphereIcon} alt="" className="h-6 w-6 shrink-0" />
           <span className="truncate text-[14px] font-semibold tracking-[-0.02em] text-neutral-900" style={display}>
-            agrosphere <span className="font-medium text-[#0B6477]">{APP_LABEL[app]}</span>
+            agrosphere <span className="font-medium text-[#0B6477]">{brand.label}</span>
           </span>
         </Link>
         <div className="flex shrink-0 items-center gap-1">
@@ -364,6 +376,7 @@ function MobileMenuSheet({
   onClose: () => void;
 }) {
   const t = useT();
+  const brand = useAppLabel(app);
   const { user, account, signOut } = useAuth();
   const [leaving, setLeaving] = useState(false);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -395,7 +408,7 @@ function MobileMenuSheet({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={t({ en: `${APP_LABEL[app]} menu`, id: `Menu ${APP_LABEL[app]}` })}
+      aria-label={t({ en: `${brand.label || "agrosphere"} menu`, id: `Menu ${brand.label || "agrosphere"}` })}
       className="agro-focus fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#F3F7F6] lg:hidden"
       style={body}
     >
@@ -403,7 +416,7 @@ function MobileMenuSheet({
         <span className="flex min-w-0 items-center gap-2">
           <img src={A.agrosphereIcon} alt="" className="h-6 w-6 shrink-0" />
           <span className="truncate text-[15px] font-semibold tracking-[-0.02em] text-neutral-900" style={display}>
-            agrosphere <span className="font-medium text-[#0B6477]">{APP_LABEL[app]}</span>
+            agrosphere <span className="font-medium text-[#0B6477]">{brand.label}</span>
           </span>
         </span>
         <button

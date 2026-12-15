@@ -60,18 +60,14 @@ function number(value: number, decimal: string): string {
   return decimal === "," ? text.replace(".", ",") : text;
 }
 
+export type ReadingsRow = { device: string; ts: string; values: Map<string, number> };
+
 /**
- * The readings as a table: one line per device and moment, one column per measured
- * value, oldest first. A value the device did not send at that moment is left empty.
+ * The readings as a table: one row per device and moment, one column per measured
+ * value, oldest first. A value the device did not send at that moment is absent.
+ * The Data section shows it; readingsCsv writes it to a file.
  */
-export function readingsCsv(
-  devices: readonly EdgeDevice[],
-  readings: readonly EdgeReading[],
-  opts: { lang: "en" | "id"; label: (metric: string) => string },
-): string {
-  const { sep, decimal } = csvStyleFor(opts.lang);
-  const id = opts.lang === "id";
-  const byId = new Map(devices.map((d) => [d.id, d]));
+export function readingsTable(devices: readonly EdgeDevice[], readings: readonly EdgeReading[]): { metrics: string[]; rows: ReadingsRow[] } {
 
   // Columns in the order the devices list their values, then any stored value a
   // device no longer lists (a sensor removed later still has its history).
@@ -87,7 +83,7 @@ export function readingsCsv(
   for (const d of devices) for (const m of d.metrics) if (present.has(m)) add(m);
   for (const r of readings) add(r.metric);
 
-  const rows = new Map<string, { device: string; ts: string; values: Map<string, number> }>();
+  const rows = new Map<string, ReadingsRow>();
   for (const r of readings) {
     const key = `${r.device_id}|${r.ts}`;
     let row = rows.get(key);
@@ -102,6 +98,19 @@ export function readingsCsv(
     return i === -1 ? devices.length : i;
   };
   const sorted = [...rows.values()].sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts) || order(a.device) - order(b.device));
+  return { metrics, rows: sorted };
+}
+
+/** readingsTable as a CSV file's text. */
+export function readingsCsv(
+  devices: readonly EdgeDevice[],
+  readings: readonly EdgeReading[],
+  opts: { lang: "en" | "id"; label: (metric: string) => string },
+): string {
+  const { sep, decimal } = csvStyleFor(opts.lang);
+  const id = opts.lang === "id";
+  const byId = new Map(devices.map((d) => [d.id, d]));
+  const { metrics, rows: sorted } = readingsTable(devices, readings);
 
   const head = [
     id ? "Waktu (WIB)" : "Time (WIB)",
