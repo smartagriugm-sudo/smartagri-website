@@ -69,6 +69,12 @@ export function metricLabel(metric: string, lang: Lang): string {
   return (lang === "id" ? METRIC_LABEL_ID[metric] : undefined) ?? metricMeta(metric).label;
 }
 
+/** The label with its unit, "Jarak (cm)", for a chart title whose axis has only numbers. */
+export function metricLabelUnit(metric: string, lang: Lang): string {
+  const unit = metricMeta(metric).unit;
+  return unit ? `${metricLabel(metric, lang)} (${unit})` : metricLabel(metric, lang);
+}
+
 /** `formatMetric` with an Indonesian decimal comma when the language is `id`. */
 export function fmtMetric(metric: string, value: number | null | undefined, lang: Lang, withUnit = true): string {
   const out = formatMetric(metric, value, withUnit);

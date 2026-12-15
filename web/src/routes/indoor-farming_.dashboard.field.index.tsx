@@ -4,7 +4,7 @@ import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { body, display } from "../lib/fonts";
 import { Panel } from "../components/dashboard/parts";
 import { useSiteData } from "../components/greenhouse/FieldData";
-import { BAD, GOOD, WARN, ReadingTile, SeriesChart, agoText, deviceState, metricLabel, modeLabel } from "../components/greenhouse/parts";
+import { BAD, GOOD, WARN, ReadingTile, SeriesChart, agoText, deviceState, metricLabelUnit, modeLabel } from "../components/greenhouse/parts";
 import { headLang, useLang, useT } from "../lib/i18n";
 import { FIELD_BASE } from "../components/greenhouse/nav";
 import { deviceFresh, headlineReadings, siteOnline, summarize } from "../lib/edge/field";
@@ -140,7 +140,7 @@ function GreenhouseOverview() {
 
       {main && (
         <Panel
-          title={`${metricLabel(main.metric, lang)} · ${t({ en: "last 24 hours", id: "24 jam terakhir" })}`}
+          title={`${metricLabelUnit(main.metric, lang)} · ${t({ en: "last 24 hours", id: "24 jam terakhir" })}`}
           action={<SectionLink to={`${FIELD_BASE}/trends`}>{t({ en: "Open trends", id: "Buka tren" })}</SectionLink>}
         >
           <SeriesChart deviceId={main.device.id} deviceName={main.device.name || main.device.source_id} metric={main.metric} range="24h" height={220} />
