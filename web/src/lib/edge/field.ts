@@ -193,6 +193,37 @@ export async function loadSeries(deviceId: string, metric: string, hours: number
   };
 }
 
+/** Rows per request: the API's default cap, so no page is cut short silently. */
+const READINGS_PAGE = 1000;
+
+export type ReadingRow = { device_id: string; metric: string; ts: string; value: number };
+
+/**
+ * Every stored reading of a site between two moments (`to` excluded), oldest first,
+ * fetched a page at a time. `deviceId` limits it to one device. Stops with the error
+ * "too-many" past `max` rows instead of filling the browser's memory.
+ */
+export async function loadReadings(
+  siteId: string,
+  fromIso: string,
+  toIso: string,
+  opts: { deviceId?: string; max: number; onProgress?: (rows: number) => void },
+): Promise<Result<ReadingRow[]>> {
+  if (!supabase) return fail([], "Sign-in is not configured on this deployment.");
+  const out: ReadingRow[] = [];
+  for (let start = 0; ; start += READINGS_PAGE) {
+    let q = supabase.from("edge_reading").select("device_id,metric,ts,value").eq("site_id", siteId).gte("ts", fromIso).lt("ts", toIso);
+    if (opts.deviceId) q = q.eq("device_id", opts.deviceId);
+    const { data, error } = await q.order("ts").order("device_id").order("metric").range(start, start + READINGS_PAGE - 1);
+    if (error) return fail([], error.message);
+    const rows = (data as ReadingRow[] | null) ?? [];
+    out.push(...rows);
+    if (out.length > opts.max) return fail([], "too-many");
+    opts.onProgress?.(out.length);
+    if (rows.length < READINGS_PAGE) return { data: out, error: null };
+  }
+}
+
 /* ------------------------------------------------------------------ admin */
 
 export async function saveSite(site: { id: string | null; code: string; name: string; location: string; interval_s: number; kind: SiteKind }): Promise<Result<string | null>> {

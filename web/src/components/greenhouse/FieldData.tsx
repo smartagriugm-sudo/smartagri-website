@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useAuth } from "../../lib/auth/auth";
-import { loadSeries, loadSites, loadSnapshot, type EdgePoint, type EdgeSite, type SiteSnapshot } from "../../lib/edge/field";
-import { sampleSeries, sampleSites, sampleSnapshot } from "../../lib/edge/field-sample";
+import { loadReadings, loadSeries, loadSites, loadSnapshot, type EdgePoint, type EdgeSite, type ReadingRow, type SiteSnapshot } from "../../lib/edge/field";
+import { sampleReadings, sampleSeries, sampleSites, sampleSnapshot } from "../../lib/edge/field-sample";
 
 // Shared state for the Greenhouse sections: which sites this account may read
 // (Row Level Security decides, supabase/edge-sync.sql), the selected one, and its
@@ -14,6 +14,11 @@ import { sampleSeries, sampleSites, sampleSnapshot } from "../../lib/edge/field-
 const REFRESH_MS = 120_000;
 
 type SeriesLoader = (deviceId: string, metric: string, hours: number, now?: number) => Promise<{ data: EdgePoint[]; error: string | null }>;
+type ReadingsLoader = (
+  fromIso: string,
+  toIso: string,
+  opts: { deviceId?: string; max: number; onProgress?: (rows: number) => void },
+) => Promise<{ data: ReadingRow[]; error: string | null }>;
 
 export type FieldData = {
   /** Sign-in is configured, or the development sample stands in for it. */
@@ -31,6 +36,8 @@ export type FieldData = {
   refreshing: boolean;
   refresh: () => void;
   loadSeries: SeriesLoader;
+  /** Raw stored readings of the selected site, for downloading. */
+  loadReadings: ReadingsLoader;
 };
 
 const Ctx = createContext<FieldData | null>(null);
@@ -146,6 +153,17 @@ export function FieldDataProvider({
   );
 
   const snap = snapOf && snapOf.siteId === siteId ? snapOf.data : null;
+  const readings = useCallback<ReadingsLoader>(
+    async (fromIso, toIso, opts) => {
+      if (!siteId) return { data: [], error: "No site selected." };
+      if (sample) {
+        const rows = snap ? sampleReadings(snap, fromIso, toIso, opts.deviceId) : [];
+        return rows.length > opts.max ? { data: [], error: "too-many" } : { data: rows, error: null };
+      }
+      return loadReadings(siteId, fromIso, toIso, opts);
+    },
+    [siteId, sample, snap],
+  );
   const value = useMemo<FieldData>(
     () => ({
       available: isConfigured || sample,
@@ -161,8 +179,9 @@ export function FieldDataProvider({
       refreshing,
       refresh,
       loadSeries: series,
+      loadReadings: readings,
     }),
-    [isConfigured, sample, active, account?.isAdmin, sites, site, selectSite, snap, error, now, refreshing, refresh, series],
+    [isConfigured, sample, active, account?.isAdmin, sites, site, selectSite, snap, error, now, refreshing, refresh, series, readings],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
