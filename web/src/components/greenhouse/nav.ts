@@ -32,7 +32,7 @@ export const GREENHOUSE_NAV: GreenhouseNavItem[] = [
     label: "Trends",
     icon: Activity,
     to: `${FIELD_BASE}/trends`,
-    blurb: "Any measured value over the last day, week, or month.",
+    blurb: "Any measured value over the last day, week, or month, and every stored reading to download as CSV.",
   },
   {
     label: "Actuators",

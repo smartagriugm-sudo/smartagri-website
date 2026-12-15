@@ -3,6 +3,7 @@ import { body } from "../lib/fonts";
 import { Panel, Pill } from "../components/dashboard/parts";
 import { useSiteData } from "../components/greenhouse/FieldData";
 import { Notice, SeriesChart, metricLabel, rangeLabel } from "../components/greenhouse/parts";
+import { ExportPanel } from "../components/greenhouse/ExportPanel";
 import { headLang, useLang, useT } from "../lib/i18n";
 import { RANGES, metricMeta, type RangeKey } from "../lib/edge/field";
 
@@ -99,6 +100,9 @@ function GreenhouseTrends() {
       </div>
       <SeriesChart deviceId={device.id} deviceName={device.name || device.source_id} metric={metric} range={range} height={300} withStats />
     </Panel>
+    <div className="mt-4">
+      <ExportPanel />
+    </div>
     </>
   );
 }

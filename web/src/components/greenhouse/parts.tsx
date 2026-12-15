@@ -118,7 +118,7 @@ const NAV_ID: Record<string, { label: string; blurb: string }> = {
   },
   [`${FIELD_BASE}/trends`]: {
     label: "Tren",
-    blurb: "Nilai terukur apa pun selama sehari, seminggu, atau sebulan terakhir.",
+    blurb: "Nilai terukur apa pun selama sehari, seminggu, atau sebulan terakhir, dan semua bacaan tersimpan untuk diunduh sebagai CSV.",
   },
   [`${FIELD_BASE}/actuators`]: {
     label: "Aktuator",
