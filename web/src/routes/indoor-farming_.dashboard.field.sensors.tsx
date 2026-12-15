@@ -19,7 +19,7 @@ function GreenhouseSensors() {
 
   if (snap.devices.length === 0) {
     return (
-      <p className="text-[13px] text-neutral-500" style={body}>
+      <p className="text-[13px] text-[#4F6B73]" style={body}>
         {t({ en: "This site reports no sensors.", id: "Lokasi ini tidak melaporkan sensor." })}
       </p>
     );
@@ -30,7 +30,7 @@ function GreenhouseSensors() {
       {zones.map(([zone, devices]) => (
         <section key={zone} className="flex flex-col gap-2">
           {zones.length > 1 && (
-            <h2 className="px-1 pt-1 text-[13px] font-medium text-neutral-500" style={body}>
+            <h2 className="px-1 pt-1 text-[13px] font-medium text-[#4F6B73]" style={body}>
               {zone} <span className="text-[#4F6B73]">· {devices.length}</span>
             </h2>
           )}

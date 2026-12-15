@@ -1,8 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
-  Bell,
-  ChevronDown,
   Loader2,
   LogOut,
   Menu,
@@ -10,8 +8,6 @@ import {
   PanelLeftOpen,
   Pause,
   Play,
-  Search,
-  Settings,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -85,8 +81,8 @@ export function DashboardSidebar({
   const t = useT();
   return (
     <aside
-      className={`hidden lg:flex shrink-0 flex-col gap-1 border-r border-[#0B6477]/8 bg-[#FAFCFB] p-4 transition-[width] duration-200 ${
-        collapsed ? "w-[68px] items-center" : "w-[212px]"
+      className={`sticky top-0 hidden h-screen lg:flex shrink-0 flex-col gap-1 overflow-y-auto border-r border-[#0B6477]/10 bg-[#F3F7F6] p-4 transition-[width] duration-200 motion-reduce:transition-none ${
+        collapsed ? "w-[68px] items-center" : "w-[232px]"
       }`}
     >
       <div className={`flex items-center mb-1 ${collapsed ? "flex-col gap-2" : "gap-2 px-2 py-2"}`}>
@@ -124,7 +120,7 @@ export function DashboardSidebar({
       {!collapsed && (
         <Link
           to="/agrosphere"
-          className="flex items-center gap-1.5 px-2 pb-3 text-[11px] font-medium text-[#4F6B73] hover:text-[#0B6477] transition-colors"
+          className="flex items-center gap-1.5 px-2 pb-3 text-[12px] font-medium text-[#4F6B73] hover:text-[#0B6477] transition-colors"
           style={body}
         >
           <ArrowLeft className="w-3 h-3" />
@@ -143,12 +139,12 @@ export function DashboardSidebar({
               activeOptions={EXACT}
               aria-current={active ? "page" : undefined}
               title={collapsed ? item.label : undefined}
-              className={`flex items-center rounded-xl py-2 text-[13px] font-medium transition-colors ${
+              className={`flex min-h-[40px] items-center rounded-xl py-2 text-[14px] font-medium transition-colors ${
                 collapsed ? "justify-center px-2" : "gap-2.5 px-3"
               } ${
                 active
-                  ? "bg-[#0B6477]/8 text-[#0B6477]"
-                  : "text-neutral-500 hover:bg-[#0B6477]/5 hover:text-[#0B6477]"
+                  ? "bg-white text-[#0B6477] shadow-[0_0_0_1px_rgba(11,100,119,0.12)]"
+                  : "text-[#36525A] hover:bg-[#0B6477]/[0.06] hover:text-[#0B6477]"
               }`}
               style={body}
             >
@@ -210,7 +206,6 @@ export function DashboardSidebar({
                   {t({ en: "Demo account", id: "Akun demo" })}
                 </div>
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-neutral-300" />
             </>
           )}
         </div>
@@ -280,16 +275,15 @@ export function DashboardTopBar() {
   const { playing, setPlaying, tick } = useDashboard();
   const t = useT();
   return (
+    // Only controls that work: the simulation's clock and its play/pause. (The search
+    // box, bell and settings that stood here did nothing.)
     <div className="flex items-center gap-3">
-      <div className="hidden sm:flex min-w-0 flex-1 items-center gap-2 h-9 max-w-[280px] rounded-xl border border-[#0B6477]/10 bg-white px-3">
-        <Search className="w-4 h-4 shrink-0 text-neutral-300" />
-        <span className="truncate text-[13px] text-neutral-300" style={body}>
-          {t({ en: "Search rooms, sensors", id: "Cari ruang, sensor" })}
-        </span>
-      </div>
       <div className="flex flex-1 items-center justify-end gap-2">
+        <span className="hidden sm:inline text-[12px] text-[#4F6B73]" style={body}>
+          {t({ en: "Simulated time", id: "Waktu simulasi" })}
+        </span>
         <span
-          className="hidden sm:flex items-center h-9 rounded-xl border border-[#0B6477]/10 bg-white px-3 text-[12px] font-medium text-neutral-500 tabular-nums"
+          className="hidden sm:flex items-center h-9 rounded-xl border border-[#0B6477]/10 bg-white px-3 text-[13px] font-medium text-[#36525A] tabular-nums"
           style={body}
         >
           {clockLabel(tick)}
@@ -297,18 +291,13 @@ export function DashboardTopBar() {
         <button
           type="button"
           onClick={() => setPlaying((p) => !p)}
-          className="flex items-center gap-1.5 h-9 rounded-xl border border-[#0B6477]/10 bg-white px-3 text-[12px] font-medium text-[#0B6477] hover:bg-[#F3F7F6] transition-colors"
+          aria-pressed={playing}
+          className="flex items-center gap-1.5 h-9 rounded-xl border border-[#0B6477]/10 bg-white px-3 text-[13px] font-medium text-[#0B6477] hover:bg-[#F3F7F6] transition-colors"
           style={body}
         >
-          {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+          {playing ? <Pause className="w-3.5 h-3.5" aria-hidden="true" /> : <Play className="w-3.5 h-3.5" aria-hidden="true" />}
           {playing ? t({ en: "Pause", id: "Jeda" }) : t({ en: "Play", id: "Putar" })}
         </button>
-        <span className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl border border-[#0B6477]/10 bg-white">
-          <Bell className="w-4 h-4 text-[#4F6B73]" />
-        </span>
-        <span className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl border border-[#0B6477]/10 bg-white">
-          <Settings className="w-4 h-4 text-[#4F6B73]" />
-        </span>
       </div>
     </div>
   );
@@ -325,9 +314,10 @@ export function DashboardMobileNav({ app, activeTo }: { app: DashboardApp; activ
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const current = nav.find((n) => n.to === activeTo);
+  // Focus goes back to the Menu button once the dialog has left the page.
   const close = () => {
     setOpen(false);
-    menuButton.current?.focus();
+    requestAnimationFrame(() => menuButton.current?.focus());
   };
   return (
     <>
@@ -386,22 +376,24 @@ function MobileMenuSheet({
   const brand = useAppLabel(app);
   const { user, account, signOut } = useAuth();
   const [leaving, setLeaving] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const name = account?.name || user?.email?.split("@")[0] || "";
 
+  // A native modal dialog: the browser keeps focus inside it, makes the page behind
+  // inert, and turns Escape into a cancel event.
   useEffect(() => {
+    const d = dialog.current;
+    if (!d) return;
+    if (!d.open) d.showModal();
     closeButton.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      window.removeEventListener("keydown", onKey);
+      if (d.open) d.close();
       document.body.style.overflow = overflow;
     };
-  }, [onClose]);
+  }, []);
 
   const leave = async () => {
     setLeaving(true);
@@ -412,18 +404,27 @@ function MobileMenuSheet({
   const row =
     "flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors";
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialog}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       aria-label={t({ en: `${brand.label || "agrosphere"} menu`, id: `Menu ${brand.label || "agrosphere"}` })}
-      className="agro-focus fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#F3F7F6] lg:hidden"
+      className="agro-focus m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-y-auto bg-[#F3F7F6] p-0 open:flex backdrop:bg-transparent lg:hidden"
       style={body}
     >
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#0B6477]/10 pl-4 pr-2">
         <span className="flex min-w-0 items-center gap-2">
-          <img src={A.agrosphereIcon} alt="" className="h-6 w-6 shrink-0" />
-          <span className="truncate text-[15px] font-semibold tracking-[-0.02em] text-neutral-900" style={display}>
-            agrosphere <span className="font-medium text-[#0B6477]">{brand.label}</span>
+          <img src={A.agrosphereIcon} alt="" className="h-7 w-7 shrink-0" />
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate text-[15px] font-semibold tracking-[-0.02em] text-neutral-900" style={display}>
+              agrosphere
+            </span>
+            <span className="flex items-center gap-1 truncate text-[12px] font-medium text-[#0B6477]" style={body}>
+              {brand.kind && <KindIcon kind={brand.kind} className="h-3.5 w-3.5 shrink-0" />}
+              {brand.label}
+            </span>
           </span>
         </span>
         <button
@@ -492,7 +493,7 @@ function MobileMenuSheet({
           </>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -507,7 +508,7 @@ export function ScreenHeading({ title, blurb }: { title: string; blurb: string }
       >
         {title}
       </h1>
-      <p className="mt-1.5 text-[13px] text-neutral-500 leading-relaxed" style={body}>
+      <p className="mt-1.5 text-[14px] text-[#4F6B73] leading-relaxed" style={body}>
         {blurb}
       </p>
     </div>
@@ -529,14 +530,14 @@ export function DashboardShell({
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="agro-focus flex min-h-screen bg-white">
+    <div className="agro-focus flex min-h-screen bg-[#F3F7F6]">
       <DashboardSidebar
         app={app}
         activeTo={activeTo}
         collapsed={collapsed}
         onToggle={() => setCollapsed((c) => !c)}
       />
-      <main className="min-w-0 flex-1 bg-[#F3F7F6] p-3 sm:p-4 flex flex-col gap-3">
+      <main className="min-w-0 flex-1 p-3 sm:p-5 flex flex-col gap-3">
         {/* The clock and play control drive the Indoor simulation; measured data has neither. */}
         {app === "indoor" && <DashboardTopBar />}
         <DashboardMobileNav app={app} activeTo={activeTo} />

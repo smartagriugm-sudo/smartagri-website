@@ -42,7 +42,7 @@ function GreenhouseTrends() {
   if (!device || !metric) {
     return (
       <Panel>
-        <p className="text-[13px] text-neutral-500" style={body}>
+        <p className="text-[13px] text-[#4F6B73]" style={body}>
           {t({ en: "This site reports no measured values yet.", id: "Lokasi ini belum melaporkan nilai terukur." })}
         </p>
       </Panel>
