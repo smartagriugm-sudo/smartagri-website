@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { body } from "../lib/fonts";
 import { Panel } from "../components/dashboard/parts";
 import { useSiteData } from "../components/greenhouse/FieldData";
-import { ActuatorTable, BAD, GOOD, StatTile, WARN } from "../components/greenhouse/parts";
+import { ActuatorTable, BAD, StatTile, WARN } from "../components/greenhouse/parts";
 import { summarize } from "../lib/edge/field";
 import { headLang, useT } from "../lib/i18n";
 
@@ -25,7 +25,7 @@ function GreenhouseActuators() {
         <StatTile
           label={t({ en: "On", id: "Nyala" })}
           value={sum.on}
-          tone={sum.on ? GOOD : undefined}
+
           note={t({ en: `of ${sum.actuators} actuators`, id: `dari ${sum.actuators} aktuator` })}
         />
         <StatTile

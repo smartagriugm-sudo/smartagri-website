@@ -385,33 +385,35 @@ export function ActuatorTable({ actuators, now }: { actuators: EdgeActuator[]; n
     );
   }
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] border-collapse text-left">
+    // On a phone the table scrolls sideways under a pinned name column, so a row is
+    // never read without knowing which actuator it is.
+    <div className="-mx-5 overflow-x-auto">
+      <table className="w-full min-w-[600px] border-collapse text-left" style={body}>
         <thead>
-          <tr className="text-[11px] text-[#4F6B73]">
-            <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Actuator", id: "Aktuator" })}</th>
-            <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Zone", id: "Zona" })}</th>
-            <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "State", id: "Kondisi" })}</th>
-            <th className="pb-2 pr-3 font-medium" style={body}>{t({ en: "Mode", id: "Mode" })}</th>
-            <th className="pb-2 pr-3 font-medium text-right" style={body}>{t({ en: "Last change", id: "Perubahan terakhir" })}</th>
+          <tr className="whitespace-nowrap border-b border-[#0B6477]/10 text-[12px] text-[#4F6B73]">
+            <th scope="col" className="sticky left-0 z-[1] bg-white py-2 pl-5 pr-3 font-medium shadow-[1px_0_0_rgba(11,100,119,0.10)]">{t({ en: "Actuator", id: "Aktuator" })}</th>
+            <th scope="col" className="py-2 pr-3 font-medium">{t({ en: "Zone", id: "Zona" })}</th>
+            <th scope="col" className="py-2 pr-3 font-medium">{t({ en: "State", id: "Kondisi" })}</th>
+            <th scope="col" className="py-2 pr-3 font-medium">{t({ en: "Mode", id: "Mode" })}</th>
+            <th scope="col" className="py-2 pl-3 pr-5 text-right font-medium">{t({ en: "Last change", id: "Perubahan terakhir" })}</th>
           </tr>
         </thead>
         <tbody>
           {actuators.map((a) => (
-            <tr key={a.id} className="border-t border-[#0B6477]/8 text-[13px]" style={body}>
-              <td className="py-2.5 pr-3">
-                <div className="font-medium text-neutral-800">{a.name}</div>
-                {a.kind && <div className="text-[11px] text-[#4F6B73]">{a.kind}</div>}
-              </td>
-              <td className="py-2.5 pr-3 text-neutral-600">{a.zone || "–"}</td>
-              <td className="py-2.5 pr-3">
+            <tr key={a.id} className="group border-b border-[#0B6477]/[0.06] text-[14px] last:border-0">
+              <th scope="row" className="sticky left-0 z-[1] min-w-[160px] bg-white py-2.5 pl-5 pr-3 text-left font-normal shadow-[1px_0_0_rgba(11,100,119,0.10)] group-hover:bg-[#FAFCFB]">
+                <div className="font-medium text-neutral-900">{a.name}</div>
+                {a.kind && <div className="text-[12px] text-[#4F6B73]">{a.kind}</div>}
+              </th>
+              <td className="py-2.5 pl-3 pr-3 text-[#36525A] group-hover:bg-[#FAFCFB]">{a.zone || "–"}</td>
+              <td className="whitespace-nowrap py-2.5 pr-3 group-hover:bg-[#FAFCFB]">
                 <OnOff on={a.is_on} />
-                {a.online === false && <span className="ml-2 text-[11px] text-[#C4342F]">{t({ en: "relay offline", id: "relay offline" })}</span>}
+                {a.online === false && <span className="ml-2 text-[12px] font-medium text-[#C4342F]">{t({ en: "relay offline", id: "relay offline" })}</span>}
               </td>
-              <td className="py-2.5 pr-3" style={{ color: a.mode === "auto" ? "#525252" : WARN }}>
+              <td className="whitespace-nowrap py-2.5 pr-3 group-hover:bg-[#FAFCFB]" style={{ color: a.mode === "auto" ? "#36525A" : WARN }}>
                 {modeLabel(a.mode, lang)}
               </td>
-              <td className="py-2.5 pr-3 text-right text-[#4F6B73]">{agoText(a.changed_at, now, lang)}</td>
+              <td className="whitespace-nowrap py-2.5 pl-3 pr-5 text-right text-[#4F6B73] group-hover:bg-[#FAFCFB]">{agoText(a.changed_at, now, lang)}</td>
             </tr>
           ))}
         </tbody>
@@ -420,13 +422,22 @@ export function ActuatorTable({ actuators, now }: { actuators: EdgeActuator[]; n
   );
 }
 
+/**
+ * An actuator's state. "On" is a fact, not good news, so it is brand teal with a
+ * filled dot rather than the green that means healthy; "Off" is a hollow dot in grey.
+ */
 export function OnOff({ on }: { on: boolean | null }) {
   const t = useT();
   return (
     <span
-      className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
-      style={{ ...body, color: on ? GOOD : "#4F6B73", backgroundColor: on ? "#0E9F6E14" : "#4F6B7314" }}
+      className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-medium"
+      style={{ ...body, color: on ? "#0B6477" : "#4F6B73", backgroundColor: on ? "#0B647714" : "#4F6B7312" }}
     >
+      <span
+        className="h-1.5 w-1.5 rounded-full"
+        style={on ? { backgroundColor: "#0B6477" } : { boxShadow: "inset 0 0 0 1.5px #4F6B73" }}
+        aria-hidden="true"
+      />
       {on === null ? t({ en: "Unknown", id: "Tidak diketahui" }) : on ? t({ en: "On", id: "Nyala" }) : t({ en: "Off", id: "Mati" })}
     </span>
   );

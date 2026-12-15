@@ -126,24 +126,26 @@ function FieldDataTable() {
           </p>
         ) : (
           <>
-            <div className="-mx-5 overflow-x-auto">
-              <table className="w-full min-w-max border-collapse text-left text-[13px] tabular-nums" style={body}>
-                <thead>
-                  <tr className="border-b border-[#0B6477]/10 text-[12px] text-[#4F6B73]">
-                    <th scope="col" className="sticky left-0 bg-white py-2 pl-5 pr-4 font-normal">
+            {/* Scrolls both ways inside its own frame: the header row stays on top and the
+                time column stays on the left, so every value keeps its labels. */}
+            <div className="-mx-5 max-h-[min(640px,70vh)] overflow-auto overscroll-contain" tabIndex={0} aria-label={t({ en: "Readings table", id: "Tabel bacaan" })}>
+              <table className="w-full min-w-max border-separate border-spacing-0 text-left text-[14px] tabular-nums" style={body}>
+                <thead className="sticky top-0 z-[2]">
+                  <tr className="text-[12px] text-[#4F6B73]">
+                    <th scope="col" className="sticky left-0 z-[1] border-b border-[#0B6477]/10 bg-white py-2.5 pl-5 pr-4 font-medium shadow-[1px_0_0_rgba(11,100,119,0.10)]">
                       {t({ en: "Time (WIB)", id: "Waktu (WIB)" })}
                     </th>
                     {!oneDevice && (
-                      <th scope="col" className="py-2 pr-4 font-normal">
+                      <th scope="col" className="border-b border-[#0B6477]/10 bg-white py-2.5 pl-4 pr-4 font-medium">
                         {t({ en: "Device", id: "Perangkat" })}
                       </th>
                     )}
                     {table.metrics.map((m) => {
                       const unit = metricMeta(m).unit;
                       return (
-                        <th key={m} scope="col" className="py-2 pr-5 text-right font-normal">
+                        <th key={m} scope="col" className="whitespace-nowrap border-b border-[#0B6477]/10 bg-white py-2.5 pr-5 text-right font-medium">
                           {metricLabel(m, lang)}
-                          {unit && <span className="ml-1 text-[11px] text-[#4F6B73]/80">{unit}</span>}
+                          {unit && <span className="ml-1 font-normal">({unit})</span>}
                         </th>
                       );
                     })}
@@ -153,11 +155,11 @@ function FieldDataTable() {
                   {shown.map((r) => {
                     const d = byId.get(r.device);
                     return (
-                      <tr key={`${r.device}|${r.ts}`} className="border-b border-[#0B6477]/[0.06] last:border-0 hover:bg-[#0B6477]/[0.03]">
-                        <td className="sticky left-0 whitespace-nowrap bg-white py-2 pl-5 pr-4 text-neutral-800">{wibStamp(r.ts)}</td>
-                        {!oneDevice && <td className="whitespace-nowrap py-2 pr-4 text-neutral-700">{d?.name || d?.source_id || "?"}</td>}
+                      <tr key={`${r.device}|${r.ts}`} className="group [&>*]:border-b [&>*]:border-[#0B6477]/[0.06] [&>*]:group-hover:bg-[#FAFCFB] last:[&>*]:border-0">
+                        <th scope="row" className="sticky left-0 whitespace-nowrap bg-white py-2 pl-5 pr-4 text-left font-normal shadow-[1px_0_0_rgba(11,100,119,0.10)] text-neutral-800">{wibStamp(r.ts)}</th>
+                        {!oneDevice && <td className="whitespace-nowrap bg-white py-2 pl-4 pr-4 text-[#36525A]">{d?.name || d?.source_id || "?"}</td>}
                         {table.metrics.map((m) => (
-                          <td key={m} className="whitespace-nowrap py-2 pr-5 text-right text-neutral-900">
+                          <td key={m} className="whitespace-nowrap bg-white py-2 pr-5 text-right text-neutral-900">
                             {r.values.has(m) ? fmtMetric(m, r.values.get(m), lang, false) : <span className="text-[#4F6B73]/60">–</span>}
                           </td>
                         ))}
