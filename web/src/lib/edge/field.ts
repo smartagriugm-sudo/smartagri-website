@@ -105,8 +105,29 @@ export const METRIC_BAND: Record<string, { low: number; high: number }> = {
   ph: { low: 5.5, high: 6.5 },
 };
 
+/**
+ * A numbered copy of a known reading, as when one device carries two sensors of a kind
+ * ("distance_1", "distance_2" on the AWLR Sewon): the known name and its number.
+ */
+export function numberedMetric(metric: string): { base: string; n: string } | null {
+  const m = /^(.+)_(\d+)$/.exec(metric);
+  return m && METRIC_META[m[1]] ? { base: m[1], n: m[2] } : null;
+}
+
+/** The reading a metric key stands for, so "distance_2" shares the unit and band of "distance". */
+export function baseMetric(metric: string): string {
+  return METRIC_META[metric] ? metric : numberedMetric(metric)?.base ?? metric;
+}
+
 export function metricMeta(metric: string): MetricMeta {
-  return METRIC_META[metric] ?? { label: metric.replace(/_/g, " "), unit: "", decimals: 2, color: "#0B6477" };
+  const known = METRIC_META[metric];
+  if (known) return known;
+  const numbered = numberedMetric(metric);
+  if (numbered) {
+    const meta = METRIC_META[numbered.base];
+    return { ...meta, label: `${meta.label} ${numbered.n}` };
+  }
+  return { label: metric.replace(/_/g, " "), unit: "", decimals: 2, color: "#0B6477" };
 }
 
 export function formatMetric(metric: string, value: number | null | undefined, withUnit = true): string {
@@ -318,7 +339,7 @@ export function headlineReadings(snap: SiteSnapshot, limit = 8): Headline[] {
   // The usual readings first, then anything else the site measures (an open field's
   // soil, a water level recorder's distance), but never a device's own battery.
   const listed = new Set(snap.devices.flatMap((d) => d.metrics));
-  const others = [...listed].filter((m) => !HEADLINE_METRICS.includes(m) && m !== "battery").sort();
+  const others = [...listed].filter((m) => !HEADLINE_METRICS.includes(m) && baseMetric(m) !== "battery").sort();
   for (const metric of [...HEADLINE_METRICS, ...others]) {
     for (const device of snap.devices) {
       if (!device.metrics.includes(metric)) continue;

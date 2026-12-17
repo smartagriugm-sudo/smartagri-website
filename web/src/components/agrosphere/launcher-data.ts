@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { loadSites, loadSnapshot, metricMeta, siteOnline, type EdgeSite } from "../../lib/edge/field";
+import { baseMetric, loadSites, loadSnapshot, metricMeta, numberedMetric, siteOnline, type EdgeSite } from "../../lib/edge/field";
 import { fetchBatches } from "../../lib/pf/batch";
 import { fetchMonitoringIfInstalled } from "../../lib/pf/monitoring";
 import type { AgroAccess } from "../../lib/agrosphere";
@@ -43,6 +43,9 @@ const SHORT_LABEL: Record<string, Bi> = {
 
 /** A reading's card label in the given language (the edge library's own label otherwise). */
 export function readingLabel(r: Pick<Reading, "metric" | "label">, lang: Lang): string {
+  const numbered = numberedMetric(r.metric);
+  // "distance_2" reads "Jarak 2": the short label of its kind with the number.
+  if (numbered && SHORT_LABEL[numbered.base]) return `${SHORT_LABEL[numbered.base][lang]} ${numbered.n}`;
   return SHORT_LABEL[r.metric]?.[lang] ?? r.label;
 }
 const REFRESH_MS = 120_000; // edge PCs send 10-minute averages; two minutes shows them soon after
@@ -58,15 +61,21 @@ async function siteLive(site: EdgeSite): Promise<SiteLive> {
   const order = site.kind === "open-field" ? FIRST_METRICS_OPEN_FIELD : FIRST_METRICS;
   // The usual readings first, then whatever else the site measures (a water level
   // recorder's distance, a sensor added later), so a card is never left with one figure.
-  const others = [...byMetric.keys()].filter((m) => !order.includes(m) && !NOT_HEADLINE.has(m)).sort();
-  const readings = [...order.filter((m) => byMetric.has(m)), ...others]
+  // A numbered reading ("distance_1") takes the place of its kind in that order.
+  const rank = (m: string) => {
+    const i = order.indexOf(baseMetric(m));
+    return i < 0 ? order.length : i;
+  };
+  const readings = [...byMetric.keys()]
+    .filter((m) => !NOT_HEADLINE.has(baseMetric(m)))
+    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
     .slice(0, 3)
     .map((metric) => {
       const values = byMetric.get(metric)!;
       const meta = metricMeta(metric);
       return {
         metric,
-        label: SHORT_LABEL[metric]?.en ?? meta.label,
+        label: readingLabel({ metric, label: meta.label }, "en"),
         unit: meta.unit,
         decimals: meta.decimals,
         value: values.reduce((a, b) => a + b, 0) / values.length,
@@ -115,7 +124,8 @@ function sampleData(): LauncherData {
         online: false,
         sensors: 2,
         readings: [
-          { metric: "distance", label: "Distance", unit: "cm", decimals: 1, value: 142.6 },
+          { metric: "distance_1", label: "Distance 1", unit: "cm", decimals: 1, value: 76.1 },
+          { metric: "distance_2", label: "Distance 2", unit: "cm", decimals: 1, value: 31.4 },
           { metric: "temperature", label: "Air temp", unit: "°C", decimals: 1, value: 31.2 },
         ],
       },

@@ -9,6 +9,8 @@ import { niceTicks } from "../../lib/pf/monitoring";
 import {
   KIND_LABEL,
   METRIC_BAND,
+  baseMetric,
+  numberedMetric,
   MODE_LABEL,
   SERIES_COLOR,
   RANGES,
@@ -66,7 +68,10 @@ const METRIC_LABEL_ID: Record<string, string> = {
 
 /** A measured value's name in the reader's language. */
 export function metricLabel(metric: string, lang: Lang): string {
-  return (lang === "id" ? METRIC_LABEL_ID[metric] : undefined) ?? metricMeta(metric).label;
+  if (lang !== "id") return metricMeta(metric).label;
+  const numbered = numberedMetric(metric);
+  if (numbered && METRIC_LABEL_ID[numbered.base]) return `${METRIC_LABEL_ID[numbered.base]} ${numbered.n}`;
+  return METRIC_LABEL_ID[metric] ?? metricMeta(metric).label;
 }
 
 /** The label with its unit, "Jarak (cm)", for a chart title whose axis has only numbers. */
@@ -567,7 +572,7 @@ export function SeriesChart({
   }
 
   const stats = seriesStats(points)!;
-  const band = METRIC_BAND[metric] ?? null;
+  const band = METRIC_BAND[baseMetric(metric)] ?? null;
   // The scale takes in the reference range too, so the band is always in view.
   const yTicks = niceTicks(band ? Math.min(stats.min, band.low) : stats.min, band ? Math.max(stats.max, band.high) : stats.max);
   const step = stepMinutesFor(r.hours);
