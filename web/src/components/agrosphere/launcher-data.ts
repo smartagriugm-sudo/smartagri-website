@@ -52,11 +52,15 @@ const REFRESH_MS = 120_000; // edge PCs send 10-minute averages; two minutes sho
 
 async function siteLive(site: EdgeSite): Promise<SiteLive> {
   const snap = await loadSnapshot(site.id);
-  // One figure per metric: the mean of every sensor on the site that reports it.
-  const byMetric = new Map<string, number[]>();
-  for (const r of snap.data.latest) {
-    if (!Number.isFinite(r.value)) continue;
-    byMetric.set(r.metric, [...(byMetric.get(r.metric) ?? []), r.value]);
+  // One figure per metric: the first device that reports it, as the site's own overview
+  // picks it, so the card and the overview agree. A mean would mix two instruments, such
+  // as the AWLR Sewon's two recorders that both send "distance_1".
+  const byMetric = new Map<string, number>();
+  for (const device of snap.data.devices) {
+    for (const r of snap.data.latest) {
+      if (r.device_id !== device.id || byMetric.has(r.metric) || !Number.isFinite(r.value)) continue;
+      byMetric.set(r.metric, r.value);
+    }
   }
   const order = site.kind === "open-field" ? FIRST_METRICS_OPEN_FIELD : FIRST_METRICS;
   // The usual readings first, then whatever else the site measures (a water level
@@ -71,14 +75,13 @@ async function siteLive(site: EdgeSite): Promise<SiteLive> {
     .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
     .slice(0, 3)
     .map((metric) => {
-      const values = byMetric.get(metric)!;
       const meta = metricMeta(metric);
       return {
         metric,
         label: readingLabel({ metric, label: meta.label }, "en"),
         unit: meta.unit,
         decimals: meta.decimals,
-        value: values.reduce((a, b) => a + b, 0) / values.length,
+        value: byMetric.get(metric)!,
       };
     });
   return { site, online: siteOnline(site), readings, sensors: snap.data.devices.length };
