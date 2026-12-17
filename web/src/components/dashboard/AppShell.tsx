@@ -20,7 +20,6 @@ import { useDashboard } from "../../lib/dashboard-state";
 import { useAuth } from "../../lib/auth/auth";
 import { AGROSPHERE_SIGN_IN, type AgroApp } from "../../lib/agrosphere";
 import { useOptionalFieldData } from "../greenhouse/FieldData";
-import { KindIcon } from "../agrosphere/KindIcon";
 import { GREENHOUSE_NAV } from "../greenhouse/nav";
 import { greenhouseNavCopy } from "../greenhouse/parts";
 import { useLang, useT } from "../../lib/i18n";
@@ -77,7 +76,6 @@ export function DashboardSidebar({
   onToggle?: () => void;
 }) {
   const nav = useNav(app);
-  const brand = useAppLabel(app);
   const t = useT();
   return (
     <aside
@@ -87,20 +85,10 @@ export function DashboardSidebar({
     >
       <div className={`flex items-center mb-1 ${collapsed ? "flex-col gap-2" : "gap-2 px-2 py-2"}`}>
         <Link to="/agrosphere" className="flex min-w-0 items-center gap-2" title={t({ en: "agrosphere dashboards", id: "Dashboard agrosphere" })}>
-          <img src={A.agrosphereIcon} alt="" className="h-7 w-7 shrink-0" />
-          {!collapsed && (
-            <span className="min-w-0 leading-tight">
-              <span
-                className="block truncate text-[15px] font-semibold tracking-[-0.02em] text-neutral-900"
-                style={display}
-              >
-                agrosphere
-              </span>
-              <span className="flex min-h-[16px] items-center gap-1 truncate text-[12px] font-medium text-[#0B6477]" style={body}>
-                {brand.kind && <KindIcon kind={brand.kind} className="h-3.5 w-3.5 shrink-0" />}
-                {brand.label}
-              </span>
-            </span>
+          {collapsed ? (
+            <img src={A.agrosphereIcon} alt="agrosphere" className="h-7 w-7 shrink-0" />
+          ) : (
+            <img src={A.agrosphereLogo} alt="agrosphere" className="h-[26px] w-auto" />
           )}
         </Link>
         {onToggle && (
@@ -309,7 +297,6 @@ export function DashboardTopBar() {
 // instead of a scrolling row of pills, so no section hides past the edge.
 export function DashboardMobileNav({ app, activeTo }: { app: DashboardApp; activeTo: string }) {
   const nav = useNav(app);
-  const brand = useAppLabel(app);
   const t = useT();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -327,17 +314,7 @@ export function DashboardMobileNav({ app, activeTo }: { app: DashboardApp; activ
           aria-label={t({ en: "agrosphere, all dashboards", id: "agrosphere, semua dashboard" })}
           className="flex min-h-[44px] min-w-0 items-center gap-2"
         >
-          <img src={A.agrosphereIcon} alt="" className="h-7 w-7 shrink-0" />
-          {/* Two lines, as in the sidebar, so the kind is never cut off beside the Menu button. */}
-          <span className="min-w-0 leading-tight">
-            <span className="block truncate text-[14px] font-semibold tracking-[-0.02em] text-neutral-900" style={display}>
-              agrosphere
-            </span>
-            <span className="flex min-h-[15px] items-center gap-1 truncate text-[12px] font-medium text-[#0B6477]" style={body}>
-              {brand.kind && <KindIcon kind={brand.kind} className="h-3.5 w-3.5 shrink-0" />}
-              {brand.label}
-            </span>
-          </span>
+          <img src={A.agrosphereLogo} alt="agrosphere" className="h-[26px] w-auto" />
         </Link>
         <div className="flex shrink-0 items-center gap-1">
           <LanguageMenu tone="light" align="right" />
@@ -416,16 +393,7 @@ function MobileMenuSheet({
     >
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#0B6477]/10 pl-4 pr-2">
         <span className="flex min-w-0 items-center gap-2">
-          <img src={A.agrosphereIcon} alt="" className="h-7 w-7 shrink-0" />
-          <span className="min-w-0 leading-tight">
-            <span className="block truncate text-[15px] font-semibold tracking-[-0.02em] text-neutral-900" style={display}>
-              agrosphere
-            </span>
-            <span className="flex items-center gap-1 truncate text-[12px] font-medium text-[#0B6477]" style={body}>
-              {brand.kind && <KindIcon kind={brand.kind} className="h-3.5 w-3.5 shrink-0" />}
-              {brand.label}
-            </span>
-          </span>
+          <img src={A.agrosphereLogo} alt="agrosphere" className="h-[26px] w-auto" />
         </span>
         <button
           ref={closeButton}
