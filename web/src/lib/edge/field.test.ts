@@ -114,5 +114,8 @@ describe("headline readings beyond the usual list", () => {
     };
     expect(headlineReadings(snap).map((h) => h.metric)).toEqual(["temperature", "distance"]);
     expect(metricMeta("distance").unit).toBe("cm");
+    // The AWLR Sewon sends two distances, "distance_1" and "distance_2".
+    expect(metricMeta("distance_2")).toMatchObject({ label: "Distance 2", unit: "cm" });
+    expect(metricMeta("battery_1").label).toBe("Battery 1");
   });
 });
