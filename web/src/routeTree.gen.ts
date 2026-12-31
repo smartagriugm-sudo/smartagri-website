@@ -27,6 +27,7 @@ import { Route as IndoorFarmingRouteImport } from './routes/indoor-farming'
 import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as KanbanRouteImport } from './routes/kanban'
 import { Route as LinksRouteImport } from './routes/links'
+import { Route as NewsroomRouteImport } from './routes/newsroom'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as PublicationsRouteImport } from './routes/publications'
 import { Route as ResearchRouteImport } from './routes/research'
@@ -73,6 +74,8 @@ import { Route as InventorySlugRouteImport } from './routes/inventory_.$slug'
 import { Route as InventoryStatsRouteImport } from './routes/inventory_.stats'
 import { Route as KanbanBoardRouteImport } from './routes/kanban_.$board'
 import { Route as LinksInsightsRouteImport } from './routes/links_.insights'
+import { Route as NewsroomIdRouteImport } from './routes/newsroom_.$id'
+import { Route as NewsroomAccessRouteImport } from './routes/newsroom_.access'
 import { Route as PublicationsSlugRouteImport } from './routes/publications_.$slug'
 import { Route as ResearchSlugRouteImport } from './routes/research_.$slug'
 import { Route as TeamSlugRouteImport } from './routes/team_.$slug'
@@ -203,6 +206,11 @@ const KanbanRoute = KanbanRouteImport.update({
 const LinksRoute = LinksRouteImport.update({
   id: '/links',
   path: '/links',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsroomRoute = NewsroomRouteImport.update({
+  id: '/newsroom',
+  path: '/newsroom',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
@@ -434,6 +442,16 @@ const KanbanBoardRoute = KanbanBoardRouteImport.update({
 const LinksInsightsRoute = LinksInsightsRouteImport.update({
   id: '/links_/insights',
   path: '/links/insights',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsroomIdRoute = NewsroomIdRouteImport.update({
+  id: '/newsroom_/$id',
+  path: '/newsroom/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsroomAccessRoute = NewsroomAccessRouteImport.update({
+  id: '/newsroom_/access',
+  path: '/newsroom/access',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PublicationsSlugRoute = PublicationsSlugRouteImport.update({
@@ -677,6 +695,7 @@ export interface FileRoutesByFullPath {
   '/inventory': typeof InventoryRoute
   '/kanban': typeof KanbanRoute
   '/links': typeof LinksRoute
+  '/newsroom': typeof NewsroomRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/publications': typeof PublicationsRoute
   '/research': typeof ResearchRoute
@@ -720,6 +739,8 @@ export interface FileRoutesByFullPath {
   '/inventory/stats': typeof InventoryStatsRoute
   '/kanban/$board': typeof KanbanBoardRouteWithChildren
   '/links/insights': typeof LinksInsightsRoute
+  '/newsroom/$id': typeof NewsroomIdRoute
+  '/newsroom/access': typeof NewsroomAccessRoute
   '/publications/$slug': typeof PublicationsSlugRoute
   '/research/$slug': typeof ResearchSlugRoute
   '/team/$slug': typeof TeamSlugRoute
@@ -781,6 +802,7 @@ export interface FileRoutesByTo {
   '/inventory': typeof InventoryRoute
   '/kanban': typeof KanbanRoute
   '/links': typeof LinksRoute
+  '/newsroom': typeof NewsroomRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/publications': typeof PublicationsRoute
   '/research': typeof ResearchRoute
@@ -823,6 +845,8 @@ export interface FileRoutesByTo {
   '/inventory/stats': typeof InventoryStatsRoute
   '/kanban/$board': typeof KanbanBoardRouteWithChildren
   '/links/insights': typeof LinksInsightsRoute
+  '/newsroom/$id': typeof NewsroomIdRoute
+  '/newsroom/access': typeof NewsroomAccessRoute
   '/publications/$slug': typeof PublicationsSlugRoute
   '/research/$slug': typeof ResearchSlugRoute
   '/team/$slug': typeof TeamSlugRoute
@@ -887,6 +911,7 @@ export interface FileRoutesById {
   '/inventory': typeof InventoryRoute
   '/kanban': typeof KanbanRoute
   '/links': typeof LinksRoute
+  '/newsroom': typeof NewsroomRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/publications': typeof PublicationsRoute
   '/research': typeof ResearchRoute
@@ -930,6 +955,8 @@ export interface FileRoutesById {
   '/inventory_/stats': typeof InventoryStatsRoute
   '/kanban_/$board': typeof KanbanBoardRouteWithChildren
   '/links_/insights': typeof LinksInsightsRoute
+  '/newsroom_/$id': typeof NewsroomIdRoute
+  '/newsroom_/access': typeof NewsroomAccessRoute
   '/publications_/$slug': typeof PublicationsSlugRoute
   '/research_/$slug': typeof ResearchSlugRoute
   '/team_/$slug': typeof TeamSlugRoute
@@ -996,6 +1023,7 @@ export interface FileRouteTypes {
     | '/inventory'
     | '/kanban'
     | '/links'
+    | '/newsroom'
     | '/privacy-policy'
     | '/publications'
     | '/research'
@@ -1039,6 +1067,8 @@ export interface FileRouteTypes {
     | '/inventory/stats'
     | '/kanban/$board'
     | '/links/insights'
+    | '/newsroom/$id'
+    | '/newsroom/access'
     | '/publications/$slug'
     | '/research/$slug'
     | '/team/$slug'
@@ -1100,6 +1130,7 @@ export interface FileRouteTypes {
     | '/inventory'
     | '/kanban'
     | '/links'
+    | '/newsroom'
     | '/privacy-policy'
     | '/publications'
     | '/research'
@@ -1142,6 +1173,8 @@ export interface FileRouteTypes {
     | '/inventory/stats'
     | '/kanban/$board'
     | '/links/insights'
+    | '/newsroom/$id'
+    | '/newsroom/access'
     | '/publications/$slug'
     | '/research/$slug'
     | '/team/$slug'
@@ -1205,6 +1238,7 @@ export interface FileRouteTypes {
     | '/inventory'
     | '/kanban'
     | '/links'
+    | '/newsroom'
     | '/privacy-policy'
     | '/publications'
     | '/research'
@@ -1248,6 +1282,8 @@ export interface FileRouteTypes {
     | '/inventory_/stats'
     | '/kanban_/$board'
     | '/links_/insights'
+    | '/newsroom_/$id'
+    | '/newsroom_/access'
     | '/publications_/$slug'
     | '/research_/$slug'
     | '/team_/$slug'
@@ -1313,6 +1349,7 @@ export interface RootRouteChildren {
   InventoryRoute: typeof InventoryRoute
   KanbanRoute: typeof KanbanRoute
   LinksRoute: typeof LinksRoute
+  NewsroomRoute: typeof NewsroomRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   PublicationsRoute: typeof PublicationsRoute
   ResearchRoute: typeof ResearchRoute
@@ -1337,6 +1374,8 @@ export interface RootRouteChildren {
   InventoryStatsRoute: typeof InventoryStatsRoute
   KanbanBoardRoute: typeof KanbanBoardRouteWithChildren
   LinksInsightsRoute: typeof LinksInsightsRoute
+  NewsroomIdRoute: typeof NewsroomIdRoute
+  NewsroomAccessRoute: typeof NewsroomAccessRoute
   PublicationsSlugRoute: typeof PublicationsSlugRoute
   ResearchSlugRoute: typeof ResearchSlugRoute
   TeamSlugRoute: typeof TeamSlugRoute
@@ -1469,6 +1508,13 @@ declare module '@tanstack/react-router' {
       path: '/links'
       fullPath: '/links'
       preLoaderRoute: typeof LinksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/newsroom': {
+      id: '/newsroom'
+      path: '/newsroom'
+      fullPath: '/newsroom'
+      preLoaderRoute: typeof NewsroomRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy-policy': {
@@ -1791,6 +1837,20 @@ declare module '@tanstack/react-router' {
       path: '/links/insights'
       fullPath: '/links/insights'
       preLoaderRoute: typeof LinksInsightsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/newsroom_/$id': {
+      id: '/newsroom_/$id'
+      path: '/newsroom/$id'
+      fullPath: '/newsroom/$id'
+      preLoaderRoute: typeof NewsroomIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/newsroom_/access': {
+      id: '/newsroom_/access'
+      path: '/newsroom/access'
+      fullPath: '/newsroom/access'
+      preLoaderRoute: typeof NewsroomAccessRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/publications_/$slug': {
@@ -2288,6 +2348,7 @@ const rootRouteChildren: RootRouteChildren = {
   InventoryRoute: InventoryRoute,
   KanbanRoute: KanbanRoute,
   LinksRoute: LinksRoute,
+  NewsroomRoute: NewsroomRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   PublicationsRoute: PublicationsRoute,
   ResearchRoute: ResearchRoute,
@@ -2312,6 +2373,8 @@ const rootRouteChildren: RootRouteChildren = {
   InventoryStatsRoute: InventoryStatsRoute,
   KanbanBoardRoute: KanbanBoardRouteWithChildren,
   LinksInsightsRoute: LinksInsightsRoute,
+  NewsroomIdRoute: NewsroomIdRoute,
+  NewsroomAccessRoute: NewsroomAccessRoute,
   PublicationsSlugRoute: PublicationsSlugRoute,
   ResearchSlugRoute: ResearchSlugRoute,
   TeamSlugRoute: TeamSlugRoute,

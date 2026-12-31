@@ -21,7 +21,7 @@ Ringkasan naratif semua fitur yang sudah dibangun ada di `docs/STATUS-PENGEMBANG
     draf email via `mailto:`), `privacy-policy`, `terms-of-use`.
   - Aplikasi: `ai/*` (disembunyikan lewat `AI_ASSISTANT_ENABLED` di `lib/features.ts`), `sign-in`, `sign-up`,
     `forgot-password`/`reset-password`, `indoor-farming*` (termasuk dashboard operator),
-    `inventory*`, `guestbook*`, `links*`, `kanban*`, `erp*` (ERP Plant Factory).
+    `inventory*`, `guestbook*`, `links*`, `newsroom*`, `kanban*`, `erp*` (ERP Plant Factory).
   - agrosphere: `agrosphere` (launcher), `agrosphere.settings.access`, `agrosphere_.sign-in`,
     `agrosphere_.sign-up` (lihat bagian agrosphere di bawah).
 - Header sticky `SiteHeader` dipakai semua halaman smartagri (mode `overlay` khusus landing;
@@ -34,6 +34,11 @@ Ringkasan naratif semua fitur yang sudah dibangun ada di `docs/STATUS-PENGEMBANG
   dikelola admin lewat CMS `/admin` (Sveltia, config di `public/admin/config.yml`;
   setup eksternal: lihat `docs/setup/SETUP-ADMIN-CMS.md`). Jangan tulis data artikel/publikasi
   hardcoded di komponen.
+- Ruang berita `/newsroom` (login): anggota yang diberi akses admin (`/newsroom/access`, tabel `news_access`) menulis
+  berita; admin, atau penulis dengan hak terbit untuk beritanya sendiri, menerbitkan lewat
+  `POST /api/news/publish` yang meng-commit file Field Note ke repo. Aturan di `lib/news.ts`, data di `lib/news-data.ts`,
+  izin di `supabase/news.sql`, setup di `docs/setup/SETUP-NEWSROOM.md`. Kategori dan tag di `lib/note-options.ts`
+  (samakan dengan `public/admin/config.yml` dan `scripts/import-wp.mjs`).
 - Berita juga masuk otomatis dari WordPress lama lewat `scripts/import-wp.mjs`
   (GitHub Actions, commit langsung ke `main`). Selalu mulai kerja dari `main` terbaru.
 - Komponen di `src/components/`, aset di `src/lib/assets.ts`

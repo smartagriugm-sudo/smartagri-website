@@ -20,6 +20,7 @@ Panduan sekali jalan untuk menyiapkan layanan luar yang dipakai situs.
 | [SETUP-INQUIRIES.md](setup/SETUP-INQUIRIES.md) | Inbox pertanyaan dari form kontak (Google Sheet) ([template](setup/smartagri-inquiries-template.xlsx)) |
 | [SETUP-INVENTORY.md](setup/SETUP-INVENTORY.md) | Inventaris dan logbook instrumen PUAPT |
 | [SETUP-NEWS-SYNC.md](setup/SETUP-NEWS-SYNC.md) | Impor berita otomatis dari situs lama |
+| [SETUP-NEWSROOM.md](setup/SETUP-NEWSROOM.md) | Ruang berita: anggota menulis, admin menerbitkan |
 
 ## Brief konten (`konten/`)
 

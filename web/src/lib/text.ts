@@ -14,3 +14,14 @@ export function breakableSpaces(s: string | undefined): string | undefined;
 export function breakableSpaces(s: string | undefined) {
   return s === undefined ? s : s.replace(NO_BREAK_SPACES, " ").replace(JOINERS, "");
 }
+
+// Displayed text never carries an em dash; same rule as `noEmDash` in
+// scripts/import-wp.mjs (a dash between words becomes a colon).
+const EM_DASH = new RegExp(`\\s*${String.fromCharCode(0x2014)}(\\*{0,2})\\s*`, "g");
+
+/** Brand text rules: plain spaces, no em dash. */
+export function noEmDash(s: string): string;
+export function noEmDash(s: string | undefined): string | undefined;
+export function noEmDash(s: string | undefined) {
+  return s === undefined ? s : breakableSpaces(s).replace(EM_DASH, ":$1 ");
+}

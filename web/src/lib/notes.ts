@@ -1,26 +1,8 @@
 import { localeOf, type Lang } from "./i18n-core";
-import { breakableSpaces } from "./text";
-// All Field Note categories selectable in the /admin CMS (keep in sync with
-// public/admin/config.yml).
-export const NOTE_CATEGORIES = [
-  "News",
-  "Research",
-  "Knowledge",
-  "Events",
-  "Collaboration Research",
-  "Conference",
-  "Achievement",
-  "Field Activity",
-  "Guest Lecture",
-  "Information",
-  "Public Lecture",
-  "Publication",
-  "Student Exchange",
-  "Uncategorized",
-  "Visiting Research",
-  "Workshop Training",
-] as const;
-export type NoteCategory = (typeof NOTE_CATEGORIES)[number];
+import { noEmDash } from "./text";
+import { NOTE_CATEGORIES, noteCategoryLabel, type NoteCategory } from "./note-options";
+
+export { NOTE_CATEGORIES, noteCategoryLabel, type NoteCategory };
 
 export type Note = {
   /** URL slug, derived from the content filename */
@@ -116,17 +98,6 @@ function formatDate(iso: string, lang: Lang = "en") {
   });
 }
 
-// Displayed text never carries an em dash; same rule as `noEmDash` in
-// scripts/import-wp.mjs (a dash between words becomes a colon).
-const EM_DASH = new RegExp(`\\s*${String.fromCharCode(0x2014)}(\\*{0,2})\\s*`, "g");
-function noEmDash(s: string): string;
-function noEmDash(s: string | undefined): string | undefined;
-function noEmDash(s: string | undefined) {
-  // Also turns WordPress no-break spaces into plain ones (lib/text.ts), so a
-  // paragraph can wrap instead of running past the margin.
-  return s === undefined ? s : breakableSpaces(s).replace(EM_DASH, ":$1 ");
-}
-
 function cleanOriginal(original: NoteOriginal | undefined): NoteOriginal | undefined {
   if (!original?.title) return undefined;
   return {
@@ -187,29 +158,4 @@ export function localizeNote(note: Note, lang: Lang): Note {
 /** True when the note has its own Indonesian text (not a fallback). */
 export function hasIndonesian(note: Note): boolean {
   return Boolean(note.original);
-}
-
-const NOTE_CATEGORY_ID: Record<string, string> = {
-  All: "Semua",
-  News: "Berita",
-  Research: "Riset",
-  Knowledge: "Pengetahuan",
-  Events: "Acara",
-  "Collaboration Research": "Riset Kolaborasi",
-  Conference: "Konferensi",
-  Achievement: "Prestasi",
-  "Field Activity": "Kegiatan Lapangan",
-  "Guest Lecture": "Kuliah Tamu",
-  Information: "Informasi",
-  "Public Lecture": "Kuliah Umum",
-  Publication: "Publikasi",
-  "Student Exchange": "Pertukaran Mahasiswa",
-  Uncategorized: "Lainnya",
-  "Visiting Research": "Kunjungan Riset",
-  "Workshop Training": "Workshop dan Pelatihan",
-};
-
-/** Display label for a note category or filter ("All"). */
-export function noteCategoryLabel(category: string, lang: Lang): string {
-  return lang === "id" ? (NOTE_CATEGORY_ID[category] ?? category) : category;
 }

@@ -31,6 +31,12 @@ Field Notes, Publications, dan Gallery disimpan sebagai file JSON per-entri di
 `web/src/content/{notes,publications,gallery}/`, di-load lewat `import.meta.glob`.
 Dikelola non-teknis lewat CMS di `/admin`. Setup: `docs/setup/SETUP-ADMIN-CMS.md`.
 
+### 2b. Ruang berita (`/newsroom`)
+- Anggota yang diberi akses menulis berita (ID/EN, foto, impor Word, pratinjau) dan mengajukannya;
+  admin lab meninjau dan menerbitkan ke Field Notes lewat commit otomatis. Admin mengatur siapa yang
+  boleh menulis dan siapa yang boleh terbit tanpa tinjauan di `/newsroom/access`. Perlu `supabase/news.sql` dan
+  `NEWS_GITHUB_TOKEN`: `docs/setup/SETUP-NEWSROOM.md`.
+
 ### 3. Login research assistant (Supabase Auth)
 Halaman `sign-in` dan `sign-up`. Auth memagari seluruh `/ai/*`. Setup:
 `docs/setup/SETUP-AUTH.md`. Sesi disimpan di cookie untuk `.smart-agri.id`
