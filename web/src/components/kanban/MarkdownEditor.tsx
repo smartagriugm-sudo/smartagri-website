@@ -101,7 +101,7 @@ const PRIMARY =
 const BUTTON =
   "inline-flex h-9 items-center gap-2 rounded-lg bg-[#F3F7F6] px-3 text-sm text-neutral-700 transition-colors hover:bg-[#E6EFED]";
 
-function ToolMenu({ label, icon, children }: { label: string; icon: ReactNode; children: (close: () => void) => ReactNode }) {
+export function ToolMenu({ label, icon, children }: { label: string; icon: ReactNode; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(ref, open, () => setOpen(false));
@@ -420,7 +420,7 @@ export default function MarkdownEditor({
   );
 }
 
-function stripHeading(t: string, s: number, e: number): Edit {
+export function stripHeading(t: string, s: number, e: number): Edit {
   const from = t.lastIndexOf("\n", s - 1) + 1;
   const nl = t.indexOf("\n", e);
   const to = nl === -1 ? t.length : nl;
@@ -432,7 +432,7 @@ function stripHeading(t: string, s: number, e: number): Edit {
   return { text: t.slice(0, from) + block + t.slice(to), start: from, end: from + block.length };
 }
 
-function Tool({ label, onClick, pressed, children }: { label: string; onClick: () => void; pressed?: boolean; children: ReactNode }) {
+export function Tool({ label, onClick, pressed, children }: { label: string; onClick: () => void; pressed?: boolean; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -449,7 +449,7 @@ function Tool({ label, onClick, pressed, children }: { label: string; onClick: (
   );
 }
 
-function MenuItem({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
+export function MenuItem({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
   return (
     <button type="button" role="menuitem" className={ITEM} onMouseDown={(e) => e.preventDefault()} onClick={onClick}>
       <span className="text-neutral-500">{icon}</span>

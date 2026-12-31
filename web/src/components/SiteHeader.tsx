@@ -9,6 +9,7 @@ import {
   ChevronDown,
   LogOut,
   Menu,
+  Newspaper,
   Settings,
   SquareKanban,
   Users,
@@ -20,6 +21,7 @@ import { useAuth } from "../lib/auth/auth";
 import { EXHIBITION_LIVE } from "../lib/exhibition";
 import { AI_ASSISTANT_ENABLED } from "../lib/features";
 import { useT, type Bi } from "../lib/i18n";
+import { useNewsWriter } from "../lib/news-access";
 import LanguageMenu from "./LanguageToggle";
 
 type NavLink = { label: Bi; to: string; highlight?: boolean };
@@ -63,6 +65,7 @@ const THEMES = {
     highlight: "text-[#45DFB1] hover:text-[#80ED99]",
     strong: "text-white/90",
     divider: "bg-white/10",
+    outline: "border-white/20",
   },
   light: {
     bar: "bg-[#F3F7F6]/92 border-[#0B6477]/15",
@@ -80,6 +83,7 @@ const THEMES = {
     highlight: "text-[#0B6477] hover:text-[#14919B]",
     strong: "text-[#0B2A22]/90",
     divider: "bg-[#0B6477]/10",
+    outline: "border-[#0B6477]/20",
   },
 } as const;
 
@@ -325,6 +329,7 @@ function AccountMenu({
   name,
   avatarUrl,
   isAdmin,
+  newsWriter,
   onSignOut,
   t,
   pathname,
@@ -334,6 +339,8 @@ function AccountMenu({
   name: string;
   avatarUrl: string | null;
   isAdmin: boolean;
+  /** Has newsroom access (given by an admin). */
+  newsWriter: boolean;
   onSignOut: () => void;
   t: ThemeTokens;
 }) {
@@ -386,6 +393,12 @@ function AccountMenu({
             <Boxes className="h-4 w-4" />
             {tr({ en: "Instrument inventory", id: "Inventaris instrumen" })}
           </Link>
+          {newsWriter && (
+            <Link to="/newsroom" className={row} style={body}>
+              <Newspaper className="h-4 w-4" />
+              {tr({ en: "Newsroom", id: "Ruang berita" })}
+            </Link>
+          )}
           <Link to="/kanban" className={row} style={body}>
             <SquareKanban className="h-4 w-4" />
             Kanban
@@ -413,6 +426,23 @@ function AccountMenu({
         </div>
       </div>
     </div>
+  );
+}
+
+// Sign in, for visitors without a session (that page links to sign-up; the mobile
+// menu shows both). While the session is still being read the link keeps its place
+// but stays hidden, so someone who is signed in never sees it flash.
+function SignInLink({ t, hidden, back }: { t: ThemeTokens; hidden: boolean; back?: string }) {
+  const tr = useT();
+  return (
+    <Link
+      to="/sign-in"
+      search={{ redirect: back }}
+      className={`inline-flex h-10 items-center rounded-lg px-3 ${NAV_TEXT} transition-colors ${t.item} ${hidden ? "invisible" : ""}`}
+      style={body}
+    >
+      {tr({ en: "Sign in", id: "Masuk" })}
+    </Link>
   );
 }
 
@@ -446,7 +476,7 @@ export default function SiteHeader({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const tr = useT();
-  const { user, isConfigured, signOut, account } = useAuth();
+  const { user, loading, isConfigured, signOut, account } = useAuth();
   const barRef = useRef<HTMLDivElement | null>(null);
   const theme = useBackdropTheme(barRef, overlay ? "dark" : "light");
   const t = THEMES[theme];
@@ -456,6 +486,9 @@ export default function SiteHeader({
   // enabled, it appears only for signed-in research assistants.
   const showAi = AI_ASSISTANT_ENABLED && (!isConfigured || !!user);
   const signedIn = isConfigured && !!user;
+  const newsWriter = useNewsWriter();
+  // After signing in, people return to the page they were on.
+  const back = pathname === "/" || pathname.startsWith("/sign-") ? undefined : pathname;
   const mobileLinks: NavLink[] = [
     ...leadLinks,
     ...(showAi ? [AI_LINK] : []),
@@ -496,7 +529,7 @@ export default function SiteHeader({
             <img src={t.logo} alt="smartagri" className="h-7 w-auto" />
           </Link>
 
-          <nav className="hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center gap-5 xl:gap-8">
+          <nav className="hidden lg:flex items-center gap-4 xl:absolute xl:left-1/2 xl:-translate-x-1/2 xl:gap-6 2xl:gap-8">
             {navItems.flatMap((item, i) =>
               i === 0 ? [item] : [<Separator key={`sep-${i}`} t={t} />, item],
             )}
@@ -504,6 +537,7 @@ export default function SiteHeader({
 
           <div className="hidden lg:flex items-center gap-3">
             <LanguageMenu tone={theme} />
+            {isConfigured && !user && <SignInLink t={t} hidden={loading} back={back} />}
             <ContactButton />
             {signedIn && user && (
               <AccountMenu
@@ -511,6 +545,7 @@ export default function SiteHeader({
                 name={account?.name ?? ""}
                 avatarUrl={account?.avatarUrl ?? null}
                 isAdmin={!!account?.isAdmin}
+                newsWriter={newsWriter}
                 onSignOut={() => void signOut()}
                 t={t}
                 pathname={pathname}
@@ -556,6 +591,37 @@ export default function SiteHeader({
                       {link.highlight && <LiveDot />}
                     </Link>
                   ))}
+                  {isConfigured && !user && !loading && (
+                    <div className={`mt-1 grid grid-cols-2 gap-2 border-t pt-3 ${t.outline}`}>
+                      {(
+                        [
+                          ["/sign-in", { en: "Sign in", id: "Masuk" }],
+                          ["/sign-up", { en: "Sign up", id: "Daftar" }],
+                        ] as const
+                      ).map(([to, label]) => (
+                        <Link
+                          key={to}
+                          to={to}
+                          search={{ redirect: back }}
+                          onClick={() => setMenuOpen(false)}
+                          className={`inline-flex h-11 items-center justify-center rounded-lg border ${NAV_TEXT} transition-colors ${t.outline} ${t.item}`}
+                          style={body}
+                        >
+                          {tr(label)}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  {newsWriter && (
+                    <Link
+                      to="/newsroom"
+                      onClick={() => setMenuOpen(false)}
+                      className={`rounded-lg px-3 py-2 ${NAV_TEXT} transition-colors ${t.item}`}
+                      style={body}
+                    >
+                      {tr({ en: "Newsroom", id: "Ruang berita" })}
+                    </Link>
+                  )}
                   {signedIn && (
                     <button
                       type="button"
