@@ -26,6 +26,11 @@ Routing berbasis file di `web/src/routes/`. Halaman: landing (`index`), `researc
 Header sticky `SiteHeader` (mode overlay di landing), `PageHero`, `Footer`, dan
 CTA banner khusus landing. Sistem brand Inter + palet teal sesuai `CLAUDE.md`.
 
+Halaman detail riset (keenam bidang) menjelaskan risetnya lewat ilustrasi bergerak bergaya
+realistis: satu lanskap di bagian Ikhtisar dan empat adegan di "Kiprah kami", masing-masing
+dengan penjelasan singkat dan hasil risetnya. Animasi bisa dijeda dan mengikuti pengaturan
+gerak minimal. Teks di `lib/research-story.ts`, adegan di `components/Research*Scenes.tsx`.
+
 ### 2. CMS konten (`/admin`, Sveltia)
 Field Notes, Publications, dan Gallery disimpan sebagai file JSON per-entri di
 `web/src/content/{notes,publications,gallery}/`, di-load lewat `import.meta.glob`.

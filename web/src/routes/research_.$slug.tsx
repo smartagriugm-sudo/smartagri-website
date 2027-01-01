@@ -14,6 +14,8 @@ import Footer from "../components/Footer";
 import AmbientWash from "../components/AmbientWash";
 import CallToAction from "../components/CallToAction";
 import { PhotoPair } from "../components/ResearchPhotos";
+import ResearchOverview from "../components/ResearchOverview";
+import ResearchStory from "../components/ResearchStory";
 import { EASE, MaskLine, META, NoteCard } from "../components/NoteParts";
 import { EvidenceHeading, EvidenceStats, ProjectGrid, StudyList } from "../components/ResearchEvidence";
 
@@ -57,10 +59,10 @@ const fadeUp = (delay = 0) => ({
   transition: { delay, duration: 0.6, ease: EASE },
 });
 
-function SectionLabel({ children, tone = "light" }: { children: string; tone?: "light" | "dark" }) {
+function SectionLabel({ children }: { children: string }) {
   return (
     <p
-      className={`flex items-center gap-2 ${META} ${tone === "dark" ? "text-[#45DFB1]" : "text-[#14919B]"}`}
+      className={`flex items-center gap-2 text-[#14919B] ${META}`}
       style={body}
     >
       <span className="h-1.5 w-1.5 bg-[#45DFB1]" aria-hidden="true" />
@@ -237,30 +239,7 @@ function ResearchDetailPage() {
 
           {/* Overview band */}
           <section className="mx-auto max-w-[1360px] px-6 md:px-12">
-            <motion.div
-              {...fadeUp()}
-              data-header-theme="dark"
-              className="relative grid grid-cols-1 gap-10 overflow-clip rounded-[32px] bg-[#08313A] px-6 py-14 text-white md:px-14 md:py-16 lg:grid-cols-12"
-            >
-              <div className="pointer-events-none absolute -left-24 -top-24 h-[360px] w-[360px] rounded-full bg-[#14919B]/30 blur-3xl animate-wash-b" />
-              <div className="relative lg:col-span-7">
-                <SectionLabel tone="dark">{t({ en: "Overview", id: "Ikhtisar" })}</SectionLabel>
-                <p className="mt-6 text-2xl font-medium leading-snug tracking-[-0.02em] md:text-[32px]" style={display}>
-                  {area.overview}
-                </p>
-              </div>
-              <div className="relative border-t border-white/15 pt-6 lg:col-span-4 lg:col-start-9 lg:self-end">
-                <p className={`text-[#45DFB1] ${META}`} style={body}>
-                  {t({ en: "Our approach", id: "Pendekatan kami" })}
-                </p>
-                <p className="mt-3 text-[15px] leading-relaxed text-white/75" style={body}>
-                  {t({
-                    en: "Every project starts in the field: we sense what is happening, model what it means, and turn the result into decisions farmers and operators can act on.",
-                    id: "Setiap proyek berawal dari lapangan: kami mengindera apa yang terjadi, memodelkan maknanya, lalu mengubah hasilnya menjadi keputusan yang dapat dijalankan petani dan operator.",
-                  })}
-                </p>
-              </div>
-            </motion.div>
+            <ResearchOverview area={area} />
           </section>
 
           {/* Why it matters */}
@@ -316,41 +295,7 @@ function ResearchDetailPage() {
           <section id="what-we-do" className="scroll-mt-24 border-t border-[#0B6477]/10 bg-[#F3F7F6]/70">
             <div className="mx-auto max-w-[1360px] px-6 py-20 md:px-12 md:py-28">
               <SectionLabel>{t({ en: "What we do", id: "Kiprah kami" })}</SectionLabel>
-              <motion.h2
-                initial="hidden"
-                whileInView="show"
-                viewport={{ once: true, amount: 0.6 }}
-                className="mt-4 text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-neutral-900 md:text-5xl"
-                style={display}
-              >
-                <MaskLine delay={0}>
-                  {lang === "id" ? (
-                    <>
-                      Riset kami di bidang <span style={accent}>{area.label}.</span>
-                    </>
-                  ) : (
-                    <>
-                      Our work in <span style={accent}>{area.label.toLowerCase()}.</span>
-                    </>
-                  )}
-                </MaskLine>
-              </motion.h2>
-              <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {area.capabilities.map((c, i) => (
-                  <motion.div
-                    key={c}
-                    {...fadeUp(i * 0.08)}
-                    className="group flex min-h-[170px] flex-col justify-between gap-6 rounded-[20px] border border-[#0B6477]/12 bg-white p-6 transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-[0_24px_50px_-28px_rgba(8,49,58,0.45)]"
-                  >
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#0B6477] text-[#45DFB1] transition-colors duration-300 group-hover:bg-[#45DFB1] group-hover:text-[#08313A]">
-                      <area.icon className="h-5 w-5" />
-                    </span>
-                    <span className="text-[17px] font-medium leading-snug text-neutral-900" style={display}>
-                      {c}
-                    </span>
-                  </motion.div>
-                ))}
-              </div>
+              <ResearchStory area={area} />
             </div>
           </section>
 
