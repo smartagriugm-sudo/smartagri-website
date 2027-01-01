@@ -39,6 +39,11 @@ Ringkasan naratif semua fitur yang sudah dibangun ada di `docs/STATUS-PENGEMBANG
   `POST /api/news/publish` yang meng-commit file Field Note ke repo. Aturan di `lib/news.ts`, data di `lib/news-data.ts`,
   izin di `supabase/news.sql`, setup di `docs/setup/SETUP-NEWSROOM.md`. Kategori dan tag di `lib/note-options.ts`
   (samakan dengan `public/admin/config.yml` dan `scripts/import-wp.mjs`).
+- `/technology`: peta teknologi ada di `components/TechnologyExplorer.tsx`. Tiap teknologi punya minimal tiga ilustrasi dari topik riset
+  berbeda; daftar topik, penjelasan, dan bukti risetnya di `lib/technology-story.ts` (dijaga tes), gambarnya didaftarkan di
+  `components/TechnologyScenes.tsx` (dimuat terpisah dari halaman). Sebagian dipakai bersama halaman riset.
+  Bagian "Seluruh teknologi kami" adalah alur mengukur, mengolah, memutuskan, bertindak: tahap dan pertanyaannya di
+  `lib/technology-flow.ts` (dijaga tes), tampilannya di `components/TechnologyFlow.tsx`.
 - `/research/$slug`: setiap bidang punya lanskap Ikhtisar (`components/ResearchOverview*.tsx`) dan satu ilustrasi bergerak per
   kapabilitas (`components/ResearchStory.tsx`, adegan di `Research*Scenes.tsx`, sebagian di `Academy*Visuals.tsx`); teksnya di
   `lib/research-story.ts`, satu entri per kapabilitas di `lib/research.ts` (dijaga tes).
