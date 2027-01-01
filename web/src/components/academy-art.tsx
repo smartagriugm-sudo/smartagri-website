@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type RefObject } from "react";
+import { createContext, useContext, useEffect, useId, useRef, type RefObject } from "react";
 import { animate, motion, useInView, useMotionValue, useReducedMotion, type MotionValue } from "framer-motion";
 
 // Shared pieces for the academy drawings: projection, solids, the oil palm and
@@ -148,12 +148,18 @@ export function Drone({ live = true }: { live?: boolean }) {
 
 // ------------------------------------------------------------------ motion
 
-/** Whether a drawing should move: on screen, and motion is welcome. */
+/** Set to true around drawings that the visitor has paused. */
+export const PausedContext = createContext(false);
+
+/** Whether a drawing should move: on screen, not paused, and motion is welcome. */
 export function useLive(): [RefObject<SVGSVGElement | null>, boolean, string] {
   const ref = useRef<SVGSVGElement>(null);
   const seen = useInView(ref, { amount: 0.15 });
   const reduced = useReducedMotion();
-  return [ref, seen && !reduced, useId().replace(/[^a-zA-Z0-9]/g, "")];
+  const paused = useContext(PausedContext);
+  // Swaying plants run in CSS: they stop too while the drawing is off screen.
+  useEffect(() => { ref.current?.toggleAttribute("data-away", !seen); }, [seen]);
+  return [ref, seen && !reduced && !paused, useId().replace(/[^a-zA-Z0-9]/g, "")];
 }
 
 export const forever = (duration: number, delay = 0) => ({ duration, delay, repeat: Infinity, ease: "easeInOut" as const });

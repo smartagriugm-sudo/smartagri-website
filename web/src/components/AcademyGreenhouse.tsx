@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { motion, useTransform, type MotionValue } from "framer-motion";
 import { Box, GREEN, INK, iso, MINT, poly, r1, type Pt } from "./academy-art";
 import { Lettuce } from "./AcademyIndoorParts";
@@ -34,7 +35,24 @@ const DROPS = NOZZLES.flatMap((x, n) =>
   Array.from({ length: 7 }, (_, i) => ({ x, n, dx: (((i * 5 + n * 3) % 7) - 3) * 5.6, dy: ((i * 3 + n) % 5) * 2.2, delay: ((i * 4 + n * 2) % 7) * 0.2 })),
 );
 
-export default function Greenhouse({ mist, live, uid }: { mist: MotionValue<number>; live: boolean; uid: string }) {
+/** Where the land around the greenhouse starts and how large it is, for a scene that draws its own. */
+export const YARD = { at: h(-7, -7, -5), w: W + 14, d: D + 14 };
+/** A point inside, measured from the far corner. */
+export const inside = h;
+
+interface Props {
+  mist: MotionValue<number>;
+  live: boolean;
+  uid: string;
+  /** Draws the land under the greenhouse instead of the plain slab and its shrubs. */
+  yard?: ReactNode;
+  /** Draws a plant instead of the simple lettuce. */
+  plant?: (p: Pt, i: number) => ReactNode;
+  /** Stands in the aisle, between the two beds. */
+  aisle?: ReactNode;
+}
+
+export default function Greenhouse({ mist, live, uid, yard, plant, aisle }: Props) {
   const lamp = useTransform(mist, (v) => 0.25 + v * 0.75);
   const pad = (m: number, z: number) => poly([h(-m, -m, z), h(W + m, -m, z), h(W + m, D + m, z), h(-m, D + m, z)]);
   const gable = [h(W, D), h(W, D, WALL), ...arch(W, D, 0), h(W, 0)];
@@ -55,9 +73,8 @@ export default function Greenhouse({ mist, live, uid }: { mist: MotionValue<numb
       </defs>
 
       {/* Ground, plinth and floor. */}
-      <polygon points={pad(15, -6)} fill="#021A20" fillOpacity={0.4} />
-      <polygon points={pad(9, -5)} fill="#14606B" />
-      <Box at={AT} x={-3} y={-3} z={-5} w={W + 6} d={D + 6} h={5} top="#2B7F7B" left="#8FB8B1" right="#6C9A93" />
+      {yard ?? <><polygon points={pad(15, -6)} fill="#021A20" fillOpacity={0.4} /><polygon points={pad(9, -5)} fill="#14606B" /></>}
+      <Box at={AT} x={-3} y={-3} z={-5} w={W + 6} d={D + 6} h={5} top={yard ? "#C9CFC6" : "#2B7F7B"} left="#8FB8B1" right="#6C9A93" />
       <polygon points={poly([h(0, 39), h(W, 39), h(W, 53), h(0, 53)])} fill="#A9CCC5" />
       {[1, 2, 3, 4, 5, 6, 7].map((i) => <path key={i} d={line(h(i * 19.5, 39), h(i * 19.5, 53))} stroke="#6C9A93" strokeWidth={0.7} />)}
 
@@ -75,14 +92,16 @@ export default function Greenhouse({ mist, live, uid }: { mist: MotionValue<numb
         <g key={y}>
           <Box at={AT} x={7} y={y} w={W - 16} d={30} h={8} top="#5B4634" left="#E8F7F3" right="#B9D9D3" />
           {[9, 22].map((dy) => (
-            <g key={dy}>
+            <g key={dy} style={plant && { willChange: "transform" }}>
               <path d={line(h(9, y + dy, 8), h(W - 11, y + dy, 8))} stroke="#19B4BF" strokeWidth={1.2} />
-              {[17, 38, 59, 80, 101, 122, 140].map((x) => {
+              {[17, 38, 59, 80, 101, 122, 140].map((x, i) => {
                 const [px, py] = h(x, y + dy, 8);
+                if (plant) return <g key={x}>{plant([px, py], i + dy)}</g>;
                 return <g key={x} transform={`translate(${px} ${py})`}><Lettuce s={0.62} /></g>;
               })}
             </g>
           ))}
+          {y === 7 && aisle}
         </g>
       ))}
 
@@ -160,7 +179,7 @@ export default function Greenhouse({ mist, live, uid }: { mist: MotionValue<numb
       </g>
 
       {/* A few shrubs outside. */}
-      {[[W + 7, 84], [W + 7, 12], [22, D + 8], [92, D + 8]].map(([x, y]) => {
+      {!yard && [[W + 7, 84], [W + 7, 12], [22, D + 8], [92, D + 8]].map(([x, y]) => {
         const [px, py] = h(x, y, -4);
         return (
           <g key={`${x}${y}`}>

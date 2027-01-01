@@ -39,6 +39,14 @@ Ringkasan naratif semua fitur yang sudah dibangun ada di `docs/STATUS-PENGEMBANG
   `POST /api/news/publish` yang meng-commit file Field Note ke repo. Aturan di `lib/news.ts`, data di `lib/news-data.ts`,
   izin di `supabase/news.sql`, setup di `docs/setup/SETUP-NEWSROOM.md`. Kategori dan tag di `lib/note-options.ts`
   (samakan dengan `public/admin/config.yml` dan `scripts/import-wp.mjs`).
+- `/research/$slug`: setiap bidang punya lanskap Ikhtisar (`components/ResearchOverview*.tsx`) dan satu ilustrasi bergerak per
+  kapabilitas (`components/ResearchStory.tsx`, adegan di `Research*Scenes.tsx`, sebagian di `Academy*Visuals.tsx`); teksnya di
+  `lib/research-story.ts`, satu entri per kapabilitas di `lib/research.ts` (dijaga tes).
+  Bagian gambar realistis dipakai ulang dari `*-real.tsx`: `field-real` (lahan, orang, pohon, tiang), `water-real` (saluran, lengan),
+  `estate-real` (sawit), `land-real` (baris tanaman, surveyor), `vtol-real` (drone), `indoor-real` (selada, petugas indoor, `Still`),
+  `village-real` (kopi, rumah, karung, warga); adegan berat dibungkus `Still` agar tetap lancar.
+  Alat ukur digambar sesuai alat aslinya (Felix F-750, SPAD-502) di `research-instruments.tsx`; drone riset selalu VTOL, bukan quadcopter.
+  Setiap gerak punya sebab yang terlihat, bisa dijeda, dan berhenti saat pengunjung memilih gerak minimal; angka di gambar hanya contoh.
 - Berita juga masuk otomatis dari WordPress lama lewat `scripts/import-wp.mjs`
   (GitHub Actions, commit langsung ke `main`). Selalu mulai kerja dari `main` terbaru.
 - Komponen di `src/components/`, aset di `src/lib/assets.ts`

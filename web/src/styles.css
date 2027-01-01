@@ -208,3 +208,36 @@ body {
     animation: none;
   }
 }
+
+/* Palms in the field drawings lean gently from their base. */
+@keyframes academy-sway {
+  0%, 100% { transform: rotate(-1.4deg); }
+  50% { transform: rotate(1.8deg); }
+}
+.academy-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: academy-sway 5s ease-in-out infinite;
+}
+/* Sprinkler water in the field drawings runs outward along its arcs. */
+@keyframes academy-spray {
+  to { stroke-dashoffset: -34; }
+}
+.academy-spray { animation: academy-spray 1.1s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .academy-sway, .academy-spray, .academy-breathe { animation: none; }
+}
+/* People at rest breathe a little, so they do not look frozen. */
+@keyframes academy-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.9px); }
+}
+.academy-breathe { animation: academy-breathe 3.2s ease-in-out infinite; }
+/* Nothing keeps moving in a drawing that has been scrolled out of view. */
+[data-away] .academy-sway,
+[data-away] .academy-spray,
+[data-away] .academy-breathe { animation: none; }
+/* The pause button on the research pages also stops motion that runs in CSS. */
+[data-paused="true"] .academy-sway,
+[data-paused="true"] .academy-spray,
+[data-paused="true"] .academy-breathe { animation-play-state: paused; }
