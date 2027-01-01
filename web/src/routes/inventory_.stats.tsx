@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { MotionConfig, motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
@@ -10,20 +10,9 @@ import AuthGate from "../components/AuthGate";
 import { MaskLine, META } from "../components/NoteParts";
 import { supabase } from "../lib/auth/supabase";
 import { type Instrument, type UsageLog } from "../lib/inventory";
-import { computeInventoryStats } from "../lib/inventory-stats";
 import { inventoryErrorText } from "../lib/inventory-data";
 import { headLang, useLang, useT } from "../lib/i18n";
-import {
-  ActivityFeed,
-  BarList,
-  BigStatCard,
-  Card,
-  CurrentlyOutPanel,
-  GaugeCard,
-  KpiCard,
-  MonthlyChart,
-  StatusBreakdown,
-} from "../components/InventoryStats";
+import StatsView from "../components/inventory/StatsView";
 
 export const Route = createFileRoute("/inventory_/stats")({
   component: StatsPage,
@@ -92,16 +81,6 @@ function StatsContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Stable "now" per data load so relative times don't drift each render.
-  const now = useMemo(() => new Date(), [logs]);
-  const s = useMemo(
-    () => computeInventoryStats(instruments, logs, now, lang),
-    [instruments, logs, now, lang],
-  );
-
-  const avgDuration =
-    s.avgDurationDays == null ? null : `${s.avgDurationDays.toFixed(1)}`;
-
   return (
     <section>
       <div className="mx-auto max-w-[1360px] px-6 pb-20 pt-10 md:px-12 md:pb-28 md:pt-12">
@@ -151,95 +130,7 @@ function StatsContent() {
             {error}
           </div>
         ) : (
-          <div className="flex flex-col gap-5 md:gap-6">
-            {/* A. This month at a glance, with month-over-month change */}
-            <div className="grid grid-cols-2 gap-px overflow-clip rounded-[24px] border border-[#0B6477]/12 bg-[#0B6477]/12 lg:grid-cols-4">
-              <KpiCard index={0} label={t({ en: "Log entries this month", id: "Catatan bulan ini" })} value={s.totalEntries.current} delta={s.totalEntries} tone="#0B6477" loading={loading} />
-              <KpiCard index={1} label={t({ en: "Instruments used", id: "Instrumen dipakai" })} value={s.instrumentsUsed.current} delta={s.instrumentsUsed} tone="#14919B" loading={loading} />
-              <KpiCard index={2} label={t({ en: "People involved", id: "Orang terlibat" })} value={s.peopleInvolved.current} delta={s.peopleInvolved} tone="#45DFB1" loading={loading} />
-              <KpiCard index={3} label={t({ en: "Currently out", id: "Sedang dipinjam" })} value={s.currentlyOut} tone="#F59E0B" loading={loading} />
-            </div>
-
-            {/* B. rates */}
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-              <GaugeCard
-                title={t({ en: "On-time return rate", id: "Tingkat kembali tepat waktu" })}
-                pct={s.onTime.pct}
-                tone="#12B886"
-                loading={loading}
-                empty={t({
-                  en: "Needs a due date on loans (not recorded yet). Will populate as new checkouts set an expected return.",
-                  id: "Butuh tanggal batas kembali pada peminjaman (belum tercatat). Akan terisi saat peminjaman baru mengisi rencana kembali.",
-                })}
-                sub={
-                  s.onTime.hasData
-                    ? t({
-                        en: `${s.onTime.onTime} of ${s.onTime.total} returned on time`,
-                        id: `${s.onTime.onTime} dari ${s.onTime.total} kembali tepat waktu`,
-                      })
-                    : undefined
-                }
-              />
-              <GaugeCard
-                title={t({ en: "Catalog utilisation", id: "Pemanfaatan katalog" })}
-                pct={s.utilization.total ? s.utilization.pct : null}
-                tone="#14919B"
-                loading={loading}
-                empty={t({ en: "No borrowable instruments.", id: "Tidak ada instrumen yang bisa dipinjam." })}
-                sub={t({
-                  en: `${s.utilization.used} of ${s.utilization.total} borrowable instruments used at least once`,
-                  id: `${s.utilization.used} dari ${s.utilization.total} instrumen pinjaman pernah dipakai`,
-                })}
-              />
-              <BigStatCard
-                title={t({ en: "Average loan duration", id: "Rata-rata lama pinjam" })}
-                value={avgDuration}
-                unit={t({ en: "days", id: "hari" })}
-                loading={loading}
-                empty={t({ en: "No returned loans yet.", id: "Belum ada pinjaman yang dikembalikan." })}
-                sub={t({ en: "Across returned borrows", id: "Dari semua pinjaman yang sudah kembali" })}
-              />
-            </div>
-
-            {/* time series, on a dark band */}
-            <Card title={t({ en: "Activity over time", id: "Aktivitas dari waktu ke waktu" })} eyebrow={t({ en: "Log entries per month", id: "Catatan per bulan" })} dark>
-              <MonthlyChart data={s.byMonth} loading={loading} dark />
-            </Card>
-
-            {/* C. currently out & overdue */}
-            <CurrentlyOutPanel rows={s.currentlyOutRows} overdueCount={s.overdueCount} loading={loading} />
-
-            {/* D + E */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <ActivityFeed events={s.recentActivity} now={now} loading={loading} />
-              <StatusBreakdown rows={s.statusBreakdown} loading={loading} />
-            </div>
-
-            {/* most-used vs underused */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <Card title={t({ en: "Most-used instruments", id: "Instrumen paling sering dipakai" })} eyebrow={t({ en: "Ranking", id: "Peringkat" })} className="h-full">
-                <BarList rows={s.mostUsed} color="#0B6477" loading={loading} empty={t({ en: "No borrows yet.", id: "Belum ada peminjaman." })} />
-              </Card>
-              <Card title={t({ en: "Underused instruments", id: "Instrumen jarang dipakai" })} eyebrow={t({ en: "Ranking", id: "Peringkat" })} className="h-full">
-                <BarList rows={s.underused} color="#8A94A6" loading={loading} empty={t({ en: "No borrowable instruments.", id: "Tidak ada instrumen yang bisa dipinjam." })} />
-              </Card>
-            </div>
-
-            {/* lab / category */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <Card title={t({ en: "Activity by lab / location", id: "Aktivitas per lab / lokasi" })} eyebrow={t({ en: "Where", id: "Di mana" })} className="h-full">
-                <BarList rows={s.byLab} color="#14919B" loading={loading} />
-              </Card>
-              <Card title={t({ en: "Activity by category", id: "Aktivitas per kategori" })} eyebrow={t({ en: "What", id: "Apa" })} className="h-full">
-                <BarList rows={s.byCategory} color="#0AD1C8" loading={loading} />
-              </Card>
-            </div>
-
-            {/* people */}
-            <Card title={t({ en: "Most active people", id: "Orang paling aktif" })} eyebrow={t({ en: "Who", id: "Siapa" })}>
-              <BarList rows={s.topPeople} color="#45DFB1" loading={loading} />
-            </Card>
-          </div>
+          <StatsView instruments={instruments} logs={logs} loading={loading} />
         )}
       </div>
     </section>

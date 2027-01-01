@@ -173,6 +173,37 @@ describe("stats leave plans out", () => {
   });
 });
 
+describe("stats for the charts", () => {
+  const now = new Date(2026, 10, 20);
+  const at = (m: number, d: number) => new Date(2026, m - 1, d, 9).toISOString();
+  const portable = inst({ id: "i1", slug: "a", name: "Meter" });
+  const idle = inst({ id: "i2", slug: "b", name: "Idle" });
+  const logs = [
+    log({ id: "1", instrument_id: "i1", status: "returned", checkout_at: at(2, 3), returned_at: at(2, 3) }),
+    log({ id: "2", instrument_id: "i1", status: "returned", checkout_at: at(8, 3), returned_at: at(8, 6) }),
+    log({ id: "3", instrument_id: "i1", status: "returned", checkout_at: at(11, 2), returned_at: at(11, 12) }),
+    log({ id: "4", instrument_id: "i1", log_type: "check", status: "returned", checkout_at: at(11, 5), returned_at: at(11, 5) }),
+  ];
+  it("keeps quiet months and splits loans from inspections", () => {
+    const s = computeInventoryStats([portable, idle], logs, now);
+    expect(s.byMonth.map((m) => m.key)).toHaveLength(10); // Feb to Nov
+    expect(s.byMonth.at(-1)).toMatchObject({ key: "2026-11", borrow: 1, check: 1, value: 2 });
+    expect(s.byMonth[1]!.value).toBe(0);
+    expect(s.trend.entries).toHaveLength(12);
+  });
+  it("limits everything to the period", () => {
+    const s = computeInventoryStats([portable, idle], logs, now, "en", 6);
+    expect(s.byMonth[0]!.key).toBe("2026-06");
+    expect(s.useByMonth.map((r) => [r.slug, r.total])).toEqual([["a", 2], ["b", 0]]);
+    expect(s.useByMonth[0]!.cells).toEqual([0, 0, 1, 0, 0, 1]);
+    expect(s.utilization).toMatchObject({ used: 1, total: 2 });
+  });
+  it("bins loan lengths without losing any", () => {
+    const s = computeInventoryStats([portable, idle], logs, now);
+    expect(s.durations.map((b) => b.value)).toEqual([1, 0, 1, 0, 1, 0]);
+  });
+});
+
 // Worked examples from the WGFS 1.2 rate letter (019/WGFS/1.2/SE/XI/2026).
 describe("charges follow the rate letter", () => {
   const f750 = [
