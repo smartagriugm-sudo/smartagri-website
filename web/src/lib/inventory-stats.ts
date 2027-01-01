@@ -15,7 +15,20 @@ export type Delta = {
   dir: "up" | "down" | "flat";
 };
 export type NamedCount = { label: string; value: number; slug?: string };
-export type MonthPoint = { key: string; label: string; value: number };
+/** One calendar month: `value` is every entry, split into loans and inspections. */
+export type MonthPoint = {
+  key: string;
+  label: string;
+  year: string;
+  value: number;
+  borrow: number;
+  check: number;
+};
+/** Loans of one borrowable instrument, one cell per month of `byMonth`. */
+export type UseRow = { label: string; code: string; slug: string; total: number; cells: number[] };
+export type DurationBin = { label: string; value: number };
+/** The last 12 months, oldest first, for the small charts on the headline figures. */
+export type Trend = { entries: number[]; instruments: number[]; people: number[] };
 export type ActivityEvent = {
   at: string;
   type: "borrow" | "return" | "check";
@@ -44,7 +57,10 @@ export type InventoryStats = {
   instrumentsUsed: Delta;
   peopleInvolved: Delta;
   currentlyOut: number;
+  trend: Trend;
   byMonth: MonthPoint[];
+  useByMonth: UseRow[];
+  durations: DurationBin[];
   utilization: { used: number; total: number; pct: number };
   avgDurationDays: number | null;
   onTime: { total: number; onTime: number; pct: number | null; hasData: boolean };
@@ -52,8 +68,6 @@ export type InventoryStats = {
   overdueCount: number;
   recentActivity: ActivityEvent[];
   statusBreakdown: StatusRow[];
-  mostUsed: NamedCount[];
-  underused: NamedCount[];
   byLab: NamedCount[];
   byCategory: NamedCount[];
   topPeople: NamedCount[];
@@ -71,11 +85,19 @@ const monthOf = (iso: string | null): string | null => {
 };
 const monthLabel = (key: string, lang: Lang) => {
   const [y, m] = key.split("-");
-  return new Date(+y, +m - 1, 1).toLocaleDateString(localeOf(lang), {
-    month: "short",
-    year: "2-digit",
-  });
+  return new Date(+y!, +m! - 1, 1).toLocaleDateString(localeOf(lang), { month: "short" });
 };
+/** Every month from `from` to `to`, so a quiet month shows as an empty one. */
+function monthsBetween(from: string, to: string): string[] {
+  const [y, m] = from.split("-").map(Number);
+  const out: string[] = [];
+  for (let i = 0; i < 600; i++) {
+    const key = monthKey(new Date(y!, m! - 1 + i, 1));
+    if (key > to) break;
+    out.push(key);
+  }
+  return out;
+}
 const pct = (x: number, total: number) => (total > 0 ? Math.round((x / total) * 100) : 0);
 const distinct = <T>(arr: T[], f: (t: T) => string | null | undefined) =>
   new Set(arr.map(f).filter(Boolean)).size;
@@ -97,12 +119,20 @@ export function computeInventoryStats(
   allLogs: UsageLog[],
   now: Date,
   lang: Lang = "en",
+  /** Only count entries from the last n calendar months (this one included). */
+  months: number | null = null,
 ): InventoryStats {
   const id = lang === "id";
   // Bookings that have not started and cancelled ones are plans, not use.
-  const logs = allLogs.filter((l) => l.status !== "booked" && l.status !== "cancelled");
+  const from = months ? monthKey(new Date(now.getFullYear(), now.getMonth() - months + 1, 1)) : null;
+  const logs = allLogs.filter(
+    (l) =>
+      l.status !== "booked" &&
+      l.status !== "cancelled" &&
+      (!from || (monthOf(l.checkout_at) ?? "") >= from),
+  );
   const byId = new Map(instruments.map((i) => [i.id, i]));
-  const nameOf = (id: string) => byId.get(id)?.name ?? (id ? "Instrumen tidak dikenal" : "Unknown instrument");
+  const nameOf = (inst: string) => byId.get(inst)?.name ?? (id ? "Instrumen tidak dikenal" : "Unknown instrument");
   const slugOf = (id: string) => byId.get(id)?.slug ?? "";
   const borrow = logs.filter(isBorrow);
   const checks = logs.filter((l) => l.log_type === "check");
@@ -125,16 +155,31 @@ export function computeInventoryStats(
     distinct(prevLogs, (l) => norm(l.borrower_name)),
   );
 
-  // ---- monthly time series (all activity) ----
-  const mMap = new Map<string, number>();
+  const last12 = monthsBetween(monthKey(new Date(now.getFullYear(), now.getMonth() - 11, 1)), curKey);
+  const perMonth = last12.map((k) => inMonth(logs, k));
+  const trend: Trend = {
+    entries: perMonth.map((m) => m.length),
+    instruments: perMonth.map((m) => distinct(m, (l) => l.instrument_id)),
+    people: perMonth.map((m) => distinct(m, (l) => norm(l.borrower_name))),
+  };
+
+  // ---- monthly time series, loans and inspections apart ----
+  const mMap = new Map<string, { borrow: number; check: number }>();
   for (const l of logs) {
     const k = monthOf(l.checkout_at);
     if (!k) continue;
-    mMap.set(k, (mMap.get(k) ?? 0) + 1);
+    const m = mMap.get(k) ?? { borrow: 0, check: 0 };
+    m[isBorrow(l) ? "borrow" : "check"] += 1;
+    mMap.set(k, m);
   }
-  const byMonth: MonthPoint[] = [...mMap.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([key, value]) => ({ key, label: monthLabel(key, lang), value }));
+  const logged = [...mMap.keys()].sort();
+  const monthKeys = logged.length
+    ? monthsBetween(from ?? logged[0]!, [curKey, logged[logged.length - 1]!].sort()[1]!)
+    : [];
+  const byMonth: MonthPoint[] = monthKeys.map((key) => {
+    const m = mMap.get(key) ?? { borrow: 0, check: 0 };
+    return { key, label: monthLabel(key, lang), year: key.slice(0, 4), value: m.borrow + m.check, ...m };
+  });
 
   // ---- utilisation over borrowable (portable) instruments ----
   const portable = instruments.filter((i) => i.kind !== "installed");
@@ -154,6 +199,19 @@ export function computeInventoryStats(
   const avgDurationDays = durations.length
     ? durations.reduce((a, b) => a + b, 0) / durations.length
     : null;
+
+  const bins: [string, number][] = [
+    [id ? "Hari yang sama" : "Same day", 1],
+    [id ? "1 hari" : "1 day", 2],
+    [id ? "2–3 hari" : "2–3 days", 4],
+    [id ? "4–7 hari" : "4–7 days", 8],
+    [id ? "8–14 hari" : "8–14 days", 15],
+    [id ? "15+ hari" : "15+ days", Infinity],
+  ];
+  const durationBins: DurationBin[] = bins.map(([label, below], i) => ({
+    label,
+    value: durations.filter((d) => d < below && d >= (i ? bins[i - 1]![1] : 0)).length,
+  }));
 
   // ---- on-time return (needs a due date; empty when none present) ----
   const withDue = borrow.filter((l) => l.expected_return && l.returned_at);
@@ -227,22 +285,28 @@ export function computeInventoryStats(
   const brokenAssets = instruments.filter((i) => i.status === "broken").length;
   const loanTotal = returned + currentlyOut;
   const statusBreakdown: StatusRow[] = [
-    { label: id ? "Dikembalikan" : "Returned", value: returned, pct: pct(returned, loanTotal), tone: "#12B886", available: true },
-    { label: id ? "Sedang dipinjam" : "Currently out", value: outNotOverdue, pct: pct(outNotOverdue, loanTotal), tone: "#14919B", available: true },
+    { label: id ? "Dikembalikan" : "Returned", value: returned, pct: pct(returned, loanTotal), tone: "#0B6477", available: true },
+    { label: id ? "Sedang dipinjam" : "Currently out", value: outNotOverdue, pct: pct(outNotOverdue, loanTotal), tone: "#45DFB1", available: true },
     { label: id ? "Terlambat" : "Overdue", value: overdueCount, pct: pct(overdueCount, loanTotal), tone: "#F59E0B", available: onTime.hasData || overdueCount > 0 },
     { label: id ? "Rusak / hilang" : "Damaged / lost", value: brokenAssets, pct: 0, tone: "#E5484D", available: false },
   ];
 
-  // ---- most-used / underused (portable, by borrow count) ----
-  const borrowCount = new Map<string, number>();
-  for (const l of borrow) borrowCount.set(l.instrument_id, (borrowCount.get(l.instrument_id) ?? 0) + 1);
-  const portableCounts: NamedCount[] = portable.map((i) => ({
-    label: i.name,
-    value: borrowCount.get(i.id) ?? 0,
-    slug: i.slug,
-  }));
-  const mostUsed = [...portableCounts].sort((a, b) => b.value - a.value).slice(0, 10);
-  const underused = [...portableCounts].sort((a, b) => a.value - b.value).slice(0, 8);
+  // ---- loans of every borrowable instrument, month by month ----
+  const col = new Map(monthKeys.map((k, i) => [k, i]));
+  const useRows = new Map<string, UseRow>(
+    portable.map((i) => [
+      i.id,
+      { label: i.name, code: i.code, slug: i.slug, total: 0, cells: monthKeys.map(() => 0) },
+    ]),
+  );
+  for (const l of borrow) {
+    const row = useRows.get(l.instrument_id);
+    const c = col.get(monthOf(l.checkout_at) ?? "");
+    if (!row || c == null) continue;
+    row.cells[c]! += 1;
+    row.total += 1;
+  }
+  const useByMonth = [...useRows.values()].sort((a, b) => b.total - a.total || a.label.localeCompare(b.label));
 
   // ---- activity by lab / category / person ----
   const tally = (f: (l: UsageLog) => string | null | undefined): NamedCount[] => {
@@ -265,7 +329,10 @@ export function computeInventoryStats(
     instrumentsUsed,
     peopleInvolved,
     currentlyOut,
+    trend,
     byMonth,
+    useByMonth,
+    durations: durationBins,
     utilization,
     avgDurationDays,
     onTime,
@@ -273,8 +340,6 @@ export function computeInventoryStats(
     overdueCount,
     recentActivity,
     statusBreakdown,
-    mostUsed,
-    underused,
     byLab,
     byCategory,
     topPeople,
