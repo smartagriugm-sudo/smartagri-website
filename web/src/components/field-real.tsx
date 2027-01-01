@@ -144,13 +144,14 @@ function YoungShape({ v, dry = false }: { v: number; dry?: boolean }) {
     </>
   );
 }
-function CropShape({ v }: { v: number }) {
+/** A leafy crop. `tones` are its colours: shaded and lit on the left, shaded and lit on the right, and the stem. */
+export function CropShape({ v, tones = ["#2F8A4E", "#9BDD7A", "#1F6B42", "#57AE5E", "#4A7A3C"] }: { v: number; tones?: [string, string, string, string, string] }) {
   const leaves = range(15).map((i) => { const s = v * 60 + i * 4; const a = (i % 2 ? 1 : -1) * (14 + rnd(s) * 78); const y = -3 - (i / 15) * 12 - rnd(s + 1) * 2; return { a, y, l: 7.5 + rnd(s + 2) * 3 - i * 0.16, t: i }; });
-  const tone = (t: number, a: number) => mixHex(a < 0 ? "#2F8A4E" : "#1F6B42", a < 0 ? "#9BDD7A" : "#57AE5E", clamp(t / 15));
+  const tone = (t: number, a: number) => mixHex(tones[a < 0 ? 0 : 2], tones[a < 0 ? 1 : 3], clamp(t / 15));
   return (
     <>
       <ellipse rx={9} ry={3.6} fill="#20140A" fillOpacity={0.35} />
-      <path d="M-0.9 0 L-0.4 -15 H0.4 L0.9 0 Z M0 -6 L-4 -10 M0 -8 L4 -12" fill="#4A7A3C" stroke="#4A7A3C" strokeWidth={0.7} />
+      <path d="M-0.9 0 L-0.4 -15 H0.4 L0.9 0 Z M0 -6 L-4 -10 M0 -8 L4 -12" fill={tones[4]} stroke={tones[4]} strokeWidth={0.7} />
       {leaves.map(({ a, y, l, t }) => (
         <g key={t} transform={`translate(0 ${r1(y)}) rotate(${r1(a)})`}>
           <path d={`M0 0 Q${r1(-l * 0.34)} ${r1(-l * 0.5)} 0 ${r1(-l)} Q${r1(l * 0.34)} ${r1(-l * 0.5)} 0 0 Z`} fill={tone(t, a)} /><path d={`M0 -0.5 V${r1(-l * 0.86)}`} stroke="#E3F7C6" strokeOpacity={0.45} strokeWidth={0.4} />
