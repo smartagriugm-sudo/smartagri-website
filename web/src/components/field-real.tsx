@@ -8,6 +8,8 @@ import { Live } from "./research-scene";
 // The light always comes from the upper left.
 
 const ArtId = createContext("");
+/** For a second `<svg>` of the same drawing: it reuses what the first one defined under `uid`. */
+export const Same = ({ uid, children }: { uid: string; children: ReactNode }) => <ArtId.Provider value={uid}>{children}</ArtId.Provider>;
 /** Gives a paint that `Real` defined. */
 export const usePaint = () => { const id = useContext(ArtId); return (name: string) => `url(#${name}${id})`; };
 const useRef_ = () => { const id = useContext(ArtId); return (name: string) => `#${name}${id}`; };
@@ -92,13 +94,13 @@ export function Cut({ w, h, seed, kind }: { w: number; h: number; seed: number; 
 }
 
 /** A block of land with cut sides, grain on top and light that falls from the left. */
-export function Plot({ o, w, d, h = 14, top, kind = "soil", tones }: { o: Pt; w: number; d: number; h?: number; top: string; kind?: keyof typeof LAYERS; tones: string[] }) {
+export function Plot({ o, w, d, h = 14, top, kind = "soil", tones, shade = 1 }: { o: Pt; w: number; d: number; h?: number; top: string; /** Strength of the shadow below it. */ shade?: number; kind?: keyof typeof LAYERS; tones: string[] }) {
   const paint = usePaint();
   const [cx, cy] = at(o, w / 2, d / 2);
   const [near, side] = kind === "soil" ? ["#8F6C48", "#6A4D33"] : ["#DEC48E", "#B3955F"];
   return (
     <>
-      <ellipse cx={cx} cy={cy + h + 8} rx={(w + d) * 0.52} ry={(w + d) * 0.3} fill={paint("shade")} />
+      <ellipse cx={cx} cy={cy + h + 8} rx={(w + d) * 0.52} ry={(w + d) * 0.3} fill={paint("shade")} fillOpacity={shade} />
       <Box at={o} x={0} y={0} z={-h} w={w} d={d} h={h} top={top} left={near} right={side} />
       <Face o={at(o, 0, d)}><Cut w={w} h={h} seed={3} kind={kind} /></Face>
       <g transform={`matrix(-0.866 0.46 0 1 ${at(o, w, 0).join(" ")})`}><Cut w={d} h={h} seed={11} kind={kind} /><rect width={d} height={h} fill="#120A04" fillOpacity={0.3} /></g>
